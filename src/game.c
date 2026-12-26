@@ -68,7 +68,8 @@ static int route(Patient *p,int type,int move,int staffAvailable){
  if(best<0)return 0;
  int tx=best%W,ty=best/W;
  if(!move){p->tx=bestQueue?tx:bestRoom%W;p->ty=bestQueue?ty:bestRoom/W;p->queue=bestQueue;return 1;}
- if(best!=start){int step=first[best];if(step>=0){p->x=step%W;p->y=step/W;}}
+ if(best==start&&!bestQueue){p->x=bestRoom%W;p->y=bestRoom/W;}
+ else if(best!=start){int step=first[best];if(step>=0){p->x=step%W;p->y=step/W;}}
  p->tx=bestQueue?tx:bestRoom%W;p->ty=bestQueue?ty:bestRoom/W;p->queue=bestQueue;
  return 1;
 }
