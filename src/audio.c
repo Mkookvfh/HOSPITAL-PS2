@@ -12,7 +12,7 @@
 static int audio=0;
 static short pcm[512] __attribute__((aligned(64)));
 static unsigned int tonePhase=0,humPhase=0;
-static unsigned int toneStep=0,humStep=0,toneHz1=0,toneHz2=0;
+static unsigned int toneStep=0,humStep=0,toneHz2=0;
 static int toneLeft=0,toneLength=0,toneVolume=0,toneSecond=0;
 static int ambientLevel=0;
 
@@ -44,7 +44,7 @@ void audio_event(int event){
  case AUDIO_LEAVE:    f1=440;f2=330;ms=90;vol=1200;break;
  default: return;
  }
- tonePhase=0;toneHz1=f1;toneHz2=f2;toneStep=step_for(f1);toneLeft=(SAMPLE_RATE*ms)/1000;
+ tonePhase=0;toneHz2=f2;toneStep=step_for(f1);toneLeft=(SAMPLE_RATE*ms)/1000;
  toneLength=toneLeft;toneVolume=vol;toneSecond=0;
 }
 void audio_beep(void){audio_event(AUDIO_ERROR);}
