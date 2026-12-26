@@ -8,9 +8,16 @@ void input_handle(u32 b){
  u32 hit=b & ~prev;prev=b;
  if(hit)audio_beep();
  if(hit & PAD_START){menu=!menu;choice=0;return;}
+ if(menu==2){
+  if(hit & PAD_CIRCLE){menu=1;choice=6;return;}
+  if(hit & PAD_UP)choice=(choice+4)%5;
+  if(hit & PAD_DOWN)choice=(choice+1)%5;
+  if(hit & PAD_CROSS){if(choice==4){menu=1;choice=6;}else if(research_start(choice))msg(12);else msg(13);}
+  return;
+ }
  if(menu){
-  if(hit & PAD_UP)choice=(choice+6)%7;
-  if(hit & PAD_DOWN)choice=(choice+1)%7;
+  if(hit & PAD_UP)choice=(choice+7)%8;
+  if(hit & PAD_DOWN)choice=(choice+1)%8;
   if(hit & PAD_CIRCLE)menu=0;
   if(hit & PAD_CROSS){
    if(choice==0)savegame();
@@ -19,7 +26,7 @@ void input_handle(u32 b){
    if(choice==3 && money>=150 && nurses<8){money-=150;nurseFat[nurses]=0;nurses++;staff=doctors+nurses;msg(4);}
    if(choice==4 && doctors>1){doctors--;money+=100;staff=doctors+nurses;msg(4);}
    if(choice==5 && nurses>1){nurses--;money+=75;staff=doctors+nurses;msg(4);}
-   if(choice==6)menu=0;
+   if(choice==6){menu=2;choice=0;}else if(choice==7)menu=0;
   }
   return;
  }
