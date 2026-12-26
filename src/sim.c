@@ -56,7 +56,7 @@ static void wait_patient(Patient *p){
  if(p->patience>0) --p->patience;
  if(p->patience<=0){
   p->active=0;angry++;
-  if(reputation>0)reputation--;
+  reputation-=3;if(reputation<0)reputation=0;
  }
 }
 void sim_update(void){
@@ -64,14 +64,20 @@ void sim_update(void){
  if(++frame<(fast?6:12))return;
  frame=0;
  tick++;
- if(++spawn>=3){
+ int interval=5-reputation/25; /* 5 ticks at 0, 1 at 100 */
+ if(++spawn>=interval){
   spawn=0;
   for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
    Patient p={0};p.x=0;p.y=H-1;
    if(!entrance_blocked() && route(&p,1,0)){
     p.active=1;
-    p.disease=(tick/3+i)%4;
-    p.severity=1+((tick/3*3+i*2)%5);
+    unsigned roll=(unsigned)tick*1103515245u+(unsigned)(i+1)*12345u;
+    roll^=roll>>16;roll*=2246822519u;roll^=roll>>13;
+    int complexChance=5+reputation*35/100;
+    int n=(int)(roll%100u);
+    p.disease=n<complexChance/4?3:n<complexChance?2:n<complexChance+25?1:0;
+    p.severity=1+(int)((roll>>8)%5u);
+    p.wealth=((roll>>16)%100u < (unsigned)(10+reputation*40/100));
     p.patience=patience_limit(p.disease,p.severity);
     pat[i]=p;
    }
@@ -96,7 +102,8 @@ void sim_update(void){
    if(++p->wait>=duration){p->stage=2;p->wait=0;}
   }else if(p->stage==2 && nurses>0){
    int duration=(5+disease*3+(severity-1)*2+nurses-1)/nurses;
-   if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25;treated++;p->stage=3;p->wait=0;}
+   if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25+(p->wealth?100:0);treated++;
+    reputation+=1+disease+severity/2;if(reputation>100)reputation=100;p->stage=3;p->wait=0;}
   }
  }
 }
