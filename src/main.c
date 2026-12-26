@@ -80,6 +80,16 @@ static void solid(GSGLOBAL *g,float a,float b,float w,float d,float h,u64 top,u6
  tri(g,a,b-h,lx,ly-h,fx,fy-h,top);
  tri(g,a,b-h,fx,fy-h,rx,ry-h,top);
 }
+#include "bed_model.h"
+static void draw_bed_model(GSGLOBAL *g,float a,float b){
+ const BedTri *mesh=bedViews[viewRot&3];
+ for(int i=0;i<bedCounts[viewRot&3];i++){
+  const BedTri *t=&mesh[i];
+  tri(g,a+t->x[0]*0.25f,b+t->y[0]*0.25f,
+        a+t->x[1]*0.25f,b+t->y[1]*0.25f,
+        a+t->x[2]*0.25f,b+t->y[2]*0.25f,col(t->r,t->g,t->b));
+ }
+}
 static void furniture(GSGLOBAL *g,float a,float b,int t){
  u64 metal=col(90,110,125), light=col(205,220,225), shade=col(125,150,165);
  if(t==1){
@@ -89,9 +99,7 @@ static void furniture(GSGLOBAL *g,float a,float b,int t){
   solid(g,a,b+3,11,8,5,light,metal,shade);
   solid(g,a-4,b-3,5,6,2,col(130,205,200),col(75,150,150),shade);
  }else if(t==3){
-  solid(g,a,b+4,12,8,5,light,metal,shade);
-  solid(g,a-4,b-2,5,7,2,col(245,245,225),light,shade);
-  solid(g,a+2,b+1,7,7,2,col(100,165,225),col(65,115,175),col(80,135,195));
+  draw_bed_model(g,a,b);
  }
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
