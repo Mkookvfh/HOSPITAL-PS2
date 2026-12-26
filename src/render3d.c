@@ -161,6 +161,8 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease){
    case DISEASE_MODERATE:r=85;gr=155;b=235;break;
    case DISEASE_COMPLEX:r=175;gr=115;b=225;break;
    case DISEASE_CRITICAL:r=235;gr=85;b=85;break;
+   case DISEASE_BOUNCY:r=245;gr=175;b=55;break;
+   case DISEASE_WARD_ONLY:r=75;gr=205;b=205;break;
    default:r=80;gr=195;b=140;break;
   }
  }
@@ -169,8 +171,11 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease){
  box(g,x-.075f,y-.04f+step,x-.012f,y+.04f+step,.02f,.20f,47,61,76);
  box(g,x+.012f,y-.04f-step,x+.075f,y+.04f-step,.02f,.20f,47,61,76);
  box(g,x-.095f,y-.055f,x+.095f,y+.055f,.20f+bob,.43f+bob,r,gr,b);
- box(g,x-.14f,y-.035f-step,x-.095f,y+.035f-step,.23f,.42f,r,gr,b);
- box(g,x+.095f,y-.035f+step,x+.14f,y+.035f+step,.23f,.42f,r,gr,b);
+ float armLow=.23f,armHigh=.42f;
+ if(role==0&&disease==DISEASE_BOUNCY){armLow=.34f;armHigh=.52f;}
+ if(role==0&&disease==DISEASE_WARD_ONLY){armLow=.18f;armHigh=.34f;}
+ box(g,x-.14f,y-.035f-step,x-.095f,y+.035f-step,armLow,armHigh,r,gr,b);
+ box(g,x+.095f,y-.035f+step,x+.14f,y+.035f+step,armLow,armHigh,r,gr,b);
  box(g,x-.085f,y-.075f,x+.085f,y+.075f,.43f+bob,.59f+bob,222,168,122);
  int hairR=variant==0?48:variant==1?75:variant==2?95:62;
  int hairG=variant==0?38:variant==1?52:variant==2?65:47;
@@ -189,13 +194,20 @@ static void world_number(GSGLOBAL *g,int x,int y,int value,int size,int z,u64 co
  char digits[4];int n=0;if(value<0)value=0;do{digits[n++]='0'+value%10;value/=10;}while(value&&n<3);for(int i=0;i<n/2;i++){char t=digits[i];digits[i]=digits[n-1-i];digits[n-1-i]=t;}digits[n]=0;label(g,x,y,digits,size,z,color);
 }
 static int patient_work_estimate(const Patient *p){
- int work=p->stage==1?4+p->disease*2+(p->severity-1)*2:5+p->disease*3+(p->severity-1)*3;
- int room=p->stage==1?1:2;work-=game.level[room];
- int fatigue=p->stage==1?game_average_fatigue(0):game_average_fatigue(1);
- work+=fatigue/25;if(work<1)work=1;return work;
+ int room=game_disease_room(p->disease);
+ int nurse=room==3;
+ int skill=game_average_skill(nurse),fatigue=game_average_fatigue(nurse);
+ int work=game_disease_base_time(p->disease)+(p->severity-1)*2;
+ work-=game.level[room-1]+skill/25;work+=fatigue/30;
+ return work<2?2:work;
 }
 static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  const Patient *p=&game.pat[slot];Point s=project(x,y,1.02f);
+ static const char *marks[DISEASES]={"R","M","C","!","B","W"};
+ static const int colors[DISEASES][3]={{80,195,140},{85,155,235},{175,115,225},{235,85,85},{245,175,55},{75,205,205}};
+ int d=p->disease<0||p->disease>=DISEASES?0:p->disease;
+ gsKit_prim_sprite(g,s.x-4,s.y-21,s.x+5,s.y-12,Z_OVERLAY,col(colors[d][0],colors[d][1],colors[d][2]));
+ label(g,s.x-2,s.y-20,marks[d],1,Z_OVERLAY+1,col(25,35,45));
  if((p->stage==1||p->stage==2)&&game_patient_treating(slot)){int total=patient_work_estimate(p),filled=p->wait*34/total;if(filled>34)filled=34;
   gsKit_prim_sprite(g,s.x-18,s.y,s.x+18,s.y+4,Z_OVERLAY,col(25,35,45));
   if(filled>0)gsKit_prim_sprite(g,s.x-17,s.y+1,s.x-17+filled,s.y+3,Z_OVERLAY+1,col(80,225,155));
@@ -224,6 +236,8 @@ static void staff_and_patients(GSGLOBAL *g){
    case DISEASE_MODERATE:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,85,155,235);break;
    case DISEASE_COMPLEX:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,175,115,225);break;
    case DISEASE_CRITICAL:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,235,85,85);break;
+   case DISEASE_BOUNCY:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,245,175,55);break;
+   case DISEASE_WARD_ONLY:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,75,205,205);break;
    default:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,80,195,140);break;
   }
   if(game.pat[i].queue)box(g,game.pat[i].x+.38f,game.pat[i].y+.38f,game.pat[i].x+.62f,game.pat[i].y+.62f,.02f,.10f,255,190,55);
