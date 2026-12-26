@@ -101,6 +101,7 @@ static void staff_begin_tick(StaffMember *staff){
   else if(staff[i].state==STAFF_IDLE&&staff[i].fatigue>0)staff[i].fatigue--;
  }
 }
+static int staff_idle_count(const StaffMember *staff){int n=0;for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE)n++;return n;}
 static int staff_assign(StaffMember *staff){
  int best=-1,bestFatigue=101;
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE&&staff[i].fatigue<bestFatigue){best=i;bestFatigue=staff[i].fatigue;}
@@ -217,8 +218,8 @@ void game_step(void){
   Patient *p=&game.pat[order[k]];if(!p->active)continue;
   if(p->stage==3){p->active=0;audio_play(SFX_LEAVE);continue;}
   int type=p->stage+1,available=1;
-  if(p->stage==1)available=doctorsUsed<game.doctors;
-  if(p->stage==2)available=nursesUsed<game.nurses;
+  if(p->stage==1)available=staff_idle_count(game.doctor_staff)>0;
+  if(p->stage==2)available=staff_idle_count(game.nurse_staff)>0;
   if(older_waiting(p))available=0;
   int ox=p->x,oy=p->y;
   if(!route(p,type,1,available)){patience_tick(p);continue;}
