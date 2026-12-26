@@ -160,6 +160,6 @@ int load_game(int *music_on){
  game.eventSeed=s->eventSeed;game.nextTicket=s->nextTicket;
  memcpy(game.level,s->level,sizeof(game.level));memcpy(game.tile,s->tiles,sizeof(game.tile));
  memcpy(game.broken,s->broken,sizeof(game.broken));memcpy(game.pat,s->patients,sizeof(game.pat));
- memcpy(game.doctor_staff,s->doctor_staff,sizeof(game.doctor_staff));memcpy(game.nurse_staff,s->nurse_staff,sizeof(game.nurse_staff));
+ memcpy(game.doctor_staff,s->doctor_staff,sizeof(game.doctor_staff));memcpy(game.nurse_staff,s->nurse_staff,sizeof(game.nurse_staff));game_queue_reset();
  *music_on=!!s->music;audio_play(SFX_SAVE);return 1;
 }
