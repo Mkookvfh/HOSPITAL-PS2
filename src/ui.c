@@ -10,10 +10,10 @@
 enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_UP_RECEPTION, ITEM_UP_CLINIC,
        ITEM_UP_WARD, ITEM_MUSIC, ITEM_RESUME, ITEMS };
 typedef enum { NOTE_SAVED, NOTE_LOADED, NOTE_CARD, NOTE_HIRED, NOTE_CLINIC, NOTE_PATIENT,
-               NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH } Note;
+               NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED } Note;
 static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC FIRST",
  "PATIENT IN THE WAY","NOT ENOUGH CASH","NOT ENOUGH RESEARCH","MAX LEVEL","ROOM UPGRADED",
- "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100"};
+ "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100","DEMOLISH CANCELLED"};
 
 static int menu=0,choice=0,note=0,note_time=0,bulldozePending=0;
 static u32 prev=0;
@@ -71,7 +71,7 @@ void ui_input(u32 buttons){
   return;
  }
  if(bulldozePending){
-  if(hit & PAD_CIRCLE){bulldozePending=0;notify(NOTE_MAX);return;}
+  if(hit & PAD_CIRCLE){bulldozePending=0;notify(NOTE_CANCELLED);return;}
   if(hit & PAD_CROSS){bulldozePending=0;report(game_sell(),SFX_SELL);return;}
   return;
  }
@@ -111,11 +111,11 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,215,8,"NURSE",2,white);number(g,260,8,game.nurses,2,white);
  text(g,300,8,"CURED",2,white);number(g,350,8,game.treated,2,white);
  text(g,425,8,game.paused?"PAUSE":game.fast?"FAST":"PLAY",2,white);
- if(game.outage>0)text(g,505,8,"POWER OUT",2,col(255,100,90));
- text(g,505,8,game_room_count(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
+ text(g,505,8,game.outage>0?"POWER OUT":game_room_count(2)>0?"WARD OPEN":"BUILD CLINIC",2,game.outage>0?col(255,100,90):white);
  text(g,12,26,"RESEARCH",2,white);number(g,88,26,game.research,2,col(255,205,80));
  text(g,155,26,"LEVEL",2,white);
  for(int i=0;i<ROOM_TYPES;i++)number(g,208+i*16,26,game.level[i]+1,2,tab_color(i));
+ text(g,425,26,"REP",2,white);number(g,455,26,game.reputation,2,col(255,205,80));
  text(g,500,26,"L2+D-PAD PAN",2,white);
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
