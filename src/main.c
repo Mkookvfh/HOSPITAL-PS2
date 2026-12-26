@@ -206,7 +206,7 @@ static void input(u32 b){
  if(hit & PAD_L1)mode=(mode+3)%4;
  if(hit & PAD_R1)mode=(mode+1)%4;
  if(hit & PAD_CROSS){
-  if(mode==2 && treated<3){msg(5);}
+  if(mode==2 && roomcount(2)<1){msg(5);}
   else if(!tile[py][px] && money>=cost[mode]){tile[py][px]=mode+1;money-=cost[mode];}
  }
  if(hit & PAD_CIRCLE){
@@ -255,7 +255,7 @@ int main(void){
   label(g,155,8,"DOC",2,white);number(g,185,8,doctors,2,white);label(g,215,8,"NURSE",2,white);number(g,260,8,nurses,2,white);
   label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
   label(g,425,8,paused?"PAUSE":fast?"FAST":"PLAY",2,white);
-  label(g,505,8,treated>=3?"WARD OPEN":"GOAL CURE 3",2,white);
+  label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[4]={"RECEPTION","CLINIC","WARD","FLOOR"};
   for(int i=0;i<4;i++){
@@ -269,7 +269,7 @@ int main(void){
    const char *items[5]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","RESUME"};
    for(int i=0;i<5;i++){rect(g,190,135+i*36,260,30,i==choice?col(45,125,120):col(52,72,88));label(g,205,143+i*36,items[i],2,white);}
   }
-  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"WARD LOCKED CURE 3":"CARD ERROR",2,white);}
+  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":"CARD ERROR",2,white);}
   gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
  }
  return 0;
