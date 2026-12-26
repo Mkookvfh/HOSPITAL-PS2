@@ -32,6 +32,16 @@ typedef struct {
  unsigned int eventSeed,nextTicket;
  unsigned char tiles[H][W],broken[H][W];Patient patients[MAX_PAT];
 } SaveV3;
+typedef struct { int active,fatigue,state; } StaffMemberV4;
+typedef struct {
+ u32 magic,version,checksum;
+ int money,doctors,nurses,treated,px,py,mode,spawn,fast;
+ int research,level[ROOM_TYPES],music;
+ int reputation,angry,eventWait,outage,eventNotice,eventNoticeTime;
+ unsigned int eventSeed,nextTicket;
+ unsigned char tiles[H][W],broken[H][W];Patient patients[MAX_PAT];
+ StaffMemberV4 doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
+} SaveV4;
 typedef struct {
  u32 magic,version,checksum;
  int money,doctors,nurses,treated,px,py,mode,spawn,fast;
@@ -40,12 +50,13 @@ typedef struct {
  unsigned int eventSeed,nextTicket;
  unsigned char tiles[H][W],broken[H][W];Patient patients[MAX_PAT];
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
-} SaveV4;
-typedef union { SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;unsigned char raw[SAVE_SIZE]; } SaveFile;
+} SaveV5;
+typedef union { SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;unsigned char raw[SAVE_SIZE]; } SaveFile;
 _Static_assert(sizeof(SaveV1)==576,"v1 save layout changed");
 _Static_assert(sizeof(SaveV2)==644,"v2 save layout changed");
 _Static_assert(sizeof(SaveV3)<=SAVE_SIZE,"v3 save exceeds buffer");
 _Static_assert(sizeof(SaveV4)<=SAVE_SIZE,"v4 save exceeds buffer");
+_Static_assert(sizeof(SaveV5)<=SAVE_SIZE,"v5 save exceeds buffer");
 _Static_assert(sizeof(SaveFile)==SAVE_SIZE,"save buffer size changed");
 
 static SaveFile data __attribute__((aligned(64)));
@@ -67,8 +78,8 @@ int save_game(int music_on){
  if(!card())return 0;
  if(mcMkDir(0,0,DIR)<0)return 0;
  int r=syncmc();if(r!=sceMcResSucceed&&r!=sceMcResNoEntry)return 0;
- memset(&data,0,sizeof(data));SaveV4 *s=&data.v4;
- s->magic=MAGIC;s->version=4;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
+ memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;
+ s->magic=MAGIC;s->version=5;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
  s->treated=game.treated;s->px=game.px;s->py=game.py;s->mode=game.mode;s->spawn=game.spawn;s->fast=game.fast;
  s->research=game.research;s->music=music_on;memcpy(s->level,game.level,sizeof(game.level));
  s->reputation=game.reputation;s->angry=game.angry;s->eventWait=game.eventWait;s->outage=game.outage;
@@ -86,8 +97,8 @@ int save_game(int music_on){
 }
 static void init_staff(StaffMember *staff,int count);
 static void from_v1(void){
- SaveV1 old=data.v1;memset(&data,0,sizeof(data));SaveV4 *s=&data.v4;
- s->magic=MAGIC;s->version=4;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
+ SaveV1 old=data.v1;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;
+ s->magic=MAGIC;s->version=5;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
  s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
  s->music=1;s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=MAX_PAT+1;
  memcpy(s->tiles,old.tiles,sizeof(old.tiles));
@@ -98,8 +109,8 @@ static void from_v1(void){
  init_staff(s->doctor_staff,s->doctors);init_staff(s->nurse_staff,s->nurses);
 }
 static void from_v2(void){
- SaveV2 old=data.v2;memset(&data,0,sizeof(data));SaveV4 *s=&data.v4;
- s->magic=MAGIC;s->version=4;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
+ SaveV2 old=data.v2;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;
+ s->magic=MAGIC;s->version=5;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
  s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
  s->research=old.research;s->music=old.music;memcpy(s->level,old.level,sizeof(old.level));
  s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=MAX_PAT+1;memcpy(s->tiles,old.tiles,sizeof(old.tiles));
@@ -111,13 +122,27 @@ static void from_v2(void){
 }
 static void init_staff(StaffMember *staff,int count){
  memset(staff,0,sizeof(StaffMember)*MAX_STAFF);if(count>MAX_STAFF)count=MAX_STAFF;
- for(int i=0;i<count;i++){staff[i].active=1;staff[i].state=STAFF_IDLE;}
+ for(int i=0;i<count;i++){staff[i].active=1;staff[i].state=STAFF_IDLE;staff[i].skill=50;}
 }
 static void from_v3(void){
- SaveV3 old=data.v3;memset(&data,0,sizeof(data));SaveV4 *s=&data.v4;memcpy(s,&old,sizeof(old));s->version=4;
+ SaveV3 old=data.v3;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;memcpy(s,&old,sizeof(old));s->version=5;
  init_staff(s->doctor_staff,s->doctors);init_staff(s->nurse_staff,s->nurses);
 }
-static int valid(const SaveV4 *s){
+static void from_v4(void){
+ SaveV4 old=data.v4;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;
+ memcpy(s,&old,offsetof(SaveV4,doctor_staff));s->version=5;
+ for(int i=0;i<MAX_STAFF;i++){
+  s->doctor_staff[i].active=old.doctor_staff[i].active;
+  s->doctor_staff[i].fatigue=old.doctor_staff[i].fatigue;
+  s->doctor_staff[i].state=old.doctor_staff[i].state;
+  s->doctor_staff[i].skill=50;
+  s->nurse_staff[i].active=old.nurse_staff[i].active;
+  s->nurse_staff[i].fatigue=old.nurse_staff[i].fatigue;
+  s->nurse_staff[i].state=old.nurse_staff[i].state;
+  s->nurse_staff[i].skill=50;
+ }
+}
+static int valid(const SaveV5 *s){
  if(s->px<0||s->px>=W||s->py<0||s->py>=H||s->mode<0||s->mode>=4)return 0;
  if(s->doctors<0||s->doctors>MAX_STAFF||s->nurses<0||s->nurses>MAX_STAFF)return 0;
  if(s->money<0||s->treated<0||s->research<0||s->spawn<0||s->reputation<0||s->reputation>100||s->angry<0)return 0;
@@ -125,8 +150,8 @@ static int valid(const SaveV4 *s){
  for(int i=0;i<ROOM_TYPES;i++)if(s->level[i]<0||s->level[i]>MAX_LEVEL)return 0;
  int dc=0,nc=0;for(int i=0;i<MAX_STAFF;i++){
   const StaffMember *d=&s->doctor_staff[i],*n=&s->nurse_staff[i];
-  if(d->active<0||d->active>1||d->fatigue<0||d->fatigue>100||d->state<STAFF_IDLE||d->state>STAFF_RESTING)return 0;
-  if(n->active<0||n->active>1||n->fatigue<0||n->fatigue>100||n->state<STAFF_IDLE||n->state>STAFF_RESTING)return 0;
+  if(d->active<0||d->active>1||d->fatigue<0||d->fatigue>100||d->state<STAFF_IDLE||d->state>STAFF_RESTING||d->skill<0||d->skill>100)return 0;
+  if(n->active<0||n->active>1||n->fatigue<0||n->fatigue>100||n->state<STAFF_IDLE||n->state>STAFF_RESTING||n->skill<0||n->skill>100)return 0;
   dc+=!!d->active;nc+=!!n->active;
  }if(dc!=s->doctors||nc!=s->nurses)return 0;
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
@@ -150,9 +175,11 @@ int load_game(int *music_on){
  }else if(n==SAVE_SIZE&&data.v3.magic==MAGIC&&data.v3.version==3){
   if(data.v3.checksum!=checksum(&data,SAVE_SIZE))return 0;from_v3();
  }else if(n==SAVE_SIZE&&data.v4.magic==MAGIC&&data.v4.version==4){
-  if(data.v4.checksum!=checksum(&data,SAVE_SIZE))return 0;
+  if(data.v4.checksum!=checksum(&data,SAVE_SIZE))return 0;from_v4();
+ }else if(n==SAVE_SIZE&&data.v5.magic==MAGIC&&data.v5.version==5){
+  if(data.v5.checksum!=checksum(&data,SAVE_SIZE))return 0;
  }else return 0;
- SaveV4 *s=&data.v4;if(!valid(s))return 0;
+ SaveV5 *s=&data.v5;if(!valid(s))return 0;
  game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;game.treated=s->treated;
  game.px=s->px;game.py=s->py;game.mode=s->mode;game.spawn=s->spawn;game.fast=!!s->fast;
  game.research=s->research;game.reputation=s->reputation;game.angry=s->angry;
