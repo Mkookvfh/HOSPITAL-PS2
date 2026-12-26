@@ -147,6 +147,7 @@ void sim_update(void){
   }else if(p->stage==2 && nurses>0){
    int duration=5+disease*3+(severity-1)*2+(w>=0?nurseFat[w]/20:0);
    if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25+(p->wealth?100:0)+(p->vip?500:0);treated++;
+    if(p->vip)eventmsg(8);
     reputation+=1+disease+severity/2+(p->vip?5:0);if(reputation>100)reputation=100;p->stage=3;p->wait=0;}
   }
  }
