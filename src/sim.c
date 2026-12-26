@@ -59,6 +59,13 @@ static void wait_patient(Patient *p){
   reputation-=3;if(reputation<0)reputation=0;
  }
 }
+static unsigned int staffRoll=12345u;
+static int worker(unsigned char *fat,int count,int *busy){
+ int best=-1;
+ for(int i=0;i<count;i++)if(!busy[i] && (best<0 || fat[i]<fat[best]))best=i;
+ if(best>=0)busy[best]=1;
+ return best;
+}
 void sim_update(void){
  if(paused)return;
  if(++frame<(fast?6:12))return;
@@ -84,6 +91,7 @@ void sim_update(void){
    break;
   }
  }
+ int db[8]={0},nb[8]={0};
  for(int i=0;i<MAX_PAT;i++){
   Patient *p=&pat[i];if(!p->active)continue;
   if(p->stage==3){p->active=0;continue;}
@@ -96,15 +104,29 @@ void sim_update(void){
   if((p->stage==1 && doctors<=0)||(p->stage==2 && nurses<=0)){
    wait_patient(p);continue;
   }
+  int w=-1;unsigned char *fat=NULL;
+  if(p->stage==1){w=worker(docFat,doctors,db);fat=docFat;}
+  if(p->stage==2){w=worker(nurseFat,nurses,nb);fat=nurseFat;}
+  if(fat && w<0){wait_patient(p);continue;}
+  if(fat && w>=0){
+   int v=fat[w];if(v<100)fat[w]++;
+   staffRoll=staffRoll*1664525u+1013904223u;
+   if(v>=60 && (int)((staffRoll>>16)%100u)<(v-50)/2){
+    p->wait=0;reputation-=2;if(reputation<0)reputation=0;continue;
+   }
+  }
   if(p->stage==0){p->stage=1;p->wait=0;}
   else if(p->stage==1 && doctors>0){
-   int duration=(4+disease*2+(severity-1)+doctors-1)/doctors;
+   int duration=4+disease*2+(severity-1)+(w>=0?docFat[w]/20:0);
    if(++p->wait>=duration){p->stage=2;p->wait=0;}
   }else if(p->stage==2 && nurses>0){
-   int duration=(5+disease*3+(severity-1)*2+nurses-1)/nurses;
+   int duration=5+disease*3+(severity-1)*2+(w>=0?nurseFat[w]/20:0);
    if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25+(p->wealth?100:0);treated++;
     reputation+=1+disease+severity/2;if(reputation>100)reputation=100;p->stage=3;p->wait=0;}
   }
  }
+ for(int i=0;i<doctors;i++)if(!db[i] && docFat[i])docFat[i]--;
+ for(int i=0;i<nurses;i++)if(!nb[i] && nurseFat[i])nurseFat[i]--;
+
 }
 
