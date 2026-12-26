@@ -11,7 +11,8 @@ typedef struct { float x,y; int z; } Point;
 extern int camturn; /* 0..3 quarter turns */
 extern int camzoom; /* 0..ZOOM_LEVELS-1; zoomed views follow the cursor */
 
-void camera_update(void); /* once per frame, eases towards the target */
+void camera_update(void);
+void camera_pan(int screen_dx,int screen_dy); /* once per frame, eases towards the target */
 Point project(float x,float y,float h); /* world tile units to screen */
 int on_screen(Point p);
 void patient_pos(int slot,float *x,float *y);
