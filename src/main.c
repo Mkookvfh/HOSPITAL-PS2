@@ -186,16 +186,26 @@ static int route(Patient *p,int type,int move){
  }
  return 0;
 }
+static int entrance_blocked(void){
+ return tile[H-1][0]!=0 && tile[H-1][0]!=4;
+}
+static int active_patients(void){
+ int n=0;for(int i=0;i<MAX_PAT;i++)if(pat[i].active)n++;return n;
+}
+static int reception_reachable(void){
+ Patient p={0};p.x=0;p.y=H-1;
+ return !entrance_blocked() && route(&p,1,0);
+}
 static void sim(void){
  if(paused)return;
  if(++frame<(fast?6:12))return;
  frame=0;
  tick++;
- if(++spawn>=8){
+ if(++spawn>=3){
   spawn=0;
   for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
    Patient p={0};p.x=0;p.y=H-1;
-   if(route(&p,1,0)){p.active=1;pat[i]=p;}
+   if(!entrance_blocked() && route(&p,1,0)){p.active=1;pat[i]=p;}
    break;
   }
  }
@@ -416,6 +426,9 @@ int main(void){
     actor(g,a+off,b+7,0,(tick+i)%2);
    }
   }
+  {float a=sx(0,H-1),b=sy(0,H-1);
+   quad(g,a,b+2,7,3,entrance_blocked()?col(220,80,70):col(65,220,125));
+  }
   worldDraw=0;
   u64 white=col(235,245,245);
   rect(g,0,0,640,42,col(35,55,70));
@@ -425,6 +438,12 @@ int main(void){
   label(g,425,8,heldFurniture?"MOVE ITEM":paused?"PAUSE":fast?"FAST":"PLAY",2,white);
   label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
   label(g,12,28,"L2 R2 ZOOM",1,white);label(g,72,28,"R2 L1 R1 ROT",1,white);label(g,145,28,"ZOOM",1,white);number(g,170,28,(int)(zoomScale[zoomLevel]*100),1,white);number(g,195,28,viewRot*90,1,white);
+  rect(g,0,386,300,24,col(35,55,70));
+  if(paused || menu)label(g,8,393,"SIM PAUSED",2,white);
+  else if(!roomcount(1))label(g,8,393,"BUILD RECEPTION",2,white);
+  else if(entrance_blocked())label(g,8,393,"ENTRANCE BLOCKED",2,white);
+  else if(!reception_reachable())label(g,8,393,"NO PATH TO RECEPTION",2,white);
+  else {label(g,8,393,"PATIENTS",2,white);number(g,80,393,active_patients(),2,white);}
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[7]={"RECEPTION","CLINIC","WARD","FLOOR","DESK","TABLE","BED"};
   for(int i=0;i<7;i++){
