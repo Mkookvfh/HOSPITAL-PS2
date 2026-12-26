@@ -122,9 +122,19 @@ static void rim(GSGLOBAL *g,float x0,float y0,float x1,float y1){
 }
 /* People, centred on (x,y). role: 0 patient, 1 doctor, 2 nurse.
  * stride swaps which foot is forward; they face +y. */
-static void actor(GSGLOBAL *g,float x,float y,int role,int stride){
+static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease){
  if(!visible(x,y))return;
- int r=role==1?240:role==2?75:220,gr=role==1?245:role==2?190:145,b=role==1?240:role==2?180:75;
+ int r=role==1?240:role==2?75:80;
+ int gr=role==1?245:role==2?190:195;
+ int b=role==1?240:role==2?180:140;
+ if(role==0){
+  switch(disease){
+   case DISEASE_MODERATE:r=85;gr=155;b=235;break;
+   case DISEASE_COMPLEX:r=175;gr=115;b=225;break;
+   case DISEASE_CRITICAL:r=235;gr=85;b=85;break;
+   default:r=80;gr=195;b=140;break;
+  }
+ }
  float step=role?0:stride?.035f:-.035f;
  box(g,x-.075f,y-.04f+step,x-.012f,y+.04f+step,.02f,.20f,47,61,76);   /* legs */
  box(g,x+.012f,y-.04f-step,x+.075f,y+.04f-step,.02f,.20f,47,61,76);
@@ -143,14 +153,20 @@ void patient_pos(int slot,float *x,float *y){
 static void staff_and_patients(GSGLOBAL *g){
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   int t=game.tile[y][x];
-  if(t==1 && game.nurses>0)actor(g,x+.5f,y+.35f,2,0);
-  if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,0);
-  if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,0);
+  if(t==1 && game.nurses>0)actor(g,x+.5f,y+.35f,2,0,-1);
+  if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,0,-1);
+  if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,0,-1);
  }
  for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
   float x,y;
   patient_pos(i,&x,&y);
-  actor(g,x,y,0,(game.tick+i)%2);
+  actor(g,x,y,0,(game.tick+i)%2,game.pat[i].disease);
+  switch(game.pat[i].disease){
+   case DISEASE_MODERATE:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,85,155,235);break;
+   case DISEASE_COMPLEX:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,175,115,225);break;
+   case DISEASE_CRITICAL:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,235,85,85);break;
+   default:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,80,195,140);break;
+  }
   if(game.pat[i].queue)box(g,game.pat[i].x+.38f,game.pat[i].y+.38f,game.pat[i].x+.62f,game.pat[i].y+.62f,.02f,.10f,255,190,55);
   if(game.pat[i].vip)box(g,x-.06f,y-.05f,x+.06f,y+.05f,.70f,.78f,255,205,55);
  }
