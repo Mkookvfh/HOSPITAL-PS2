@@ -85,7 +85,7 @@ const int build_cost[4]={100,250,350,25};
 static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
- memset(&game,0,sizeof(game));game_queue_reset();
+ memset(&game,0,sizeof(game));game.researchProject=-1;game_queue_reset();
  game.px=5;game.py=5;game.money=1500;game.doctors=1;game.nurses=1;
  game.doctor_staff[0].active=1;game.doctor_staff[0].skill=50;game.doctor_staff[0].salary=80;game.doctor_staff[0].happiness=100;
  game.nurse_staff[0].active=1;game.nurse_staff[0].skill=50;game.nurse_staff[0].salary=60;game.nurse_staff[0].happiness=100;
