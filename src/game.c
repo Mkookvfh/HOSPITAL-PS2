@@ -6,125 +6,207 @@
 
 Game game;
 const int build_cost[4]={100,250,350,25};
+static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
  memset(&game,0,sizeof(game));
  game.px=5;game.py=5;game.money=1500;game.doctors=1;game.nurses=1;
+ game.reputation=50;game.eventWait=180;game.eventSeed=0x51a7u;game.nextTicket=1;
 }
 int game_room_count(int type){
- int n=0;
- for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(game.tile[y][x]==type)n++;
+ int n=0;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(game.tile[y][x]==type)n++;
  return n;
 }
-/* Breadth-first path to the nearest reachable room of a type.
- * Other rooms are obstacles. */
-static int route(Patient *p,int type,int move){
- int q[W*H],first[W*H],head=0,tail=0;
- int start=p->y*W+p->x;
- for(int i=0;i<W*H;i++)first[i]=-1;
- first[start]=start;q[tail++]=start;
- static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
- while(head<tail){
-  int v=q[head++],x=v%W,y=v/W;
-  if(game.tile[y][x]==type){
-   p->tx=x;p->ty=y;
-   if(move && v!=start){int n=first[v];p->x=n%W;p->y=n/W;}
-   return 1;
-  }
-  for(int k=0;k<4;k++){
-   int nx=x+dx[k],ny=y+dy[k];
-   if(nx<0||nx>=W||ny<0||ny>=H)continue;
-   int n=ny*W+nx;
-   if(first[n]>=0)continue;
-   if(game.tile[ny][nx] && game.tile[ny][nx]!=4 && game.tile[ny][nx]!=type)continue;
-   first[n]=v==start?n:first[v];q[tail++]=n;
-  }
- }
+int game_active_patients(void){
+ int n=0;for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active)n++;return n;
+}
+static int occupied(int x,int y,const Patient *self){
+ for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];if(p->active&&p!=self&&p->x==x&&p->y==y)return 1;}
  return 0;
 }
-static void spawn_patient(void){
- for(int i=0;i<MAX_PAT;i++)if(!game.pat[i].active){
-  Patient p={0};
-  p.x=0;p.y=H-1;p.disease=i%DISEASES;
-  if(route(&p,1,0)){p.active=1;game.pat[i]=p;}
-  break;
- }
+int game_patient_uses(int x,int y){
+ for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];if(p->active&&((p->x==x&&p->y==y)||(p->tx==x&&p->ty==y)))return 1;}
+ return 0;
 }
-/* Ticks needed, after upgrades, shared between the staff. */
+static int floor_tile(int x,int y){return game.tile[y][x]==0||game.tile[y][x]==4;}
+static int ticket_next(void){
+ if(game.nextTicket<1||game.nextTicket>2000000000u)game.nextTicket=1;
+ return (int)game.nextTicket++;
+}
+/* BFS follows corridors only. A room is a destination, never a shortcut.
+   When a room/staff is busy, the patient takes the nearest free adjacent tile.
+   Since patients are processed by ticket, earlier patients get nearer queue slots. */
+static int route(Patient *p,int type,int move,int staffAvailable){
+ int q[W*H],first[W*H],dist[W*H],head=0,tail=0;
+ int start=p->y*W+p->x;
+ for(int i=0;i<W*H;i++){first[i]=-1;dist[i]=-1;}
+ first[start]=start;dist[start]=0;q[tail++]=start;
+ int best=-1,bestRoom=-1,bestScore=0x3fffffff,bestQueue=0;
+ while(head<tail){
+  int v=q[head++],x=v%W,y=v/W;
+  for(int k=0;k<4;k++){
+   int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H)continue;
+   int n=ny*W+nx;
+   if(game.tile[ny][nx]==type&&!game.broken[ny][nx]){
+    int roomBusy=occupied(nx,ny,p);
+    if(!roomBusy&&staffAvailable){
+     int score=dist[v]*10;
+     if(score<bestScore){bestScore=score;best=v;bestRoom=n;bestQueue=0;}
+    }else if(!occupied(x,y,p) && (x!=p->x||y!=p->y||game.tile[y][x]!=type)){
+     int score=1000+dist[v]*10;
+     if(score<bestScore){bestScore=score;best=v;bestRoom=n;bestQueue=1;}
+    }
+   }
+   if(first[n]>=0||!floor_tile(nx,ny)||occupied(nx,ny,p))continue;
+   first[n]=(v==start?n:first[v]);dist[n]=dist[v]+1;q[tail++]=n;
+  }
+ }
+ /* A patient already inside the requested room keeps the room while waiting. */
+ if(game.tile[p->y][p->x]==type&&!game.broken[p->y][p->x]){
+  p->tx=p->x;p->ty=p->y;p->queue=0;return 1;
+ }
+ if(best<0)return 0;
+ int tx=best%W,ty=best/W;
+ if(!move){p->tx=bestQueue?tx:bestRoom%W;p->ty=bestQueue?ty:bestRoom/W;p->queue=bestQueue;return 1;}
+ if(best!=start){int step=first[best];if(step>=0){p->x=step%W;p->y=step/W;}}
+ p->tx=bestQueue?tx:bestRoom%W;p->ty=bestQueue?ty:bestRoom/W;p->queue=bestQueue;
+ return 1;
+}
 static int duration(int work,int level,int staff){
- work-=level;
- if(work<1)work=1;
- return (work+staff-1)/staff;
+ work-=level;if(work<1)work=1;return (work+staff-1)/staff;
 }
 static void cure(Patient *p){
- int pay=150+p->disease*50+game.level[2]*50;
+ int pay=150+p->disease*50+(p->severity-1)*25+(p->wealth?100:0)+(p->vip?500:0);
+ pay+=pay*game.level[2]*10/100;
  game.money+=pay;game.treated++;game.research+=1+p->disease;
- p->stage=3;p->wait=0;
- fx_money(p->x+.5f,p->y+.5f,pay);
- audio_play(SFX_CASH);
+ game.reputation+=1+p->disease+p->severity/2+(p->vip?5:0);
+ if(game.reputation>100)game.reputation=100;
+ p->stage=3;p->wait=0;p->queue=0;
+ fx_money(p->x+.5f,p->y+.5f,pay);audio_play(SFX_CURED);
+}
+static unsigned int random_next(void){
+ game.eventSeed=game.eventSeed*1664525u+1013904223u;return game.eventSeed>>8;
+}
+static void spawn_patient(int vip,int eventSpawn){
+ for(int i=0;i<MAX_PAT;i++)if(!game.pat[i].active){
+  Patient p;memset(&p,0,sizeof(p));p.x=0;p.y=H-1;
+  if(game.tile[p.y][p.x]&&game.tile[p.y][p.x]!=4)return;
+  p.disease=(int)(random_next()%DISEASES);p.severity=1+(int)(random_next()%5u);
+  p.vip=vip;p.wealth=vip||(random_next()%100u<(unsigned)(10+game.reputation*40/100));
+  p.patience=100-p.disease*10-p.severity*5;if(p.patience<20)p.patience=20;
+  p.ticket=ticket_next();p.active=1;
+  if(!route(&p,1,0,1))return;
+  game.pat[i]=p;audio_play(SFX_ARRIVE);return;
+ }
+ (void)eventSpawn;
+}
+static void events(void){
+ if(game.eventNoticeTime>0)game.eventNoticeTime--;
+ if(game.outage>0){if(--game.outage==0)game.eventNotice=6,game.eventNoticeTime=150;return;}
+ if(game.eventWait>0&&--game.eventWait>0)return;
+ game.eventWait=150+(int)(random_next()%151u);
+ switch(random_next()%5u){
+ case 0: game.outage=40+(int)(random_next()%21u);game.eventNotice=1;game.eventNoticeTime=150;break;
+ case 1:{
+  int count=3+(int)(random_next()%3u),added=0;
+  for(int n=0;n<count;n++){int before=game_active_patients();spawn_patient(0,1);if(game_active_patients()>before)added++;}
+  if(added){game.eventNotice=2;game.eventNoticeTime=150;}break;
+ }
+ case 2:{int before=game_active_patients();spawn_patient(1,1);if(game_active_patients()>before){game.eventNotice=3;game.eventNoticeTime=150;}break;}
+ case 3:{
+  int rooms[W*H],n=0;
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((game.tile[y][x]==2||game.tile[y][x]==3)&&!game.broken[y][x])rooms[n++]=y*W+x;
+  if(n){int v=rooms[random_next()%(unsigned)n];game.broken[v/W][v%W]=1;game.eventNotice=4;game.eventNoticeTime=150;audio_play(SFX_ERROR);}break;
+ }
+ default:game.reputation+=3;if(game.reputation>100)game.reputation=100;game.eventNotice=5;game.eventNoticeTime=150;break;
+ }
+}
+static int older_waiting(const Patient *p){
+ for(int i=0;i<MAX_PAT;i++){const Patient *q=&game.pat[i];
+  if(q!=p&&q->active&&q->stage==p->stage&&q->ticket>0&&q->ticket<p->ticket)return 1;
+ }return 0;
+}
+static void patience_tick(Patient *p){
+ if(p->patience>0)p->patience--;
+ if(p->patience<=0){p->active=0;game.angry++;game.reputation-=3;if(game.reputation<0)game.reputation=0;audio_play(SFX_LEAVE);}
 }
 void game_step(void){
  if(game.paused)return;
  if(++game.frame<(game.fast?6:12))return;
- game.frame=0;
- game.tick++;
- if(++game.spawn>=8-game.level[0]){game.spawn=0;spawn_patient();}
- for(int i=0;i<MAX_PAT;i++){
-  Patient *p=&game.pat[i];
-  if(!p->active)continue;
-  if(p->stage==3){p->active=0;continue;}
+ game.frame=0;game.tick++;
+ if(game.level[0]<MAX_LEVEL && ++game.spawn>=8-game.level[0]){
+  game.spawn=0;spawn_patient(0,0);
+ }
+ events();
+ if(game.outage>0)return;
+ int order[MAX_PAT],count=0;
+ for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
+  if(game.pat[i].ticket<=0)game.pat[i].ticket=ticket_next();
+  int j=count;while(j>0&&game.pat[order[j-1]].ticket>game.pat[i].ticket){order[j]=order[j-1];j--;}
+  order[j]=i;count++;
+ }
+ int doctorsUsed=0,nursesUsed=0;
+ for(int k=0;k<count;k++){
+  Patient *p=&game.pat[order[k]];if(!p->active)continue;
+  if(p->stage==3){p->active=0;audio_play(SFX_LEAVE);continue;}
+  int type=p->stage+1,available=1;
+  if(p->stage==1)available=doctorsUsed<game.doctors;
+  if(p->stage==2)available=nursesUsed<game.nurses;
+  if(older_waiting(p))available=0;
   int ox=p->x,oy=p->y;
-  if(!route(p,p->stage+1,1)){p->wait=0;continue;}
-  if(p->x!=p->tx || p->y!=p->ty || ox!=p->x || oy!=p->y){p->wait=0;continue;}
-  if(p->stage==0){p->stage=1;p->wait=0;}
-  else if(p->stage==1 && game.doctors>0){
-   if(++p->wait>=duration(4+p->disease*2,game.level[1],game.doctors)){p->stage=2;p->wait=0;}
-  }else if(p->stage==2 && game.nurses>0){
-   if(++p->wait>=duration(5+p->disease*3,game.level[2],game.nurses))cure(p);
+  if(!route(p,type,1,available)){patience_tick(p);continue;}
+  if(p->x!=p->tx||p->y!=p->ty){patience_tick(p);continue;}
+  if(p->queue){patience_tick(p);continue;}
+  if(ox!=p->x||oy!=p->y){p->wait=0;continue;}
+  if(p->stage==0){p->stage=1;p->wait=0;p->ticket=ticket_next();continue;}
+  if(p->stage==1){
+   if(game.doctors<=0||doctorsUsed>=game.doctors){patience_tick(p);continue;}
+   doctorsUsed++;
+   if(++p->wait>=duration(4+p->disease*2+p->severity-1,game.level[1],game.doctors)){
+    p->stage=2;p->wait=0;p->ticket=ticket_next();audio_play(SFX_TREAT);
+   }
+  }else if(p->stage==2){
+   if(game.nurses<=0||nursesUsed>=game.nurses){patience_tick(p);continue;}
+   nursesUsed++;
+   if(++p->wait>=duration(5+p->disease*3+(p->severity-1)*2,game.level[2],game.nurses))cure(p);
   }
  }
 }
-static int patient_on(int x,int y){
- for(int i=0;i<MAX_PAT;i++)
-  if(game.pat[i].active && game.pat[i].x==x && game.pat[i].y==y)return 1;
- return 0;
-}
+static int patient_on(int x,int y){return game_patient_uses(x,y);}
 ActionResult game_build(void){
  int x=game.px,y=game.py,m=game.mode;
- if(m==2 && game_room_count(2)<1)return ACT_NEED_CLINIC;
+ if(m<0||m>3)return ACT_BLOCKED;
+ if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
+ if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
  if(game.tile[y][x])return ACT_BLOCKED;
- /* floor is walkable, so it may be laid under a patient */
- if(m!=3 && patient_on(x,y))return ACT_PATIENT_HERE;
+ if(patient_on(x,y))return ACT_PATIENT_HERE;
  if(game.money<build_cost[m])return ACT_NO_MONEY;
- game.tile[y][x]=m+1;game.money-=build_cost[m];
- return ACT_OK;
+ game.tile[y][x]=m+1;game.money-=build_cost[m];audio_play(SFX_BUILD);return ACT_OK;
 }
 ActionResult game_sell(void){
- int x=game.px,y=game.py,t=game.tile[y][x];
- if(!t)return ACT_BLOCKED;
- for(int i=0;i<MAX_PAT;i++){
-  const Patient *p=&game.pat[i];
-  if(p->active && ((p->x==x && p->y==y)||(p->tx==x && p->ty==y)))return ACT_PATIENT_HERE;
- }
- game.tile[y][x]=0;game.money+=build_cost[t-1]/2;
- return ACT_OK;
+ int x=game.px,y=game.py,t=game.tile[y][x];if(!t)return ACT_BLOCKED;
+ if(patient_on(x,y))return ACT_PATIENT_HERE;
+ if(t==1&&game_room_count(1)==1&&(game_room_count(2)>0||game_room_count(3)>0))return ACT_NEED_CLINIC;
+ game.tile[y][x]=0;game.broken[y][x]=0;game.money+=build_cost[t-1]/2;audio_play(SFX_SELL);return ACT_OK;
 }
 ActionResult game_hire(int nurse){
- int *count=nurse?&game.nurses:&game.doctors;
- int price=nurse?150:200;
- if(*count>=MAX_STAFF)return ACT_MAX;
- if(game.money<price)return ACT_NO_MONEY;
- game.money-=price;(*count)++;
- return ACT_OK;
+ int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;
+ if(*count>=MAX_STAFF)return ACT_MAX;if(game.money<price)return ACT_NO_MONEY;
+ game.money-=price;(*count)++;audio_play(SFX_HIRE);return ACT_OK;
 }
 int game_upgrade_money(int room){return 400*(game.level[room]+1);}
 int game_upgrade_research(int room){return 10*(game.level[room]+1);}
 ActionResult game_upgrade(int room){
+ if(room<0||room>=ROOM_TYPES)return ACT_BLOCKED;
  if(game.level[room]>=MAX_LEVEL)return ACT_MAX;
  if(game.research<game_upgrade_research(room))return ACT_NO_RESEARCH;
  if(game.money<game_upgrade_money(room))return ACT_NO_MONEY;
- game.money-=game_upgrade_money(room);
- game.research-=game_upgrade_research(room);
- game.level[room]++;
- return ACT_OK;
+ game.money-=game_upgrade_money(room);game.research-=game_upgrade_research(room);
+ game.level[room]++;audio_play(SFX_UPGRADE);return ACT_OK;
+}
+int game_repair(void){
+ int x=game.px,y=game.py;
+ if(!game.broken[y][x])return 0;
+ if(game.money<100)return -1;
+ game.money-=100;game.broken[y][x]=0;audio_play(SFX_REPAIR);return 1;
 }
