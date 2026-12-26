@@ -48,6 +48,17 @@ int reception_reachable(void){
  Patient p={0};p.x=0;p.y=H-1;
  return !entrance_blocked() && route(&p,1,0);
 }
+/* 0 Routine, 1 Moderate, 2 Complex, 3 Critical. */
+static int patience_limit(int disease,int severity){
+ return 100-disease*10-severity*5;
+}
+static void wait_patient(Patient *p){
+ if(p->patience>0) --p->patience;
+ if(p->patience<=0){
+  p->active=0;angry++;
+  if(reputation>0)reputation--;
+ }
+}
 void sim_update(void){
  if(paused)return;
  if(++frame<(fast?6:12))return;
@@ -57,7 +68,13 @@ void sim_update(void){
   spawn=0;
   for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
    Patient p={0};p.x=0;p.y=H-1;
-   if(!entrance_blocked() && route(&p,1,0)){p.active=1;pat[i]=p;}
+   if(!entrance_blocked() && route(&p,1,0)){
+    p.active=1;
+    p.disease=(tick/3+i)%4;
+    p.severity=1+((tick/3*3+i*2)%5);
+    p.patience=patience_limit(p.disease,p.severity);
+    pat[i]=p;
+   }
    break;
   }
  }
@@ -66,18 +83,20 @@ void sim_update(void){
   if(p->stage==3){p->active=0;continue;}
   int needed=p->stage+1;
   int ox=p->x,oy=p->y;
-  if(!route(p,needed,1)){p->wait=0;continue;}
-  if(p->x!=p->tx || p->y!=p->ty){p->wait=0;continue;}
+  if(!route(p,needed,1)){p->wait=0;wait_patient(p);continue;}
+  if(p->x!=p->tx || p->y!=p->ty){p->wait=0;wait_patient(p);continue;}
   if(ox!=p->x || oy!=p->y){p->wait=0;continue;}
-  /* Three conditions: routine, moderate, complex. */
-  int disease=i%3;
+  int disease=p->disease,severity=p->severity;
+  if((p->stage==1 && doctors<=0)||(p->stage==2 && nurses<=0)){
+   wait_patient(p);continue;
+  }
   if(p->stage==0){p->stage=1;p->wait=0;}
   else if(p->stage==1 && doctors>0){
-   int duration=(4+disease*2+doctors-1)/doctors;
+   int duration=(4+disease*2+(severity-1)+doctors-1)/doctors;
    if(++p->wait>=duration){p->stage=2;p->wait=0;}
   }else if(p->stage==2 && nurses>0){
-   int duration=(5+disease*3+nurses-1)/nurses;
-   if(++p->wait>=duration){money+=150+disease*50;treated++;p->stage=3;p->wait=0;}
+   int duration=(5+disease*3+(severity-1)*2+nurses-1)/nurses;
+   if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25;treated++;p->stage=3;p->wait=0;}
   }
  }
 }

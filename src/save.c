@@ -24,8 +24,9 @@ void savegame(void){
  if(heldFurniture){msg(6);return;}
  if(!card()){msg(3);return;}
  if(mcMkDir(0,0,DIR)<0){msg(3);return;}syncmc();
- memset(&data,0,sizeof(data));data.magic=0x48535031;data.version=2;
+ memset(&data,0,sizeof(data));data.magic=0x48535031;data.version=3;
  data.money=money;data.doctors=doctors;data.nurses=nurses;
+ data.reputation=reputation;data.angry=angry;
  data.treated=treated;data.px=px;data.py=py;data.mode=mode;data.spawn=spawn;data.fast=fast;
  memcpy(data.furniture,furn,sizeof(furn));memcpy(data.tiles,tile,sizeof(tile));memcpy(data.patients,pat,sizeof(pat));data.checksum=checksum(&data);
  if(mcOpen(0,0,FILESAVE,O_WRONLY|O_CREAT|O_TRUNC)<0){msg(3);return;}
@@ -40,12 +41,13 @@ void loadgame(void){
  int fd=syncmc();if(fd<0){msg(3);return;}
  int ok=0;if(mcRead(fd,&data,sizeof(data))>=0)ok=syncmc()==sizeof(data);
  if(mcClose(fd)>=0)syncmc();
- if(!ok||data.magic!=0x48535031||data.version!=2||data.checksum!=checksum(&data)
+ if(!ok||data.magic!=0x48535031||data.version!=3||data.checksum!=checksum(&data)
  ||data.px<0||data.px>=W||data.py<0||data.py>=H||data.mode<0||data.mode>=7
- ||data.doctors<0||data.doctors>8||data.nurses<0||data.nurses>8||data.money<0||data.treated<0){msg(3);return;}
+ ||data.doctors<0||data.doctors>8||data.nurses<0||data.nurses>8||data.reputation<0||data.reputation>100||data.angry<0||data.money<0||data.treated<0){msg(3);return;}
  for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(data.tiles[y][x]>4 || data.furniture[y][x]>3 || (data.furniture[y][x] && data.tiles[y][x]!=4)){msg(3);return;}
  for(int i=0;i<MAX_PAT;i++){Patient *p=&data.patients[i];if(p->active &&
- (p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H||p->stage<0||p->stage>3)){msg(3);return;}}
+ (p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H||p->stage<0||p->stage>3||p->disease<0||p->disease>3||p->severity<1||p->severity>5||p->patience<1||p->patience>100)){msg(3);return;}}
+ reputation=data.reputation;angry=data.angry;
  money=data.money;doctors=data.doctors;nurses=data.nurses;staff=doctors+nurses;
  treated=data.treated;px=data.px;py=data.py;mode=data.mode;spawn=data.spawn;fast=!!data.fast;
  memcpy(furn,data.furniture,sizeof(furn));memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));

@@ -9,5 +9,6 @@ const float zoomScale[6]={0.75f,1.0f,1.5f,2.0f,3.0f,4.0f};
 float cameraX=320.0f,cameraY=215.0f,cameraZoom=1.0f;
 int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
 const int cost[7]={100,250,350,25,60,100,120};
+int reputation=100,angry=0;
 Patient pat[MAX_PAT];
 void msg(int n){notice=n;noticeTime=180;}

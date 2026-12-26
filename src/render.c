@@ -147,6 +147,10 @@ void render_frame(GSGLOBAL *g){
    for(int i=0;i<MAX_PAT;i++)if(pat[i].active && pat[i].x==x && pat[i].y==y){
     float off=(i%3-1)*4;
     actor(g,a+off,b+7,0,(tick+i)%2);
+    int disease=pat[i].disease;
+    u64 dc=disease==0?col(75,210,115):disease==1?col(75,165,245):disease==2?col(245,170,55):col(235,65,75);
+    rect(g,a+off-3,b-22,7,5,dc);
+    for(int k=0;k<pat[i].severity;k++)rect(g,a+off-3+k*2,b-16,1,2,dc);
    }
   }
   {float a=sx(0,H-1),b=sy(0,H-1);
@@ -167,6 +171,8 @@ void render_frame(GSGLOBAL *g){
   else if(entrance_blocked())label(g,8,393,"ENTRANCE BLOCKED",2,white);
   else if(!reception_reachable())label(g,8,393,"NO PATH TO RECEPTION",2,white);
   else {label(g,8,393,"PATIENTS",2,white);number(g,80,393,active_patients(),2,white);}
+  label(g,315,393,"REP",2,white);number(g,345,393,reputation,2,white);
+  label(g,420,393,"LEFT",2,white);number(g,465,393,angry,2,white);
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[7]={"RECEPTION","CLINIC","WARD","FLOOR","DESK","TABLE","BED"};
   for(int i=0;i<7;i++){
