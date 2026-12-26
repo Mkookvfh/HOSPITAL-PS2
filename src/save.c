@@ -1,5 +1,6 @@
 #include <tamtypes.h>
 #include <string.h>
+#include <stddef.h>
 #include <libmc.h>
 #include "game.h"
 #include "save.h"
@@ -104,7 +105,7 @@ static void from_v1(void){
  memcpy(s->tiles,old.tiles,sizeof(old.tiles));
  for(int i=0;i<MAX_PAT;i++){PatientV1 *a=&old.patients[i];Patient *p=&s->patients[i];
   p->active=a->active;p->x=a->x;p->y=a->y;p->stage=a->stage;p->wait=a->wait;p->tx=a->tx;p->ty=a->ty;
-  p->disease=i%DISEASES;p->severity=1;p->patience=100;p->ticket=i+1;
+  p->disease=i%4;p->severity=1;p->patience=100;p->ticket=i+1;
  }
  init_staff(s->doctor_staff,s->doctors);init_staff(s->nurse_staff,s->nurses);
 }
