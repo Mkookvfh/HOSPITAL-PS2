@@ -207,7 +207,6 @@ static void patient_mood(Patient *p){
  if(p->satisfaction>=75)p->mood=1;
  else if(p->satisfaction<25)p->mood=2;
  else p->mood=0;
- else p->mood=0;
 }
 static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
@@ -219,12 +218,13 @@ static void cure(Patient *p,const StaffMember *worker,int roomType){
  int pay=game_disease_reward(p->disease)+(p->severity-1)*25;
  pay+=(p->wealth?100:0)+(p->vip?500:0);
  pay=pay*(100+skill/4+level*12)/100;
- if(p->satisfaction>=75){int tip=pay/10;if(tip<5)tip=5;pay+=tip;reputation_change(2);}
+ int repGain=1+p->disease+(p->severity/2)+(p->vip?3:0);
+ if(p->satisfaction>=75){int tip=pay/10;if(tip<5)tip=5;pay+=tip;reputation_change(repGain+2);}
  else if(p->satisfaction<25){reputation_change(-2);game.angry++;}
+ else reputation_change(repGain);
  game.money+=pay;
  game.treated++;
  game.research+=1+p->disease;
- reputation_change(1+p->disease+(p->severity/2)+(p->vip?3:0));
  p->stage=3;p->wait=0;p->queue=0;
  fx_money(p->x+.5f,p->y+.5f,pay);
  fx_cure(p->x+.5f,p->y+.5f,p->disease);
