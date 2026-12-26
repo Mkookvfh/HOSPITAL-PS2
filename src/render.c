@@ -150,7 +150,8 @@ void render_frame(GSGLOBAL *g){
     if(tile[y][x]==3 && nurses>0)actor(g,a-10,b+4,2,0);
    }
    if(x==px && y==py){
-    quad(g,a,b+4,10,5,col(255,235,80));
+    int invalid=bulldozePending?demolish_error(x,y):(!heldFurniture && build_error(x,y,mode));
+    quad(g,a,b+4,10,5,invalid?col(240,65,65):bulldozePending?col(245,135,55):col(255,235,80));
    }
    for(int i=0;i<MAX_PAT;i++)if(pat[i].active && pat[i].x==x && pat[i].y==y){
     float off=(i%3-1)*4;
@@ -210,6 +211,7 @@ void render_frame(GSGLOBAL *g){
   if(outage>0){rect(g,0,42,640,20,col(75,45,40));label(g,12,47,"POWER OUTAGE",2,white);number(g,135,47,(outage+4)/5,2,white);}
   if(eventNoticeTime>0){const char *ev[]={"","POWER OUTAGE","PATIENT INFLUX","VIP PATIENT","EQUIPMENT FAILURE","GOOD REVIEW REP 3","POWER RESTORED","INFLUX ENDED","VIP TREATED","ROOM REPAIRED","REVIEW APPLIED"};
    rect(g,155,64,330,24,col(35,55,70));label(g,170,70,ev[eventNotice],2,white);}
-  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":notice==10?"ROOM PENALTY":notice==11?"NEED 100":notice==12?"RESEARCH STARTED":notice==13?"CANNOT RESEARCH":notice==14?"RESEARCH COMPLETE":"CARD ERROR",2,white);}
+  if(bulldozePending){rect(g,125,350,390,36,col(130,45,40));label(g,140,360,"BULLDOZE X YES O NO",2,white);}
+  if(noticeTime>0){rect(g,160,365,320,30,notice>=16?col(130,45,40):col(35,55,70));label(g,170,373,notice==16?"BUILD RECEPTION FIRST":notice==17?"PATIENT USING TILE":notice==18?"KEEP LAST RECEPTION":notice==19?"INVALID TILE":notice==20?"NOT ENOUGH CASH":notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":notice==10?"ROOM PENALTY":notice==11?"NEED 100":notice==12?"RESEARCH STARTED":notice==13?"CANNOT RESEARCH":notice==14?"RESEARCH COMPLETE":"CARD ERROR",2,white);}
     gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
 }
