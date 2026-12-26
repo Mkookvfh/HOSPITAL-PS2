@@ -35,4 +35,7 @@ int avgfat(const unsigned char *,int);
 extern const int cost[7];
 extern Patient pat[MAX_PAT];
 void msg(int n);
+extern int bulldozePending;
+int build_error(int x,int y,int m);
+int demolish_error(int x,int y);
 #endif
