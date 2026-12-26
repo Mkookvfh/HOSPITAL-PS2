@@ -121,7 +121,7 @@ static int valid(const SaveV4 *s){
  if(s->px<0||s->px>=W||s->py<0||s->py>=H||s->mode<0||s->mode>=4)return 0;
  if(s->doctors<0||s->doctors>MAX_STAFF||s->nurses<0||s->nurses>MAX_STAFF)return 0;
  if(s->money<0||s->treated<0||s->research<0||s->spawn<0||s->reputation<0||s->reputation>100||s->angry<0)return 0;
- if(s->eventWait<0||s->eventWait>300||s->outage<0||s->outage>60||s->eventNotice<0||s->eventNotice>6||s->eventNoticeTime<0||s->eventNoticeTime>150||s->nextTicket<1||s->nextTicket>2000000000u)return 0;
+ if(s->eventWait<0||s->eventWait>300||s->outage<0||s->outage>60||s->eventNotice<0||s->eventNotice>7||s->eventNoticeTime<0||s->eventNoticeTime>150||s->nextTicket<1||s->nextTicket>2000000000u)return 0;
  for(int i=0;i<ROOM_TYPES;i++)if(s->level[i]<0||s->level[i]>MAX_LEVEL)return 0;
  int dc=0,nc=0;for(int i=0;i<MAX_STAFF;i++){
   const StaffMember *d=&s->doctor_staff[i],*n=&s->nurse_staff[i];
