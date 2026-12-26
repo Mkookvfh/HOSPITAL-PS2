@@ -9,6 +9,8 @@ static int patientQueueRoom[MAX_PAT]; /* transient room grouping for 3D queue la
 static int doctorPatient[MAX_STAFF]; /* transient staff-to-patient assignments; not part of Save v4 */
 static int nursePatient[MAX_STAFF];
 int game_queue_room(int slot){return slot>=0&&slot<MAX_PAT?patientQueueRoom[slot]:0;}
+int game_queue_count(int roomType){int n=0,stage=roomType-1;for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active&&game.pat[i].queue&&game.pat[i].stage==stage)n++;return n;}
+int game_patient_happiness(int slot){return slot>=0&&slot<MAX_PAT&&game.pat[slot].active?game.pat[slot].satisfaction:0;}
 int game_patient_treating(int slot){
  if(slot<0||slot>=MAX_PAT)return 0;
  for(int i=0;i<MAX_STAFF;i++)if((doctorPatient[i]==slot&&game.doctor_staff[i].active&&game.doctor_staff[i].state==STAFF_TREATING)||(nursePatient[i]==slot&&game.nurse_staff[i].active&&game.nurse_staff[i].state==STAFF_TREATING))return 1;
@@ -200,11 +202,24 @@ int game_average_happiness(int nurse){StaffMember *s=nurse?game.nurse_staff:game
 int game_total_salary(void){int t=0;for(int i=0;i<MAX_STAFF;i++){if(game.doctor_staff[i].active)t+=game.doctor_staff[i].salary;if(game.nurse_staff[i].active)t+=game.nurse_staff[i].salary;}return t;}
 const char *game_staff_action(int s){switch(s){case STAFF_TREATING:return "TREAT";case STAFF_RESTING:return "REST";case STAFF_TRAINING:return "TRAIN";default:return "IDLE";}}
 int game_staff_train(int nurse){StaffMember *s=nurse?game.nurse_staff:game.doctor_staff;int cost=nurse?200:250,best=-1;if(game.money<cost)return ACT_NO_MONEY;for(int i=0;i<MAX_STAFF;i++)if(s[i].active&&s[i].state==STAFF_IDLE&&(best<0||s[i].skill<s[best].skill))best=i;if(best<0)return ACT_BLOCKED;if(s[best].skill>=100)return ACT_MAX;game.money-=cost;s[best].state=STAFF_TRAINING;s[best].training=30;return ACT_OK;}
+static void patient_mood(Patient *p){
+ if(p->scene>0){p->mood=3;return;}
+ if(p->satisfaction>=75)p->mood=1;
+ else if(p->satisfaction<25)p->mood=2;
+ else p->mood=0;
+}
 static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
+ int quality=skill/8+level*7-(worker?worker->fatigue/20:0)-(p->severity-1)*2;
+ p->satisfaction+=quality;
+ if(p->satisfaction>100)p->satisfaction=100;
+ if(p->satisfaction<0)p->satisfaction=0;
+ patient_mood(p);
  int pay=game_disease_reward(p->disease)+(p->severity-1)*25;
  pay+=(p->wealth?100:0)+(p->vip?500:0);
  pay=pay*(100+skill/4+level*12)/100;
+ if(p->satisfaction>=75){int tip=pay/10;if(tip<5)tip=5;pay+=tip;reputation_change(2);}
+ else if(p->satisfaction<25){reputation_change(-2);game.angry++;}
  game.money+=pay;
  game.treated++;
  game.research+=1+p->disease;
@@ -241,7 +256,7 @@ static void spawn_patient(int vip,int eventSpawn){
   p.severity=1+(int)(random_next()%5u);
   p.vip=vip;
   p.wealth=vip||(random_next()%100u<(unsigned)(10+clamp_reputation(game.reputation)*40/100));
-  p.patience=100;
+  p.patience=100;p.satisfaction=70;p.mood=0;p.scene=0;
   p.ticket=ticket_next();p.active=1;
   if(!route(&p,1,0,1))return;
   game.pat[i]=p;route(&game.pat[i],1,0,1);audio_play(SFX_ARRIVE);return;
@@ -282,13 +297,12 @@ static int older_waiting(const Patient *p,int roomType){
 }
 static void patience_tick(Patient *p){
  if(p->patience>0)p->patience--;
+ if((p->wait%3)==0&&p->satisfaction>0)p->satisfaction--;
  if(p->patience<=0){
-  staff_release_patient(p);
-  p->active=0;
-  game.angry++;
-  reputation_change(-3);
-  audio_play(SFX_LEAVE);
- }
+  staff_release_patient(p);game.angry++;reputation_change(-3);
+  if((random_next()%100u)<35u){p->scene=24;p->mood=3;p->stage=4;p->queue=0;audio_play(SFX_LEAVE);}
+  else{p->active=0;audio_play(SFX_LEAVE);}
+ }else patient_mood(p);
 }
 void game_step(void){
  if(game.paused)return;
@@ -310,15 +324,16 @@ void game_step(void){
  }
  for(int k=0;k<count;k++){
   Patient *p=&game.pat[order[k]];if(!p->active)continue;
+  if(p->stage==4){if(p->scene>0)p->scene--;if(p->scene<=0)p->active=0;continue;}
   if(p->stage==3){staff_release_patient(p);p->active=0;audio_play(SFX_LEAVE);continue;}
   int type=p->stage+1,available=1,slot=order[k];
   if(p->stage==1)available=staff_idle_count(game.doctor_staff)>0||game_patient_treating(slot);
   if(p->stage==2)available=staff_idle_count(game.nurse_staff)>0||game_patient_treating(slot);
   if(older_waiting(p,type))available=0;
   int ox=p->x,oy=p->y;
-  if(!route(p,type,1,available)){patience_tick(p);continue;}
-  if(p->x!=p->tx||p->y!=p->ty){patience_tick(p);continue;}
-  if(p->queue){patience_tick(p);continue;}
+  if(!route(p,type,1,available)){p->wait++;patience_tick(p);continue;}
+  if(p->x!=p->tx||p->y!=p->ty){p->wait++;patience_tick(p);continue;}
+  if(p->queue){p->wait++;patience_tick(p);continue;}
   if(ox!=p->x||oy!=p->y){p->wait=0;continue;}
   if(p->stage==0){p->stage=game_disease_room(p->disease)-1;p->wait=0;p->ticket=ticket_next();continue;}
   if(p->stage==1||p->stage==2){
@@ -330,7 +345,7 @@ void game_step(void){
    staff_worked(team,si);
    if(++p->wait>=target){
     if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill)){
-     p->wait=target-1;reputation_change(-1);
+     p->wait=target-1;reputation_change(-1);if(p->satisfaction>8)p->satisfaction-=8;patient_mood(p);
     }else{
      staff_skill_up(team,si);
      staff_release_patient(p);
