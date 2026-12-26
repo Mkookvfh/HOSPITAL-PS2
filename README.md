@@ -81,3 +81,10 @@ The output is `HOSPITAL.ELF`. Run it from a homebrew launcher, OPL-compatible se
 | `src/gfx.c`, `src/gfx.h` | Pixel font and drawing helpers |
 
 The 3D renderer remains the main world-rendering path. Gameplay state and rules remain separate from drawing and PS2 platform setup.
+
+### Reputation and economy loop
+- Reputation is bounded 0–100. Successful cures earn reputation based on illness and severity; fast, high-satisfaction care earns a bonus. Angry departures and failed treatment reduce reputation. Death is not implemented.
+- Reputation increases arrival frequency and wealthy-patient odds. Wealthy and VIP patients pay more.
+- Every 60 simulation ticks, funding of 20 + reputation / 2 is credited, then staff wages are charged. A shortfall drains available cash, reduces staff happiness and costs reputation. This is a simplified payroll period, not a calendar month.
+- Treatment fees, treatment supply costs, tips, construction, upgrades, hiring, training and repairs affect cash. Buy 5 research points for 200 cash in the menu; cures also generate research. Room upgrades consume cash and research points.
+- Funding and payroll notices appear in the event banner. Save V8 remains compatible; no new persistent fields.

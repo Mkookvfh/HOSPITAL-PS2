@@ -243,6 +243,7 @@ int game_average_skill(int nurse){
  return count?(total+count/2)/count:0;
 }
 int game_average_happiness(int nurse){StaffMember *s=nurse?game.nurse_staff:game.doctor_staff;int t=0,n=0;for(int i=0;i<MAX_STAFF;i++)if(s[i].active){t+=s[i].happiness;n++;}return n?(t+n/2)/n:0;}
+int game_period_funding(void){return 20+clamp_reputation(game.reputation)/2;}
 int game_total_salary(void){int t=game.janitors*50;for(int i=0;i<MAX_STAFF;i++){if(game.doctor_staff[i].active)t+=game.doctor_staff[i].salary;if(game.nurse_staff[i].active)t+=game.nurse_staff[i].salary;}return t;}
 int game_janitor_hire(void){if(game.janitors>=MAX_JANITORS)return ACT_MAX;if(game.money<250)return ACT_NO_MONEY;for(int i=0;i<MAX_JANITORS;i++)if(!game.janitor[i].active){game.janitor[i].active=1;game.janitor[i].x=0;game.janitor[i].y=H-1;game.janitor[i].fatigue=0;game.janitors++;game.money-=250;audio_play(SFX_HIRE);return ACT_OK;}return ACT_MAX;}
 const char *game_staff_action(int s){switch(s){case STAFF_TREATING:return "TREAT";case STAFF_RESTING:return "REST";case STAFF_TRAINING:return "TRAIN";default:return "IDLE";}}
@@ -266,6 +267,8 @@ static void cure(Patient *p,const StaffMember *worker,int roomType){
  pay+=(p->wealth?100:0)+(p->vip?500:0);
  pay=pay*(100+skill/4+level*12)/100;
  int repGain=1+p->disease+(p->severity/2)+(p->vip?3:0);
+ /* Fast, high-quality care earns an additional reputation point. */
+ if(p->patience>=75&&p->satisfaction>=75)repGain++;
  if(p->satisfaction>=75){int tip=pay/10;if(tip<5)tip=5;pay+=tip;reputation_change(repGain+2);}
  else if(p->satisfaction<25){reputation_change(-2);game.angry++;}
  else reputation_change(repGain);
@@ -378,7 +381,20 @@ void game_step(void){
  staff_begin_tick(game.doctor_staff,0);staff_begin_tick(game.nurse_staff,1);
  if(game.tick%4==0)for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){int x=game.pat[i].x,y=game.pat[i].y;if(x>=0&&x<W&&y>=0&&y<H&&floor_tile(x,y)&&game.dirt[y][x]<100)game.dirt[y][x]++;}
  janitor_step();
- if(game.tick>0&&game.tick%60==0){int wages=game_total_salary();if(game.money>=wages)game.money-=wages;else{for(int i=0;i<MAX_STAFF;i++){if(game.doctor_staff[i].active&&game.doctor_staff[i].happiness>0)game.doctor_staff[i].happiness-=2;if(game.nurse_staff[i].active&&game.nurse_staff[i].happiness>0)game.nurse_staff[i].happiness-=2;}reputation_change(-1);}}
+ if(game.tick>0&&game.tick%60==0){
+  int wages=game_total_salary(),funding=game_period_funding();
+  game.money+=funding;
+  if(game.money>=wages){game.money-=wages;game.eventNotice=14;}
+  else{
+   game.money=0;game.eventNotice=15;
+   for(int i=0;i<MAX_STAFF;i++){
+    if(game.doctor_staff[i].active){game.doctor_staff[i].happiness-=2;if(game.doctor_staff[i].happiness<0)game.doctor_staff[i].happiness=0;}
+    if(game.nurse_staff[i].active){game.nurse_staff[i].happiness-=2;if(game.nurse_staff[i].happiness<0)game.nurse_staff[i].happiness=0;}
+   }
+   reputation_change(-1);
+  }
+  game.eventNoticeTime=150;
+ }
  if(++game.spawn>=game_patient_spawn_interval()){
   game.spawn=0;
   spawn_patient(0,0);
@@ -473,4 +489,10 @@ int game_repair(void){
  if(!game.broken[y][x])return 0;
  if(game.money<100)return -1;
  game.money-=100;game.broken[y][x]=0;audio_play(SFX_REPAIR);return 1;
+}
+/* Research grants are purchased in batches; upgrades consume both cash and points. */
+ActionResult game_buy_research(void){
+ if(game.money<200)return ACT_NO_MONEY;
+ if(game.research>9990)return ACT_MAX;
+ game.money-=200;game.research+=5;audio_play(SFX_UPGRADE);return ACT_OK;
 }

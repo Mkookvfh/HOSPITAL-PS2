@@ -84,6 +84,8 @@ int game_disease_unlocked(int disease);
 int game_average_skill(int nurse);
 int game_average_happiness(int nurse);
 int game_total_salary(void);
+int game_period_funding(void);
+ActionResult game_buy_research(void);
 int game_cleanliness(void);
 int game_janitor_hire(void);
 int game_staff_train(int nurse);
