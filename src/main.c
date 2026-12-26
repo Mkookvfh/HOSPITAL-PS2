@@ -19,6 +19,7 @@ static char padbuf[256] __attribute__((aligned(64)));
 static unsigned char tile[H][W];
 static unsigned char furn[H][W];
 static int px=5,py=5,mode=0,money=1500,staff=1,treated=0,paused=0,fast=0,frame=0,tick=0,spawn=0;
+static int heldFurniture=0,heldX=-1,heldY=-1;
 static u32 prev=0;
 static int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
 static int cost[7]={100,250,350,25,60,100,120};
@@ -98,6 +99,11 @@ static int findroom(int type,int x,int y,int *ox,int *oy){
  }return best!=999;
 }
 static int roomcount(int type){int n=0;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(tile[y][x]==type)n++;return n;}
+static int patient_uses(int x,int y){
+ for(int i=0;i<MAX_PAT;i++)if(pat[i].active &&
+  ((pat[i].x==x && pat[i].y==y)||(pat[i].tx==x && pat[i].ty==y)))return 1;
+ return 0;
+}
 /* Breadth-first path: other rooms are obstacles; destination may be a room. */
 /* Select the nearest reachable room, not just the nearest by distance. */
 static int route(Patient *p,int type,int move){
@@ -183,6 +189,7 @@ static int card(void){
 #define FILESAVE DIR "/GAME"
 static void msg(int n){notice=n;noticeTime=180;}
 static void savegame(void){
+ if(heldFurniture){msg(6);return;}
  if(!card()){msg(3);return;}
  if(mcMkDir(0,0,DIR)<0){msg(3);return;}syncmc();
  memset(&data,0,sizeof(data));data.magic=0x48535031;data.version=2;
@@ -209,7 +216,8 @@ static void loadgame(void){
  (p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H||p->stage<0||p->stage>3)){msg(3);return;}}
  money=data.money;doctors=data.doctors;nurses=data.nurses;staff=doctors+nurses;
  treated=data.treated;px=data.px;py=data.py;mode=data.mode;spawn=data.spawn;fast=!!data.fast;
- memcpy(furn,data.furniture,sizeof(furn));memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));msg(2);
+ memcpy(furn,data.furniture,sizeof(furn));memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));
+ heldFurniture=0;heldX=-1;heldY=-1;msg(2);
 }
 
 /* Optional audio: if module loading fails, gameplay continues silently. */
@@ -265,14 +273,32 @@ static void input(u32 b){
  if(hit & PAD_L1)mode=(mode+6)%7;
  if(hit & PAD_R1)mode=(mode+1)%7;
  if(hit & PAD_CROSS){
-  if(mode>=4){if(tile[py][px]==4 && !furn[py][px] && money>=cost[mode]){furn[py][px]=mode-3;money-=cost[mode];}}
-  else if(mode==2 && roomcount(2)<1){msg(5);}
+  if(heldFurniture){
+   if(tile[py][px]==4 && !furn[py][px] && !patient_uses(px,py)){
+    furn[py][px]=heldFurniture;heldFurniture=0;heldX=-1;heldY=-1;msg(9);
+   }else msg(8);
+  }else if(mode>=4){
+   if(tile[py][px]==4 && !furn[py][px] && money>=cost[mode] && !patient_uses(px,py)){
+    furn[py][px]=mode-3;money-=cost[mode];
+   }
+  }else if(mode==2 && roomcount(2)<1){msg(5);}
   else if(!tile[py][px] && money>=cost[mode]){tile[py][px]=mode+1;money-=cost[mode];}
  }
+ if(hit & PAD_SQUARE){
+  if(!heldFurniture){
+   if(furn[py][px] && tile[py][px]==4 && !patient_uses(px,py)){
+    heldFurniture=furn[py][px];heldX=px;heldY=py;furn[py][px]=0;msg(7);
+   }else if(patient_uses(px,py))msg(8);
+  }
+ }
  if(hit & PAD_CIRCLE){
-  int t=tile[py][px],busy=0;
-  for(int i=0;i<MAX_PAT;i++)if(pat[i].active && ((pat[i].x==px && pat[i].y==py)||(pat[i].tx==px && pat[i].ty==py)))busy=1;
-  if(!busy && furn[py][px]){int f=furn[py][px];furn[py][px]=0;money+=cost[f+3]/2;}
+  int t=tile[py][px],busy=patient_uses(px,py);
+  if(heldFurniture){
+   if(heldX>=0 && heldX<W && heldY>=0 && heldY<H &&
+      tile[heldY][heldX]==4 && !furn[heldY][heldX]){
+    furn[heldY][heldX]=heldFurniture;heldFurniture=0;heldX=-1;heldY=-1;msg(9);
+   }else msg(8);
+  }else if(!busy && furn[py][px]){int f=furn[py][px];furn[py][px]=0;money+=cost[f+3]/2;}
   else if(t && !busy){tile[py][px]=0;money+=cost[t-1]/2;}
  }
 
@@ -305,6 +331,7 @@ int main(void){
    if(tile[y][x]){
     room(g,x,y,tile[y][x]);
     if(furn[y][x])furniture(g,a,b+10,furn[y][x]);
+    if(heldFurniture && x==px && y==py && tile[y][x]==4)furniture(g,a,b+10,heldFurniture);
     if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,0);
     if(tile[y][x]==2 && doctors>0)actor(g,a-10,b+4,1,0);
     if(tile[y][x]==3 && nurses>0)actor(g,a-10,b+4,2,0);
@@ -322,7 +349,7 @@ int main(void){
   label(g,12,8,"CASH",2,white);number(g,55,8,money,2,col(80,220,145));
   label(g,155,8,"DOC",2,white);number(g,185,8,doctors,2,white);label(g,215,8,"NURSE",2,white);number(g,260,8,nurses,2,white);
   label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
-  label(g,425,8,paused?"PAUSE":fast?"FAST":"PLAY",2,white);
+  label(g,425,8,heldFurniture?"MOVE ITEM":paused?"PAUSE":fast?"FAST":"PLAY",2,white);
   label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[7]={"RECEPTION","CLINIC","WARD","FLOOR","DESK","TABLE","BED"};
@@ -337,7 +364,7 @@ int main(void){
    const char *items[5]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","RESUME"};
    for(int i=0;i<5;i++){rect(g,190,135+i*36,260,30,i==choice?col(45,125,120):col(52,72,88));label(g,205,143+i*36,items[i],2,white);}
   }
-  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":"CARD ERROR",2,white);}
+  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":"CARD ERROR",2,white);}
   gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
  }
  return 0;
