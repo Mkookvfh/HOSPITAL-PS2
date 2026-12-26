@@ -4,6 +4,7 @@
 typedef enum {
  SFX_MOVE,SFX_BUILD,SFX_SELL,SFX_CASH,SFX_ERROR,SFX_UPGRADE,
  SFX_ARRIVE,SFX_TREAT,SFX_SAVE,SFX_HIRE,SFX_LEAVE,SFX_REPAIR,SFX_COUNT
+#define SFX_CURED SFX_CASH
 } Sfx;
 void audio_init(void);
 void audio_play(Sfx s);
