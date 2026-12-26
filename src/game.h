@@ -54,6 +54,7 @@ int game_active_patients(void);
 int game_patient_spawn_interval(void);
 int game_patient_uses(int x,int y);
 int game_queue_room(int slot); /* room tile index + 1, zero when not queued */
+int game_patient_treating(int slot); /* true only while assigned staff is treating this patient */
 void game_queue_reset(void);
 ActionResult game_build(void);
 ActionResult game_sell(void);
