@@ -1,16 +1,12 @@
 # HOSPITAL-PS2
 
-A small hospital management game for the PlayStation 2, drawn in 3D with gsKit.
-
-![Zoomed view of the hospital](docs/screenshot.png)
-
-*The screenshot is rendered by a PC software rasteriser running the game's drawing code, not captured from a PS2.*
+A PlayStation 2 hospital-management homebrew game built with PS2SDK and gsKit. The `develop` branch combines the modular 3D renderer and research/upgrade foundation from `claude/3d-world` with the gameplay systems ported from `feature/independent-furniture`.
 
 ## Build
 
-Every push is built by GitHub Actions; download the `HOSPITAL-ELF` artifact from the run.
+Every push is intended to run the repository's GitHub Actions build. Download the `HOSPITAL-ELF` artifact from a successful run.
 
-With Docker (nothing else to install):
+With Docker:
 
 ```sh
 docker run --rm -v "$PWD":/src -w /src ps2dev/ps2dev:latest sh -c "apk add --no-cache build-base && make"
@@ -23,47 +19,46 @@ make
 make clean
 ```
 
-The result is `HOSPITAL.ELF`. Run it from a homebrew launcher on a PS2, or boot the ELF in PCSX2.
+The output is `HOSPITAL.ELF`. Run it from a homebrew launcher, OPL-compatible setup, or PCSX2.
 
 ## Controls
 
 | Button | Action |
 | --- | --- |
-| D-pad | Move the cursor (follows the screen) |
-| L1 / R1 | Choose reception, clinic, ward or floor |
-| Cross | Build |
-| Circle | Sell the tile for half price |
-| Square | Zoom: whole map, medium, close |
-| L2 / R2 | Rotate the camera |
-| Triangle | Pause |
-| Select | Fast speed |
-| Start | Menu: save, load, hire, upgrade, music |
+| D-pad | Move the world cursor (screen-relative to camera rotation) |
+| L1 / R1 | Select reception, clinic, ward or corridor floor |
+| Cross | Build; repair a broken clinic/ward when selected |
+| Circle | Start demolition confirmation; Circle cancels |
+| Cross after Circle | Confirm demolition |
+| Square | Cycle 3D camera zoom |
+| L2 + D-pad | Pan the 3D camera without moving the cursor |
+| L2 / R2 | Rotate the camera when used without the D-pad |
+| Triangle | Pause / resume simulation |
+| Select | Toggle fast simulation |
+| Start | Menu: save, load, hire, upgrade and music |
 
-## How to play
+## Hospital systems
 
-Patients walk from the entrance to a reception, then a clinic, then a ward. You need a clinic before you can build a ward. A ward cannot be placed on a patient.
-
-Each cure pays cash and gives research points (more for harder illnesses). Spend both in the menu to upgrade a room type, up to level 3:
-
-| Upgrade | Effect per level |
-| --- | --- |
-| Reception | Patients arrive sooner |
-| Clinic | Shorter diagnosis |
-| Ward | Shorter treatment and +50 cash per cure |
-
-## Saving
-
-The game saves to the memory card in slot 1 (1024 bytes). Saves from earlier versions still load.
+- **FIFO patient tickets:** patients receive a monotonically increasing ticket when entering each care stage. Older patients are routed and served first, even when their patient-array slots are reused.
+- **Corridor routing and queues:** BFS travels through corridor/floor tiles only. Rooms are terminal destinations, and patients wait on free adjacent floor tiles when a room or staff member is unavailable. The 3D view marks queued patients.
+- **Timed events:** power outages temporarily pause care; patient influxes and VIP arrivals affect demand; equipment can fail; positive reputation events can occur.
+- **Equipment repair:** failed clinic and ward equipment is marked in the 3D scene and can be repaired for 100 cash by selecting it and pressing Cross.
+- **Build safety:** clinics and wards require a reception; wards also require a clinic. Occupied or reserved tiles cannot be demolished, and the last reception is protected while downstream rooms exist. Demolition requires confirmation.
+- **Research and upgrades:** curing patients awards research points. Spend cash and research in the Start menu to improve reception, clinic and ward performance, up to level 3.
+- **Procedural audio:** the game synthesises music, ambient hospital hum and distinct cues for building, demolition, hiring, arrival, treatment, curing, leaving, repair, save/load, upgrades and errors. No external WAV/ADP files are required.
+- **Memory-card saves:** save format version 3 stores patient tickets, queue state, event timers, broken equipment, reputation and upgrades. Version 1 and version 2 saves are migrated when loaded.
 
 ## Source layout
 
-| File | Contents |
+| File | Responsibility |
 | --- | --- |
-| `src/main.c` | Startup and frame loop |
-| `src/game.c` | Rules: patients, building, money, research |
-| `src/save.c` | Memory card |
-| `src/audio.c` | Synthesised music and effects |
-| `src/render3d.c` | Camera and 3D world |
-| `src/fx.c` | Particles and money popups |
-| `src/ui.c` | HUD, menu, controls |
-| `src/gfx.c` | Pixel font and drawing helpers |
+| `src/main.c` | PS2 startup and frame loop |
+| `src/game.c`, `src/game.h` | Simulation, FIFO patients, routing, events, building and repair rules |
+| `src/save.c`, `src/save.h` | Versioned memory-card persistence |
+| `src/audio.c`, `src/audio.h` | Procedural music and sound effects |
+| `src/render3d.c`, `src/render3d.h` | Perspective camera, Z-buffered 3D world, queue and equipment indicators |
+| `src/fx.c`, `src/fx.h` | Particles and money popups |
+| `src/ui.c`, `src/ui.h` | HUD, menus and controller input |
+| `src/gfx.c`, `src/gfx.h` | Pixel font and drawing helpers |
+
+The 3D renderer remains the main world-rendering path. Gameplay state and rules remain separate from drawing and PS2 platform setup.
