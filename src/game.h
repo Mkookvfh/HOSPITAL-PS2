@@ -5,11 +5,15 @@
 #define W 16
 #define H 12
 #define MAX_PAT 12
-typedef struct { int active,x,y,stage,wait,tx,ty; int disease,severity,patience,wealth; } Patient;
+typedef struct { int active,x,y,stage,wait,tx,ty; int disease,severity,patience,wealth,vip; } Patient;
 typedef struct {
  u32 magic,version,checksum;
  int money,doctors,nurses,treated,px,py,mode,spawn,fast;
- unsigned char tiles[H][W]; Patient patients[MAX_PAT]; unsigned char furniture[H][W]; int reputation,angry; unsigned char docFat[8],nurseFat[8];
+ unsigned char tiles[H][W]; Patient patients[MAX_PAT]; unsigned char furniture[H][W]; int reputation,angry; unsigned char docFat[8],nurseFat[8],broken[H][W];
+extern int eventWait,outage,eventNotice,eventNoticeTime;
+extern unsigned int eventSeed;
+void eventmsg(int n);
+int repairroom(int x,int y);
 } Save;
 extern char padbuf[256];
 extern unsigned char tile[H][W],furn[H][W];
@@ -22,6 +26,7 @@ extern float cameraX,cameraY,cameraZoom;
 extern int doctors,nurses,menu,choice,notice,noticeTime,mcok;
 extern int reputation,angry;
 extern unsigned char docFat[8],nurseFat[8];
+ unsigned char broken[H][W]; int eventWait,outage; unsigned int eventSeed;
 int avgfat(const unsigned char *,int);
 extern const int cost[7];
 extern Patient pat[MAX_PAT];
