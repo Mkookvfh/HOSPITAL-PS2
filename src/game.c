@@ -129,6 +129,7 @@ static void cure(Patient *p){
  reputation_change(1+p->disease*2+p->severity/2+(p->vip?3:0));
  p->stage=3;p->wait=0;p->queue=0;
  fx_money(p->x+.5f,p->y+.5f,pay);
+ fx_cure(p->x+.5f,p->y+.5f,p->disease);
  audio_play(SFX_CURED);
 }
 static unsigned int random_next(void){
