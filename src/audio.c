@@ -5,6 +5,7 @@
 #include <iopheap.h>
 #include <sbv_patches.h>
 #include "audio.h"
+#include "game.h"
 #include "audsrv_irx.h"
 
 #define RATE 22050
@@ -32,11 +33,17 @@ static const Effect effects[SFX_COUNT]={
  {{988,1319,1319,0},3,1500,3500},  /* cash */
  {{147,0,139,0},3,1600,4500},      /* error */
  {{523,659,784,1047},4,1800,4000}, /* upgrade */
+ {{880,0,0,0},1,650,1800},        /* patient arrival */
+ {{659,784,988,0},3,900,2600},    /* treatment completed */
+ {{880,1047,1319,0},3,1000,3000},/* save/load */
+ {{523,659,784,0},3,900,2600},   /* hire */
+ {{392,330,262,0},3,950,2200},   /* patient leaves */
+ {{440,660,880,0},3,850,2400},   /* repair */
 };
 typedef struct { const Effect *e; int pos; u32 phase; } Voice;
 static Voice voice[VOICES];
 static int next_voice=0,song_pos=0;
-static u32 lead_phase=0,bass_phase=0,noise=0x1234567;
+static u32 lead_phase=0,bass_phase=0,noise=0x1234567,hum_phase=0;
 
 static u32 increment(int hz){return (u32)hz*(0xffffffffu/RATE);}
 static int square(u32 phase){return phase<0x80000000u?1:-1;}
@@ -45,6 +52,7 @@ static int triangle(u32 phase){ /* -1024..1023 */
  return v<1024?v-512:1535-v;
 }
 void audio_play(Sfx s){
+ if((int)s<0||s>=SFX_COUNT)return;
  voice[next_voice].e=&effects[s];
  voice[next_voice].pos=0;voice[next_voice].phase=0;
  next_voice=(next_voice+1)%VOICES;
@@ -83,6 +91,8 @@ static int voice_sample(Voice *v){
 void audio_mix(short *out,int n){
  for(int i=0;i<n;i++){
   int s=music?music_sample():0;
+  hum_phase+=increment(48u+(unsigned int)(game_active_patients()>8?8:game_active_patients())*2u);
+  s+=square(hum_phase)*45;
   for(int k=0;k<VOICES;k++)s+=voice_sample(&voice[k]);
   if(s>32767)s=32767;
   if(s<-32768)s=-32768;
