@@ -21,7 +21,7 @@ int game_active_patients(void){
  int n=0;for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active)n++;return n;
 }
 static int occupied(int x,int y,const Patient *self){
- for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];if(p->active&&p!=self&&p->x==x&&p->y==y)return 1;}
+ for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];if(p->active&&p!=self&&((p->x==x&&p->y==y)||(p->tx==x&&p->ty==y)))return 1;}
  return 0;
 }
 int game_patient_uses(int x,int y){
