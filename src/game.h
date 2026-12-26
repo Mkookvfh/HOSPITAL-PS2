@@ -5,7 +5,7 @@
 #define W 16
 #define H 12
 #define MAX_PAT 12
-typedef struct { int active,x,y,stage,wait,tx,ty; int disease,severity,patience; } Patient;
+typedef struct { int active,x,y,stage,wait,tx,ty; int disease,severity,patience,wealth; } Patient;
 typedef struct {
  u32 magic,version,checksum;
  int money,doctors,nurses,treated,px,py,mode,spawn,fast;
