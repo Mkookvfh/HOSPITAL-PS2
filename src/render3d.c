@@ -151,7 +151,7 @@ static void rim(GSGLOBAL *g,float x0,float y0,float x1,float y1){
 }
 /* People, centred on (x,y). role: 0 patient, 1 doctor, 2 nurse.
  * stride swaps which foot is forward; they face +y. */
-static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease){
+static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,int mood){
  if(!visible(x,y))return;
  int r=role==1?240:role==2?75:80;
  int gr=role==1?245:role==2?190:195;
@@ -172,6 +172,8 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease){
  box(g,x+.012f,y-.04f-step,x+.075f,y+.04f-step,.02f,.20f,47,61,76);
  box(g,x-.095f,y-.055f,x+.095f,y+.055f,.20f+bob,.43f+bob,r,gr,b);
  float armLow=.23f,armHigh=.42f;
+ if(role==0&&mood==1){armLow=.30f;armHigh=.50f;}
+ if(role==0&&mood>=2){armLow=.16f;armHigh=.48f;}
  if(role==0&&disease==DISEASE_BOUNCY){armLow=.34f;armHigh=.52f;}
  if(role==0&&disease==DISEASE_WARD_ONLY){armLow=.18f;armHigh=.34f;}
  box(g,x-.14f,y-.035f-step,x-.095f,y+.035f-step,armLow,armHigh,r,gr,b);
@@ -208,6 +210,11 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  int d=p->disease<0||p->disease>=DISEASES?0:p->disease;
  gsKit_prim_sprite(g,s.x-4,s.y-21,s.x+5,s.y-12,Z_OVERLAY,col(colors[d][0],colors[d][1],colors[d][2]));
  label(g,s.x-2,s.y-20,marks[d],1,Z_OVERLAY+1,col(25,35,45));
+ if(p->mood){u64 moodColor=p->mood==1?col(90,235,130):p->mood==2?col(255,175,55):col(245,65,65);
+  gsKit_prim_sprite(g,s.x+8,s.y-23,s.x+19,s.y-12,Z_OVERLAY+2,moodColor);
+  label(g,s.x+11,s.y-22,p->mood==1?"H":"!",1,Z_OVERLAY+3,col(30,35,40));
+ }
+ if(p->stage==4){gsKit_prim_sprite(g,s.x-16,s.y-2,s.x+16,s.y+3,Z_OVERLAY+2,col(235,65,65));label(g,s.x-5,s.y-1,"ANGRY",1,Z_OVERLAY+3,col(255,245,230));}
  if((p->stage==1||p->stage==2)&&game_patient_treating(slot)){int total=patient_work_estimate(p),filled=p->wait*34/total;if(filled>34)filled=34;
   gsKit_prim_sprite(g,s.x-18,s.y,s.x+18,s.y+4,Z_OVERLAY,col(25,35,45));
   if(filled>0)gsKit_prim_sprite(g,s.x-17,s.y+1,s.x-17+filled,s.y+3,Z_OVERLAY+1,col(80,225,155));
@@ -223,14 +230,14 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
 static void staff_and_patients(GSGLOBAL *g){
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   int t=game.tile[y][x],walk=(game.tick+x*3+y*5)&3;
-  if(t==1 && game.nurses>0)actor(g,x+.5f,y+.35f,2,walk,-1);
-  if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,walk,-1);
-  if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,walk,-1);
+  if(t==1 && game.nurses>0)actor(g,x+.5f,y+.35f,2,walk,-1,0);
+  if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,walk,-1,0);
+  if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,walk,-1,0);
  }
  for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
   float x,y;
   patient_pos(i,&x,&y);
-  actor(g,x,y,0,patient_walk_phase(i),game.pat[i].disease);
+  actor(g,x,y,0,patient_walk_phase(i),game.pat[i].disease,game.pat[i].mood);
   patient_feedback(g,i,x,y);
   switch(game.pat[i].disease){
    case DISEASE_MODERATE:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,85,155,235);break;
