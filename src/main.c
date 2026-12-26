@@ -21,14 +21,19 @@ static void diamond(GSGLOBAL *gs,int x,int y,u64 c){
  gsKit_prim_triangle(gs,sx,sy,sx,sy+18,sx-15,sy+9,1,c);
 }
 int main(void){
- SifInitRpc(0);
- padInit(0);
- padok=padPortOpen(0,0,padbuf);
- GSGLOBAL *gs=gsKit_init_global();
- gs->Mode=GS_MODE_NTSC; gs->Width=640; gs->Height=448;
  dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,0);
  dmaKit_chan_init(DMA_CHANNEL_GIF);
+ GSGLOBAL *gs=gsKit_init_global();
+ gs->Mode=GS_MODE_NTSC; gs->Width=640; gs->Height=448;
  gsKit_init_screen(gs); gsKit_mode_switch(gs,GS_ONESHOT);
+ // Show a visible boot frame before initializing I/O.
+ gsKit_clear(gs,col(30,100,170));
+ gsKit_queue_exec(gs); gsKit_sync_flip(gs);
+ SifInitRpc(0);
+ SifLoadModule("rom0:SIO2MAN",0,NULL);
+ SifLoadModule("rom0:PADMAN",0,NULL);
+ padInit(0);
+ padok=padPortOpen(0,0,padbuf);
  while(1){
   struct padButtonStatus p;
   if(padok && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&p)){
