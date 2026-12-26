@@ -46,16 +46,30 @@ static void actor(GSGLOBAL *g,float a,float b,int role,int stride){
  if(role==1){rect(g,a-2,b-12,4,1,col(65,145,170));}
  if(role==2){rect(g,a-2,b-22,4,2,col(240,245,240));}
 }
+/* Isometric solid furniture: projected top and two visible sides. */
+static void solid(GSGLOBAL *g,float a,float b,float w,float d,float h,u64 top,u64 left,u64 right){
+ float lx=a-w,ly=b-w*0.5f,rx=a+d,ry=b-d*0.5f;
+ float fx=a+d-w,fy=b-(w+d)*0.5f;
+ /* a,b is the back corner at floor level; positive height goes upward. */
+ tri(g,lx,ly-h,fx,fy-h,fx,fy,left);
+ tri(g,lx,ly-h,fx,fy,lx,ly,left);
+ tri(g,fx,fy-h,rx,ry-h,rx,ry,right);
+ tri(g,fx,fy-h,rx,ry,fx,fy,right);
+ tri(g,a,b-h,lx,ly-h,fx,fy-h,top);
+ tri(g,a,b-h,fx,fy-h,rx,ry-h,top);
+}
 static void furniture(GSGLOBAL *g,float a,float b,int t){
- if(t==1){ /* reception desk */
-  rect(g,a-8,b-9,16,7,col(137,89,60));rect(g,a-9,b-11,18,3,col(225,185,135));
-  rect(g,a-3,b-16,6,5,col(55,80,95));
- }else if(t==2){ /* examination table */
-  rect(g,a-9,b-8,18,6,col(95,130,145));rect(g,a-9,b-10,18,4,col(225,240,235));
-  rect(g,a-8,b-11,5,3,col(130,205,200));
- }else if(t==3){ /* bed and pillow */
-  rect(g,a-10,b-9,20,8,col(110,125,140));rect(g,a-10,b-12,20,5,col(230,240,240));
-  rect(g,a-9,b-13,6,4,col(245,245,225));rect(g,a-2,b-12,11,5,col(100,165,225));
+ u64 metal=col(90,110,125), light=col(205,220,225), shade=col(125,150,165);
+ if(t==1){
+  solid(g,a,b+3,10,10,8,col(225,185,135),col(137,89,60),col(170,115,75));
+  solid(g,a,b-5,3,3,5,col(110,155,175),col(55,80,95),metal);
+ }else if(t==2){
+  solid(g,a,b+3,11,8,5,light,metal,shade);
+  solid(g,a-4,b-3,5,6,2,col(130,205,200),col(75,150,150),shade);
+ }else if(t==3){
+  solid(g,a,b+4,12,8,5,light,metal,shade);
+  solid(g,a-4,b-2,5,7,2,col(245,245,225),light,shade);
+  solid(g,a+2,b+1,7,7,2,col(100,165,225),col(65,115,175),col(80,135,195));
  }
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
