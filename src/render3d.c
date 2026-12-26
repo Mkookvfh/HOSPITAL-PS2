@@ -12,6 +12,14 @@
 int camturn=0,camzoom=0;
 static float angle=45.0f,cam_s=0.7071f,cam_c=0.7071f;
 static float target_x=W*0.5f,target_y=H*0.5f,scale=1.0f,center_y=185.0f;
+static float pan_x=0.0f,pan_y=0.0f;
+void camera_pan(int sx,int sy){
+ float x=(float)sx,y=(float)sy,wx=x,wy=y;
+ switch(camturn){case 1:wx=-y;wy=x;break;case 2:wx=-x;wy=-y;break;case 3:wx=y;wy=-x;break;default:break;}
+ pan_x+=wx*.045f;pan_y+=wy*.045f;
+ if(pan_x>7.0f)pan_x=7.0f;if(pan_x< -7.0f)pan_x=-7.0f;
+ if(pan_y>5.0f)pan_y=5.0f;if(pan_y< -5.0f)pan_y=-5.0f;
+}
 
 static float ease(float from,float to){return from+(to-from)*0.18f;}
 void camera_update(void){
@@ -22,8 +30,8 @@ void camera_update(void){
  angle+=(diff>-1&&diff<1)?diff:diff*0.18f;
  float r=angle*0.0174533f;
  cam_s=sinf(r);cam_c=cosf(r);
- target_x=ease(target_x,camzoom?game.px+0.5f:W*0.5f);
- target_y=ease(target_y,camzoom?game.py+0.5f:H*0.5f);
+ target_x=ease(target_x,(camzoom?game.px+0.5f:W*0.5f)+pan_x);
+ target_y=ease(target_y,(camzoom?game.py+0.5f:H*0.5f)+pan_y);
  scale=ease(scale,zooms[camzoom]);
  center_y=ease(center_y,camzoom?226.0f:185.0f);
 }
@@ -143,6 +151,8 @@ static void staff_and_patients(GSGLOBAL *g){
   float x,y;
   patient_pos(i,&x,&y);
   actor(g,x,y,0,(game.tick+i)%2);
+  if(game.pat[i].queue)box(g,game.pat[i].x+.38f,game.pat[i].y+.38f,game.pat[i].x+.62f,game.pat[i].y+.62f,.02f,.10f,255,190,55);
+  if(game.pat[i].vip)box(g,x-.06f,y-.05f,x+.06f,y+.05f,.70f,.78f,255,205,55);
  }
 }
 void world_draw(GSGLOBAL *g){
@@ -152,8 +162,13 @@ void world_draw(GSGLOBAL *g){
  rim(g,-.35f,H,0,H+.35f);rim(g,W,H,W+.35f,H+.35f);
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   if(!visible(x+.5f,y+.5f))continue;
-  if(game.tile[y][x])room(g,x,y,game.tile[y][x]);
-  else floor_tile(g,x,y,190,214,204);
+  if(game.tile[y][x]){
+   room(g,x,y,game.tile[y][x]);
+   if(game.broken[y][x]){
+    box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
+    box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
+   }
+  }else floor_tile(g,x,y,190,214,204);
  }
  /* cursor: raised yellow frame */
  int px=game.px,py=game.py;
