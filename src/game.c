@@ -63,6 +63,9 @@ int game_disease_severity(int d){return d>=0&&d<DISEASES?diseaseDefs[d].severity
 int game_disease_patience_drain(int d){return d>=0&&d<DISEASES?diseaseDefs[d].patienceDrain:1;}
 int game_disease_unlocked(int d){
  if(d<0||d>=DISEASES)return 0;
+ if((d==DISEASE_MODERATE||d==DISEASE_BOUNCY)&&game.tech<1)return 0;
+ if((d==DISEASE_COMPLEX||d==DISEASE_WARD_ONLY)&&game.tech<2)return 0;
+ if(d==DISEASE_CRITICAL&&game.tech<3)return 0;
  const DiseaseDef *def=&diseaseDefs[d];int upgrades=game.level[0]+game.level[1]+game.level[2];
  if(game.reputation<def->minReputation&&upgrades<def->minUpgradePoints)return 0;
  if((def->diagnosticRooms&DIAG_RECEPTION)&&game_room_count(1)<1)return 0;
@@ -187,7 +190,7 @@ int game_patient_spawn_interval(void){
 static int duration(const Patient *p,int roomLevel,int fatigue,int skill){
  int work=game_disease_base_time(p->disease)+(p->severity-1)*2;
  if(fatigue<0)fatigue=0;if(skill<0)skill=0;if(skill>100)skill=100;
- work-=roomLevel+skill/25;
+ work-=roomLevel+skill/25+(game.tech>=3?2:0);
  work+=fatigue/30;
  return work<2?2:work;
 }
@@ -208,7 +211,7 @@ static void staff_begin_tick(StaffMember *staff,int nurse){
     assignment[i]=-1;staff[i].state=staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;
    }
   }
-  if(staff[i].state==STAFF_TRAINING){if(staff[i].training>0)staff[i].training--;if(staff[i].training<=0){staff[i].skill+=5;if(staff[i].skill>100)staff[i].skill=100;staff[i].state=STAFF_IDLE;staff[i].happiness+=3;if(staff[i].happiness>100)staff[i].happiness=100;}}
+  if(staff[i].state==STAFF_TRAINING){if(staff[i].training>0)staff[i].training--;if(staff[i].training<=0){staff[i].skill+=(game.tech>=4?10:5);if(staff[i].skill>100)staff[i].skill=100;staff[i].state=STAFF_IDLE;staff[i].happiness+=3;if(staff[i].happiness>100)staff[i].happiness=100;}}
   else if(staff[i].state==STAFF_RESTING){if(staff[i].fatigue>3)staff[i].fatigue-=3;else staff[i].fatigue=0;if(staff[i].fatigue<90)staff[i].state=STAFF_IDLE;}
   else if(staff[i].state==STAFF_IDLE){if(staff[i].fatigue>0)staff[i].fatigue--;if(game.tick%10==0&&staff[i].happiness<100)staff[i].happiness++;}
  }
@@ -378,6 +381,7 @@ void game_step(void){
  if(game.paused)return;
  if(++game.frame<(game.fast?6:12))return;
  game.frame=0;game.tick++;
+ if(game.researchTime>0&&--game.researchTime==0){if(game.tech<TECH_COUNT)game.tech++;audio_play(SFX_UPGRADE);}
  staff_begin_tick(game.doctor_staff,0);staff_begin_tick(game.nurse_staff,1);
  if(game.tick%4==0)for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){int x=game.pat[i].x,y=game.pat[i].y;if(x>=0&&x<W&&y>=0&&y<H&&floor_tile(x,y)&&game.dirt[y][x]<100)game.dirt[y][x]++;}
  janitor_step();
@@ -479,6 +483,7 @@ int game_upgrade_research(int room){return 10*(game.level[room]+1);}
 ActionResult game_upgrade(int room){
  if(room<0||room>=ROOM_TYPES)return ACT_BLOCKED;
  if(game.level[room]>=MAX_LEVEL)return ACT_MAX;
+ if(room>0&&game.tech<2)return ACT_NO_RESEARCH;
  if(game.research<game_upgrade_research(room))return ACT_NO_RESEARCH;
  if(game.money<game_upgrade_money(room))return ACT_NO_MONEY;
  game.money-=game_upgrade_money(room);game.research-=game_upgrade_research(room);
@@ -490,9 +495,22 @@ int game_repair(void){
  if(game.money<100)return -1;
  game.money-=100;game.broken[y][x]=0;audio_play(SFX_REPAIR);return 1;
 }
-/* Research grants are purchased in batches; upgrades consume both cash and points. */
+/* One project at a time. Research points earned from treatment still fund room upgrades. */
+const char *game_research_name(int t){
+ static const char *names[TECH_COUNT]={"DIAGNOSTICS","WARD MEDICINE","MACHINE OPTICS","STAFF ACADEMY"};
+ return t>=0&&t<TECH_COUNT?names[t]:"ALL RESEARCH COMPLETE";
+}
+const char *game_research_unlock(int t){
+ static const char *names[TECH_COUNT]={"BROWS + BOUNCY DISEASES","PIXEL + MOON / ROOM UPGRADES","CRITICAL / FASTER MACHINES","ADVANCED TRAINING +10 SKILL"};
+ return t>=0&&t<TECH_COUNT?names[t]:"ALL TECHNOLOGIES UNLOCKED";
+}
+int game_research_cost(int t){static const int v[TECH_COUNT]={200,350,500,650};return t>=0&&t<TECH_COUNT?v[t]:0;}
+int game_research_duration(int t){static const int v[TECH_COUNT]={30,45,60,75};return t>=0&&t<TECH_COUNT?v[t]:0;}
 ActionResult game_buy_research(void){
- if(game.money<200)return ACT_NO_MONEY;
- if(game.research>9990)return ACT_MAX;
- game.money-=200;game.research+=5;audio_play(SFX_UPGRADE);return ACT_OK;
+ if(game.tech>=TECH_COUNT)return ACT_MAX;
+ if(game.researchTime>0)return ACT_BLOCKED;
+ int cost=game_research_cost(game.tech);
+ if(game.money<cost)return ACT_NO_MONEY;
+ game.money-=cost;game.researchTime=game_research_duration(game.tech);
+ audio_play(SFX_UPGRADE);return ACT_OK;
 }
