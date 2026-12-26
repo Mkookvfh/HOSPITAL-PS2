@@ -154,13 +154,13 @@ static void disease_legend(GSGLOBAL *g){
  }
 }
 void ui_draw(GSGLOBAL *g){
- static const char *events[]={"","POWER OUTAGE","PATIENT INFLUX","VIP ARRIVED","EQUIPMENT FAILURE","REPUTATION UP","POWER RESTORED"};
+ static const char *events[]={"","POWER OUTAGE","PATIENT INFLUX","VIP ARRIVED","EQUIPMENT FAILURE","REPUTATION UP","POWER RESTORED","HOSPITAL FULL"};
  u64 white=col(235,245,245);
  top_bar(g,white);
  disease_legend(g);
  bottom_bar(g,white);
  if(menu)menu_panel(g,white);
- if(game.eventNotice>0&&game.eventNotice<7&&game.eventNoticeTime>0){rect(g,180,48,280,22,col(75,55,45));text(g,194,55,events[game.eventNotice],2,white);}
+ if(game.eventNotice>0&&game.eventNotice<8&&game.eventNoticeTime>0){rect(g,180,48,280,22,col(75,55,45));text(g,194,55,events[game.eventNotice],2,white);}
  if(note_time>0){
   note_time--;
   int y=menu?50:370;
