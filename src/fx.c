@@ -60,7 +60,9 @@ void fx_draw(GSGLOBAL *g){
    label(g,s.x-4*digits,s.y+1,text,2,Z_OVERLAY,col(20,40,30));
    label(g,s.x-4*digits-1,s.y,text,2,Z_OVERLAY+1,col(110,255,140));
   }else{
-   u64 c=p->kind?col(255,215,95):p->disease==0?col(225,240,245):p->disease==1?col(170,230,110):col(215,150,240);
+   static const int diseaseColor[DISEASES][3]={{225,240,245},{85,155,235},{175,115,225},{235,85,85},{245,175,55},{75,205,205}};
+  int d=p->disease<0||p->disease>=DISEASES?0:p->disease;
+  u64 c=p->kind?col(255,215,95):col(diseaseColor[d][0],diseaseColor[d][1],diseaseColor[d][2]);
    int size=p->kind?(p->life>20?5:3):(p->life>18?6:p->life>8?4:3);
    gsKit_prim_sprite(g,s.x-1,s.y-1,s.x+size+1,s.y+size+1,Z_OVERLAY-1,col(45,70,90));
    gsKit_prim_sprite(g,s.x,s.y,s.x+size,s.y+size,Z_OVERLAY,c);
