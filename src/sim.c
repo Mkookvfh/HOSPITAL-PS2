@@ -22,7 +22,7 @@ static int route(Patient *p,int type,int move){
  const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
  while(head<tail){
   int v=q[head++],x=v%W,y=v/W;
-  if(tile[y][x]==type){
+  if(tile[y][x]==type && !broken[y][x]){
    p->tx=x;p->ty=y;
    if(move && v!=start){int n=first[v];p->x=n%W;p->y=n/W;}
    return 1;
@@ -59,6 +59,29 @@ static void wait_patient(Patient *p){
   reputation-=3;if(reputation<0)reputation=0;
  }
 }
+static unsigned int roll_event(void){eventSeed=eventSeed*1664525u+1013904223u;return eventSeed>>8;}
+static void events(void){
+ if(eventNoticeTime>0)eventNoticeTime--;
+ if(outage>0){if(--outage==0)eventmsg(6);return;}
+ if(eventWait>0 && --eventWait>0)return;
+ eventWait=150+(int)(roll_event()%151u);
+ int e=(int)(roll_event()%5u);
+ if(e==0){outage=40+(int)(roll_event()%21u);eventmsg(1);}
+ else if(e==1 || e==2){
+  int count=e==1?3+(int)(roll_event()%3u):1,added=0;
+  for(int i=0;i<MAX_PAT && added<count;i++)if(!pat[i].active){
+   Patient p={0};p.x=0;p.y=H-1;
+   if(entrance_blocked()||!route(&p,1,0))break;
+   p.active=1;p.disease=(int)(roll_event()%3u);p.severity=1+(int)(roll_event()%5u);
+   p.vip=e==2;p.wealth=p.vip;p.patience=patience_limit(p.disease,p.severity);pat[i]=p;added++;
+  }
+  if(added)eventmsg(e==1?2:3);
+ }else if(e==3){
+  int xs[W*H],ys[W*H],n=0;
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((tile[y][x]==2||tile[y][x]==3)&&!broken[y][x]){xs[n]=x;ys[n++]=y;}
+  if(n){int k=(int)(roll_event()%(unsigned)n);broken[ys[k]][xs[k]]=1;eventmsg(4);}
+ }else{reputation+=3;if(reputation>100)reputation=100;eventmsg(5);}
+}
 static unsigned int staffRoll=12345u;
 static int worker(unsigned char *fat,int count,int *busy){
  int best=-1;
@@ -71,6 +94,8 @@ void sim_update(void){
  if(++frame<(fast?6:12))return;
  frame=0;
  tick++;
+ events();
+ if(outage>0)return;
  int interval=5-reputation/25; /* 5 ticks at 0, 1 at 100 */
  if(++spawn>=interval){
   spawn=0;
@@ -121,8 +146,8 @@ void sim_update(void){
    if(++p->wait>=duration){p->stage=2;p->wait=0;}
   }else if(p->stage==2 && nurses>0){
    int duration=5+disease*3+(severity-1)*2+(w>=0?nurseFat[w]/20:0);
-   if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25+(p->wealth?100:0);treated++;
-    reputation+=1+disease+severity/2;if(reputation>100)reputation=100;p->stage=3;p->wait=0;}
+   if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25+(p->wealth?100:0)+(p->vip?500:0);treated++;
+    reputation+=1+disease+severity/2+(p->vip?5:0);if(reputation>100)reputation=100;p->stage=3;p->wait=0;}
   }
  }
  for(int i=0;i<doctors;i++)if(!db[i] && docFat[i])docFat[i]--;
