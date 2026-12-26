@@ -97,9 +97,10 @@ void sim_update(void){
  if(++frame<(fast?6:12))return;
  frame=0;
  tick++;
+ if(researchId>=0 && researchLeft>0 && --researchLeft==0){levels[researchId]++;researchId=-1;msg(14);}
  events();
  if(outage>0)return;
- int interval=5-reputation/25; /* 5 ticks at 0, 1 at 100 */
+ int interval=5-reputation/25-levels[2];if(interval<1)interval=1; /* 5 ticks at 0, 1 at 100 */
  if(++spawn>=interval){
   spawn=0;
   for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
@@ -127,7 +128,10 @@ void sim_update(void){
   int ox=p->x,oy=p->y;
   if(!route(p,needed,1)){p->wait=0;wait_patient(p);continue;}
   if(p->x!=p->tx || p->y!=p->ty){p->wait=0;wait_patient(p);continue;}
-  if(ox!=p->x || oy!=p->y){p->wait=0;continue;}
+  if(ox!=p->x || oy!=p->y){
+   if(levels[0] && (tick%4)<levels[0] && (p->x!=p->tx||p->y!=p->ty))route(p,needed,1);
+   p->wait=0;continue;
+  }
   int disease=p->disease,severity=p->severity;
   if((p->stage==1 && doctors<=0)||(p->stage==2 && nurses<=0)){
    wait_patient(p);continue;
@@ -146,10 +150,12 @@ void sim_update(void){
   if(p->stage==0){p->stage=1;p->wait=0;}
   else if(p->stage==1 && doctors>0){
    int duration=4+disease*2+(severity-1)+(w>=0?docFat[w]/20:0);
+   duration-=levels[1];if(duration<1)duration=1;
    if(++p->wait>=duration){p->stage=2;p->wait=0;}
   }else if(p->stage==2 && nurses>0){
    int duration=5+disease*3+(severity-1)*2+(w>=0?nurseFat[w]/20:0);
-   if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25+(p->wealth?100:0)+(p->vip?500:0);treated++;
+   duration-=levels[1];if(duration<1)duration=1;
+   if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25+(p->wealth?100:0)+(p->vip?500:0);money+= (150+disease*50+(severity-1)*25+(p->wealth?100:0)+(p->vip?500:0))*levels[3]*10/100;treated++;
     if(p->vip)eventmsg(8);
     reputation+=1+disease+severity/2+(p->vip?5:0);if(reputation>100)reputation=100;p->stage=3;p->wait=0;}
   }
