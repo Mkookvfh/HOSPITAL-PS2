@@ -13,6 +13,35 @@ int camturn=0,camzoom=0;
 static float angle=45.0f,cam_s=0.7071f,cam_c=0.7071f;
 static float target_x=W*0.5f,target_y=H*0.5f,scale=1.0f,center_y=185.0f;
 static float pan_x=0.0f,pan_y=0.0f;
+static float patientVisualX[MAX_PAT],patientVisualY[MAX_PAT];
+static unsigned char patientVisualActive[MAX_PAT],patientWalkClock[MAX_PAT];
+static unsigned char patientStride[MAX_PAT];
+void patient_visual_update(void){
+ for(int i=0;i<MAX_PAT;i++){
+  const Patient *p=&game.pat[i];
+  if(!p->active){patientVisualActive[i]=0;patientStride[i]=0;patientWalkClock[i]=0;continue;}
+  float tx=p->x+.5f,ty=p->y+.5f;
+  if(!patientVisualActive[i]){
+   patientVisualX[i]=tx;patientVisualY[i]=ty;patientVisualActive[i]=1;
+   patientStride[i]=0;patientWalkClock[i]=0;continue;
+  }
+  float dx=tx-patientVisualX[i],dy=ty-patientVisualY[i];
+  if(dx>1.25f||dx< -1.25f||dy>1.25f||dy< -1.25f){
+   patientVisualX[i]=tx;patientVisualY[i]=ty;patientStride[i]=0;
+  }else{
+   float distance=dx*dx+dy*dy;
+   if(distance>.0004f){
+    patientVisualX[i]+=dx*.34f;patientVisualY[i]+=dy*.34f;
+    patientWalkClock[i]++;
+    patientStride[i]=(patientWalkClock[i]/3)&3;
+   }else{
+    patientVisualX[i]=tx;patientVisualY[i]=ty;
+    patientStride[i]=0;patientWalkClock[i]=0;
+   }
+  }
+ }
+}
+int patient_walk_phase(int slot){return slot>=0&&slot<MAX_PAT?patientStride[slot]:0;}
 void camera_pan(int sx,int sy){
  float x=(float)sx,y=(float)sy,wx=x,wy=y;
  switch(camturn){case 1:wx=-y;wy=x;break;case 2:wx=-x;wy=-y;break;case 3:wx=y;wy=-x;break;default:break;}
@@ -152,8 +181,9 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease){
  if(role==2)box(g,x-.06f,y-.05f,x+.06f,y+.03f,.64f,.69f,245,250,245);
 }
 void patient_pos(int slot,float *x,float *y){
- *x=game.pat[slot].x+.5f+(slot%3-1)*.2f;
- *y=game.pat[slot].y+.82f;
+ if(slot<0||slot>=MAX_PAT){*x=0.0f;*y=0.0f;return;}
+ if(patientVisualActive[slot]){*x=patientVisualX[slot];*y=patientVisualY[slot];}
+ else{*x=game.pat[slot].x+.5f;*y=game.pat[slot].y+.5f;}
 }
 static void world_number(GSGLOBAL *g,int x,int y,int value,int size,int z,u64 color){
  char digits[4];int n=0;if(value<0)value=0;do{digits[n++]='0'+value%10;value/=10;}while(value&&n<3);for(int i=0;i<n/2;i++){char t=digits[i];digits[i]=digits[n-1-i];digits[n-1-i]=t;}digits[n]=0;label(g,x,y,digits,size,z,color);
@@ -173,8 +203,9 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  if(p->queue){int room=game_queue_room(slot),rank=1,total=0;
   if(room>0)for(int j=0;j<MAX_PAT;j++){const Patient *q=&game.pat[j];if(q->active&&q->queue&&q->stage==p->stage&&game_queue_room(j)==room){total++;if(q->ticket>0&&q->ticket<p->ticket)rank++;}}
   if(total<1)total=1;
-  label(g,s.x-14,s.y-10,"Q",2,Z_OVERLAY+2,col(255,215,90));world_number(g,s.x-6,s.y-10,rank,2,Z_OVERLAY+2,col(255,245,205));
-  if(total>1){label(g,s.x+1,s.y-10,"/",2,Z_OVERLAY+2,col(255,245,205));world_number(g,s.x+7,s.y-10,total,2,Z_OVERLAY+2,col(255,245,205));}
+  gsKit_prim_sprite(g,s.x-15,s.y-13,s.x+16,s.y-4,Z_OVERLAY+1,col(35,55,68));
+  label(g,s.x-13,s.y-12,"Q",2,Z_OVERLAY+2,col(255,215,90));world_number(g,s.x-5,s.y-12,rank,2,Z_OVERLAY+2,col(255,245,205));
+  if(total>1){label(g,s.x+2,s.y-12,"/",2,Z_OVERLAY+2,col(255,245,205));world_number(g,s.x+8,s.y-12,total,2,Z_OVERLAY+2,col(255,245,205));}
  }
 }
 static void staff_and_patients(GSGLOBAL *g){
@@ -187,7 +218,7 @@ static void staff_and_patients(GSGLOBAL *g){
  for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
   float x,y;
   patient_pos(i,&x,&y);
-  actor(g,x,y,0,(game.tick+i*3)&3,game.pat[i].disease);
+  actor(g,x,y,0,patient_walk_phase(i),game.pat[i].disease);
   patient_feedback(g,i,x,y);
   switch(game.pat[i].disease){
    case DISEASE_MODERATE:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,85,155,235);break;
