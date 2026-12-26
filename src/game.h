@@ -20,6 +20,7 @@ extern u32 prev;
 extern int viewRot,zoomLevel,worldDraw;
 extern const float zoomScale[6];
 extern float cameraX,cameraY,cameraZoom;
+extern float cameraPanX,cameraPanY;
 extern int doctors,nurses,menu,choice,notice,noticeTime,mcok;
 extern int reputation,angry;
 extern unsigned char docFat[8],nurseFat[8];
