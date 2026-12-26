@@ -23,14 +23,14 @@ static int heldFurniture=0,heldX=-1,heldY=-1;
 static u32 prev=0;
 static int viewRot=0,zoomLevel=1,worldDraw=0;
 static const float zoomScale[6]={0.75f,1.0f,1.5f,2.0f,3.0f,4.0f};
-static float cameraX=320.0f,cameraY=215.0f;
+static float cameraX=320.0f,cameraY=215.0f,cameraZoom=1.0f;
 static int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
 static int cost[7]={100,250,350,25,60,100,120};
 typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
 static Patient pat[MAX_PAT];
 static u64 col(int r,int g,int b){return GS_SETREG_RGBAQ(r,g,b,0x80,0);}
-static float vx(float x){return worldDraw?320+(x-cameraX)*zoomScale[zoomLevel]:x;}
-static float vy(float y){return worldDraw?215+(y-cameraY)*zoomScale[zoomLevel]:y;}
+static float vx(float x){return worldDraw?320+(x-cameraX)*cameraZoom:x;}
+static float vy(float y){return worldDraw?215+(y-cameraY)*cameraZoom:y;}
 static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,vx(x),vy(y),vx(x+w),vy(y+h),1,c);}
 static void tri(GSGLOBAL *g,float a,float b,float c,float d,float e,float f,u64 k){gsKit_prim_triangle(g,vx(a),vy(b),vx(c),vy(d),vx(e),vy(f),1,k);}
 static void quad(GSGLOBAL *g,float x,float y,float w,float h,u64 c){
@@ -318,12 +318,12 @@ static void input(u32 b){
  if(hit & PAD_DOWN){if(py<H-1)py++;}
  if(hit & PAD_LEFT){if(px>0)px--;}
  if(hit & PAD_RIGHT){if(px<W-1)px++;}
- if(hit & PAD_L2){if(zoomLevel>0)zoomLevel--;}
- if(hit & PAD_R2){if(zoomLevel<5)zoomLevel++;}
+ if((hit & PAD_L2) && !(b & (PAD_L1|PAD_R1))){if(zoomLevel>0)zoomLevel--;}
+ if((hit & PAD_R2) && !(b & (PAD_L1|PAD_R1))){if(zoomLevel<5)zoomLevel++;}
  if(hit & PAD_L3)viewRot=(viewRot+3)%4;
  if(hit & PAD_R3)viewRot=(viewRot+1)%4;
- if(hit & PAD_L1)mode=(mode+6)%7;
- if(hit & PAD_R1)mode=(mode+1)%7;
+ if(hit & PAD_L1){if(b & PAD_R2)viewRot=(viewRot+3)%4;else mode=(mode+6)%7;}
+ if(hit & PAD_R1){if(b & PAD_R2)viewRot=(viewRot+1)%4;else mode=(mode+1)%7;}
  if(hit & PAD_CROSS){
   if(heldFurniture){
    if(tile[py][px]==4 && !furn[py][px] && !patient_uses(px,py)){
@@ -368,15 +368,25 @@ int main(void){
  mcok=mcInit(MC_TYPE_MC)>=0;
  staff=doctors+nurses;
  audio_init();
- padInit(0);int ok=padPortOpen(0,0,padbuf);
+ padInit(0);int ok=padPortOpen(0,0,padbuf);int analogReady=0;
  while(1){
   struct padButtonStatus p;
-  if(ok && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&p))input(0xffff ^ p.btns);
+  int state=ok?padGetState(0,0):0;
+  if(state==PAD_STATE_DISCONN)analogReady=0;
+  if(state==PAD_STATE_STABLE && !analogReady){
+   if(padInfoMode(0,0,PAD_MODECURID,0)==PAD_TYPE_DUALSHOCK)
+    padSetMainMode(0,0,PAD_MMODE_DUALSHOCK,PAD_MMODE_LOCK);
+   analogReady=1;
+  }
+  if((state==PAD_STATE_STABLE || state==PAD_STATE_FINDCTP1) && padRead(0,0,&p))input(0xffff ^ p.btns);
   if(!menu)sim();
  audio_tick();
   if(noticeTime>0)noticeTime--;
   gsKit_clear(g,col(26,42,54));
-  if(zoomLevel>=2){cameraX=sx(px,py);cameraY=sy(px,py)+8;}else{cameraX=320;cameraY=215;}
+  float targetX=320.0f,targetY=215.0f;
+  if(zoomLevel>=2){targetX=sx(px,py);targetY=sy(px,py)+8;}
+  cameraX+=(targetX-cameraX)*0.18f;cameraY+=(targetY-cameraY)*0.18f;
+  cameraZoom+=(zoomScale[zoomLevel]-cameraZoom)*0.18f;
   worldDraw=1;
   for(int d=0;d<61;d++)for(int y=0;y<H;y++)for(int x=0;x<W;x++){
    if(depth(x,y)!=d)continue;
@@ -406,7 +416,7 @@ int main(void){
   label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
   label(g,425,8,heldFurniture?"MOVE ITEM":paused?"PAUSE":fast?"FAST":"PLAY",2,white);
   label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
-  label(g,12,28,"L2 R2 ZOOM",1,white);label(g,72,28,"L3 R3 ROTATE",1,white);label(g,145,28,"ZOOM",1,white);number(g,170,28,(int)(zoomScale[zoomLevel]*100),1,white);number(g,195,28,viewRot*90,1,white);
+  label(g,12,28,"L2 R2 ZOOM",1,white);label(g,72,28,"R2 L1 R1 ROT",1,white);label(g,145,28,"ZOOM",1,white);number(g,170,28,(int)(zoomScale[zoomLevel]*100),1,white);number(g,195,28,viewRot*90,1,white);
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[7]={"RECEPTION","CLINIC","WARD","FLOOR","DESK","TABLE","BED"};
   for(int i=0;i<7;i++){
