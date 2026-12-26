@@ -105,7 +105,8 @@ static int staff_idle_count(const StaffMember *staff){int n=0;for(int i=0;i<MAX_
 static int staff_assign(StaffMember *staff){
  int best=-1,bestFatigue=101;
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE&&staff[i].fatigue<bestFatigue){best=i;bestFatigue=staff[i].fatigue;}
- if(best>=0)staff[best].state=STAFF_TREATING;return best;
+ if(best>=0)staff[best].state=STAFF_TREATING;
+ return best;
 }
 static void staff_worked(StaffMember *staff,int index){if(index>=0){staff[index].fatigue+=2;if(staff[index].fatigue>100)staff[index].fatigue=100;}}
 int game_average_fatigue(int nurse){
@@ -260,7 +261,8 @@ ActionResult game_sell(void){
 }
 ActionResult game_hire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
- if(*count>=MAX_STAFF)return ACT_MAX;if(game.money<price)return ACT_NO_MONEY;
+ if(*count>=MAX_STAFF)return ACT_MAX;
+ if(game.money<price)return ACT_NO_MONEY;
  for(int i=0;i<MAX_STAFF;i++)if(!staff[i].active){staff[i].active=1;staff[i].fatigue=0;staff[i].state=STAFF_IDLE;break;}
  game.money-=price;(*count)++;audio_play(SFX_HIRE);return ACT_OK;
 }
