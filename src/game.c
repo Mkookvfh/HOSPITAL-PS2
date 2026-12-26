@@ -192,7 +192,8 @@ ActionResult game_sell(void){
 }
 ActionResult game_hire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;
- if(*count>=MAX_STAFF)return ACT_MAX;if(game.money<price)return ACT_NO_MONEY;
+ if(*count>=MAX_STAFF)return ACT_MAX;
+ if(game.money<price)return ACT_NO_MONEY;
  game.money-=price;(*count)++;audio_play(SFX_HIRE);return ACT_OK;
 }
 int game_upgrade_money(int room){return 400*(game.level[room]+1);}
