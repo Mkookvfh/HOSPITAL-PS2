@@ -125,7 +125,8 @@ static void number(GSGLOBAL *g,int x,int y,int n,int scale,u64 c){
 void render_frame(GSGLOBAL *g){
   gsKit_clear(g,col(26,42,54));
   float targetX=320.0f,targetY=215.0f;
-  if(zoomLevel>=2){targetX=sx(px,py);targetY=sy(px,py)+8;}
+  if(zoomLevel>=2){targetX=sx(px,py)+cameraPanX;targetY=sy(px,py)+8+cameraPanY;}
+  else {targetX+=cameraPanX;targetY+=cameraPanY;}
   cameraX+=(targetX-cameraX)*0.18f;cameraY+=(targetY-cameraY)*0.18f;
   cameraZoom+=(zoomScale[zoomLevel]-cameraZoom)*0.18f;
   worldDraw=1;
@@ -176,7 +177,7 @@ void render_frame(GSGLOBAL *g){
   label(g,425,8,heldFurniture?"MOVE ITEM":paused?"PAUSE":fast?"FAST":"PLAY",2,white);
   
   label(g,480,28,"DFAT",1,white);number(g,500,28,avgfat(docFat,doctors),1,white);label(g,535,28,"NFAT",1,white);number(g,555,28,avgfat(nurseFat,nurses),1,white);
-  label(g,12,28,"L2 R2 ZOOM",1,white);label(g,72,28,"R2 L1 R1 ROT",1,white);label(g,145,28,"ZOOM",1,white);number(g,170,28,(int)(zoomScale[zoomLevel]*100),1,white);number(g,195,28,viewRot*90,1,white);
+  label(g,12,28,"L2+D PAD PAN",1,white);label(g,95,28,"L2 R2 ZOOM",1,white);label(g,72,28,"R2 L1 R1 ROT",1,white);label(g,145,28,"ZOOM",1,white);number(g,170,28,(int)(zoomScale[zoomLevel]*100),1,white);number(g,195,28,viewRot*90,1,white);
   rect(g,0,386,300,24,col(35,55,70));
   if(paused || menu)label(g,8,393,"SIM PAUSED",2,white);
   else if(!roomcount(1))label(g,8,393,"BUILD RECEPTION",2,white);
