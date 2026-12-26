@@ -5,6 +5,13 @@
 #define H 12
 #define MAX_PAT 12
 #define DISEASES 4
+
+typedef enum {
+ DISEASE_ROUTINE=0,
+ DISEASE_MODERATE=1,
+ DISEASE_COMPLEX=2,
+ DISEASE_CRITICAL=3
+} DiseaseType;
 #define ROOM_TYPES 3
 #define MAX_LEVEL 2
 #define MAX_STAFF 8
@@ -40,6 +47,7 @@ void game_init(void);
 void game_step(void);
 int game_room_count(int type);
 int game_active_patients(void);
+int game_patient_spawn_interval(void);
 int game_patient_uses(int x,int y);
 ActionResult game_build(void);
 ActionResult game_sell(void);
