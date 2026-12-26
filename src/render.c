@@ -1,7 +1,6 @@
 #include "game.h"
 #include "sim.h"
 #include "render.h"
-#include "bed_model.h"
 static u64 col(int r,int g,int b){return GS_SETREG_RGBAQ(r,g,b,0x80,0);}
 static float vx(float x){return worldDraw?320+(x-cameraX)*cameraZoom:x;}
 static float vy(float y){return worldDraw?215+(y-cameraY)*cameraZoom:y;}
