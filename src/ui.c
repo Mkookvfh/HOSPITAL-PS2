@@ -117,6 +117,7 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,12,26,"RESEARCH",2,white);number(g,88,26,game.research,2,col(255,205,80));
  text(g,155,26,"LEVEL",2,white);
  for(int i=0;i<ROOM_TYPES;i++)number(g,208+i*16,26,game.level[i]+1,2,tab_color(i));
+ text(g,292,26,"Q C/W",1,white);number(g,327,26,game_queue_count(2),1,game_queue_count(2)>=3?col(255,90,75):col(255,205,80));text(g,338,26,"/",1,white);number(g,345,26,game_queue_count(3),1,game_queue_count(3)>=3?col(255,90,75):col(255,205,80));
  text(g,425,26,"REP",2,white);number(g,455,26,game.reputation,2,col(255,205,80));text(g,478,28,"/100",1,white);
  text(g,500,26,"WAGE",2,white);number(g,540,26,game_total_salary(),2,col(255,205,80));
 }
