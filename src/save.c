@@ -3,141 +3,134 @@
 #include <libmc.h>
 #include "game.h"
 #include "save.h"
+#include "audio.h"
 
 #define DIR "/BASLUS-99999HOSPITAL"
 #define FILESAVE DIR "/GAME"
-#define MAGIC 0x48535031
-#define SAVE_SIZE 1024
+#define MAGIC 0x48535031u
+#define OLD_SIZE 1024
+#define SAVE_SIZE 1536
 
-/* Layout written by the first releases. Kept only so old saves still load. */
 typedef struct { int active,x,y,stage,wait,tx,ty; } PatientV1;
+typedef struct { int active,x,y,stage,wait,tx,ty,disease; } PatientV2;
 typedef struct {
  u32 magic,version,checksum;
  int money,doctors,nurses,treated,px,py,mode,spawn,fast;
- unsigned char tiles[H][W]; PatientV1 patients[MAX_PAT];
+ unsigned char tiles[H][W];PatientV1 patients[MAX_PAT];
 } SaveV1;
-
 typedef struct {
  u32 magic,version,checksum;
  int money,doctors,nurses,treated,px,py,mode,spawn,fast;
  int research,level[ROOM_TYPES],music;
- unsigned char tiles[H][W]; Patient patients[MAX_PAT];
-} SaveFields;
+ unsigned char tiles[H][W];PatientV2 patients[MAX_PAT];
+} SaveV2;
+typedef struct {
+ u32 magic,version,checksum;
+ int money,doctors,nurses,treated,px,py,mode,spawn,fast;
+ int research,level[ROOM_TYPES],music;
+ int reputation,angry,eventWait,outage,eventNotice,eventNoticeTime;
+ unsigned int eventSeed,nextTicket;
+ unsigned char tiles[H][W],broken[H][W];
+ Patient patients[MAX_PAT];
+} SaveV3;
 typedef union {
- SaveFields f;
- SaveV1 v1;
+ SaveV1 v1;SaveV2 v2;SaveV3 v3;
  unsigned char raw[SAVE_SIZE];
 } SaveFile;
-
-_Static_assert(sizeof(SaveV1)==576,"v1 layout changed");
-_Static_assert(sizeof(SaveFile)==SAVE_SIZE,"save must be 1024 bytes");
+_Static_assert(sizeof(SaveV1)==576,"v1 save layout changed");
+_Static_assert(sizeof(SaveV2)==644,"v2 save layout changed");
+_Static_assert(sizeof(SaveFile)==SAVE_SIZE,"save buffer size changed");
 
 static SaveFile data __attribute__((aligned(64)));
 static int ready=0;
-
 static u32 checksum(const SaveFile *s,int size){
- u32 h=2166136261u;
- for(int i=12;i<size;i++)h=(h^s->raw[i])*16777619u;
- return h;
+ u32 h=2166136261u;for(int i=12;i<size;i++)h=(h^s->raw[i])*16777619u;return h;
 }
 void save_init(void){ready=mcInit(MC_TYPE_MC)>=0;}
-static int syncmc(void){
- int result=-1;
- if(mcSync(MC_WAIT,NULL,&result)<0)return -100;
- return result;
-}
+static int syncmc(void){int result=-1;if(mcSync(MC_WAIT,NULL,&result)<0)return -100;return result;}
 static int card(void){
- if(!ready)return 0;
- int type=0,space=0,format=0;
- if(mcGetInfo(0,0,&type,&space,&format)<0)return 0;
- int r=syncmc();
+ if(!ready)return 0;int type=0,space=0,format=0;
+ if(mcGetInfo(0,0,&type,&space,&format)<0)return 0;int r=syncmc();
  if(r==-1){if(mcGetInfo(0,0,&type,&space,&format)<0)return 0;r=syncmc();}
- return r>=0 && type==MC_TYPE_PS2 && format==MC_FORMATTED;
+ return r>=0&&type==MC_TYPE_PS2&&format==MC_FORMATTED;
 }
-/* mcOpen takes memory card mode bits, not the newlib O_* values. */
-static int open_file(int mode){
- if(mcOpen(0,0,FILESAVE,mode)<0)return -1;
- return syncmc();
-}
-static int close_file(int fd){
- if(mcClose(fd)<0)return 0;
- return syncmc()>=0;
-}
+static int open_file(int mode){if(mcOpen(0,0,FILESAVE,mode)<0)return -1;return syncmc();}
+static int close_file(int fd){if(mcClose(fd)<0)return 0;return syncmc()>=0;}
 int save_game(int music_on){
  if(!card())return 0;
  if(mcMkDir(0,0,DIR)<0)return 0;
- int r=syncmc();
- /* sceMcResNoEntry is what an existing directory returns */
- if(r!=sceMcResSucceed && r!=sceMcResNoEntry)return 0;
- memset(&data,0,sizeof(data));
- SaveFields *s=&data.f;
- s->magic=MAGIC;s->version=2;
- s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
- s->treated=game.treated;s->px=game.px;s->py=game.py;s->mode=game.mode;
- s->spawn=game.spawn;s->fast=game.fast;s->research=game.research;s->music=music_on;
- memcpy(s->level,game.level,sizeof(game.level));
- memcpy(s->tiles,game.tile,sizeof(game.tile));
- memcpy(s->patients,game.pat,sizeof(game.pat));
- s->checksum=checksum(&data,SAVE_SIZE);
- int fd=open_file(sceMcFileAttrWriteable|sceMcFileCreateFile);
- if(fd<0)return 0;
- int ok=0;
- if(mcWrite(fd,&data,SAVE_SIZE)>=0)ok=syncmc()==SAVE_SIZE;
+ int r=syncmc();if(r!=sceMcResSucceed&&r!=sceMcResNoEntry)return 0;
+ memset(&data,0,sizeof(data));SaveV3 *s=&data.v3;
+ s->magic=MAGIC;s->version=3;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
+ s->treated=game.treated;s->px=game.px;s->py=game.py;s->mode=game.mode;s->spawn=game.spawn;s->fast=game.fast;
+ s->research=game.research;s->music=music_on;memcpy(s->level,game.level,sizeof(game.level));
+ s->reputation=game.reputation;s->angry=game.angry;s->eventWait=game.eventWait;s->outage=game.outage;
+ s->eventNotice=game.eventNotice;s->eventNoticeTime=game.eventNoticeTime;
+ s->eventSeed=game.eventSeed;s->nextTicket=game.nextTicket;
+ memcpy(s->tiles,game.tile,sizeof(game.tile));memcpy(s->broken,game.broken,sizeof(game.broken));
+ memcpy(s->patients,game.pat,sizeof(game.pat));s->checksum=checksum(&data,SAVE_SIZE);
+ int fd=open_file(sceMcFileAttrWriteable|sceMcFileCreateFile);if(fd<0)return 0;
+ int ok=0;if(mcWrite(fd,&data,SAVE_SIZE)>=0)ok=syncmc()==SAVE_SIZE;
  if(!close_file(fd))ok=0;
+ if(ok)audio_play(SFX_SAVE);else audio_play(SFX_ERROR);
  return ok;
 }
-/* Turn a loaded v1 file into the current fields. */
 static void from_v1(void){
- static SaveV1 old;
- old=data.v1;
- memset(&data,0,sizeof(data));
- SaveFields *s=&data.f;
- s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
- s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;
- s->spawn=old.spawn;s->fast=old.fast;s->music=1;
+ SaveV1 old=data.v1;memset(&data,0,sizeof(data));SaveV3 *s=&data.v3;
+ s->magic=MAGIC;s->version=3;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
+ s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
+ s->music=1;s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=1;
  memcpy(s->tiles,old.tiles,sizeof(old.tiles));
- for(int i=0;i<MAX_PAT;i++){
-  memcpy(&s->patients[i],&old.patients[i],sizeof(PatientV1));
-  s->patients[i].disease=i%DISEASES; /* v1 derived it from the slot */
+ for(int i=0;i<MAX_PAT;i++){PatientV1 *a=&old.patients[i];Patient *p=&s->patients[i];
+  p->active=a->active;p->x=a->x;p->y=a->y;p->stage=a->stage;p->wait=a->wait;p->tx=a->tx;p->ty=a->ty;
+  p->disease=i%DISEASES;p->severity=1;p->patience=100;p->ticket=i+1;
  }
 }
-static int valid(const SaveFields *s){
+static void from_v2(void){
+ SaveV2 old=data.v2;memset(&data,0,sizeof(data));SaveV3 *s=&data.v3;
+ s->magic=MAGIC;s->version=3;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
+ s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
+ s->research=old.research;s->music=old.music;memcpy(s->level,old.level,sizeof(old.level));
+ s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=1;memcpy(s->tiles,old.tiles,sizeof(old.tiles));
+ for(int i=0;i<MAX_PAT;i++){PatientV2 *a=&old.patients[i];Patient *p=&s->patients[i];
+  p->active=a->active;p->x=a->x;p->y=a->y;p->stage=a->stage;p->wait=a->wait;p->tx=a->tx;p->ty=a->ty;
+  p->disease=a->disease;p->severity=1;p->patience=100;p->ticket=i+1;
+ }
+}
+static int valid(const SaveV3 *s){
  if(s->px<0||s->px>=W||s->py<0||s->py>=H||s->mode<0||s->mode>=4)return 0;
  if(s->doctors<0||s->doctors>MAX_STAFF||s->nurses<0||s->nurses>MAX_STAFF)return 0;
- if(s->money<0||s->treated<0||s->research<0||s->spawn<0)return 0;
+ if(s->money<0||s->treated<0||s->research<0||s->spawn<0||s->reputation<0||s->reputation>100||s->angry<0)return 0;
+ if(s->eventWait<0||s->eventWait>300||s->outage<0||s->outage>60||s->nextTicket>2000000000u)return 0;
  for(int i=0;i<ROOM_TYPES;i++)if(s->level[i]<0||s->level[i]>MAX_LEVEL)return 0;
- for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(s->tiles[y][x]>4)return 0;
- for(int i=0;i<MAX_PAT;i++){
-  const Patient *p=&s->patients[i];
-  if(!p->active)continue;
-  if(p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H)return 0;
-  if(p->stage<0||p->stage>3||p->disease<0||p->disease>=DISEASES)return 0;
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+  if(s->tiles[y][x]>4||s->broken[y][x]>1)return 0;
+  if(s->broken[y][x]&&s->tiles[y][x]!=2&&s->tiles[y][x]!=3)return 0;
+ }
+ for(int i=0;i<MAX_PAT;i++){const Patient *p=&s->patients[i];if(!p->active)continue;
+  if(p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H||
+   p->stage<0||p->stage>3||p->disease<0||p->disease>=DISEASES||p->severity<1||p->severity>5||
+   p->patience<0||p->patience>100||p->wealth<0||p->wealth>1||p->vip<0||p->vip>1||p->ticket<1||p->queue<0||p->queue>1)return 0;
  }
  return 1;
 }
 int load_game(int *music_on){
- if(!card())return 0;
- int fd=open_file(sceMcFileAttrReadable);
- if(fd<0)return 0;
- int n=-1;
- memset(&data,0,sizeof(data));
- if(mcRead(fd,&data,SAVE_SIZE)>=0)n=syncmc();
- close_file(fd);
- if(n<(int)sizeof(SaveV1)||data.f.magic!=MAGIC)return 0;
- if(data.f.version==1 && n==(int)sizeof(SaveV1)){
-  if(data.f.checksum!=checksum(&data,n))return 0;
-  from_v1();
- }else if(data.f.version==2 && n==SAVE_SIZE){
-  if(data.f.checksum!=checksum(&data,n))return 0;
+ if(!card())return 0;int fd=open_file(sceMcFileAttrReadable);if(fd<0)return 0;
+ int n=-1;memset(&data,0,sizeof(data));if(mcRead(fd,&data,SAVE_SIZE)>=0)n=syncmc();close_file(fd);
+ if(n==(int)sizeof(SaveV1)&&data.v1.magic==MAGIC&&data.v1.version==1){
+  if(data.v1.checksum!=checksum(&data,n))return 0;from_v1();
+ }else if(n==OLD_SIZE&&data.v2.magic==MAGIC&&data.v2.version==2){
+  if(data.v2.checksum!=checksum(&data,OLD_SIZE))return 0;from_v2();
+ }else if(n==SAVE_SIZE&&data.v3.magic==MAGIC&&data.v3.version==3){
+  if(data.v3.checksum!=checksum(&data,SAVE_SIZE))return 0;
  }else return 0;
- const SaveFields *s=&data.f;
- if(!valid(s))return 0;
- game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;
- game.treated=s->treated;game.px=s->px;game.py=s->py;game.mode=s->mode;
- game.spawn=s->spawn;game.fast=!!s->fast;game.research=s->research;
- memcpy(game.level,s->level,sizeof(game.level));
- memcpy(game.tile,s->tiles,sizeof(game.tile));
- memcpy(game.pat,s->patients,sizeof(game.pat));
- *music_on=!!s->music;
- return 1;
+ SaveV3 *s=&data.v3;if(!valid(s))return 0;
+ game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;game.treated=s->treated;
+ game.px=s->px;game.py=s->py;game.mode=s->mode;game.spawn=s->spawn;game.fast=!!s->fast;
+ game.research=s->research;game.reputation=s->reputation;game.angry=s->angry;
+ game.eventWait=s->eventWait;game.outage=s->outage;game.eventNotice=s->eventNotice;game.eventNoticeTime=s->eventNoticeTime;
+ game.eventSeed=s->eventSeed;game.nextTicket=s->nextTicket;
+ memcpy(game.level,s->level,sizeof(game.level));memcpy(game.tile,s->tiles,sizeof(game.tile));
+ memcpy(game.broken,s->broken,sizeof(game.broken));memcpy(game.pat,s->patients,sizeof(game.pat));
+ *music_on=!!s->music;audio_play(SFX_SAVE);return 1;
 }
