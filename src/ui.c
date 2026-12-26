@@ -7,13 +7,13 @@
 #include "fx.h"
 #include "render3d.h"
 
-enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_UP_RECEPTION, ITEM_UP_CLINIC,
-       ITEM_UP_WARD, ITEM_MUSIC, ITEM_RESUME, ITEMS };
+enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_FIRE_DOCTOR, ITEM_FIRE_NURSE,
+       ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_MUSIC, ITEM_RESUME, ITEMS };
 typedef enum { NOTE_SAVED, NOTE_LOADED, NOTE_CARD, NOTE_HIRED, NOTE_CLINIC, NOTE_PATIENT,
-               NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED, NOTE_BLOCKED } Note;
+               NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED, NOTE_BLOCKED, NOTE_FIRED } Note;
 static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC FIRST",
  "PATIENT IN THE WAY","NOT ENOUGH CASH","NOT ENOUGH RESEARCH","MAX LEVEL","ROOM UPGRADED",
- "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100","DEMOLISH CANCELLED","TILE NOT AVAILABLE"};
+ "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100","DEMOLISH CANCELLED","TILE NOT AVAILABLE","STAFF FIRED - 50% REFUND"};
 
 static int menu=0,choice=0,note=0,note_time=0,bulldozePending=0;
 static u32 prev=0;
@@ -41,9 +41,9 @@ static void select_item(void){
   else{notify(NOTE_CARD);audio_play(SFX_ERROR);}
   break;
  case ITEM_DOCTOR: case ITEM_NURSE:
-  r=game_hire(choice==ITEM_NURSE);report(r,SFX_BUILD);
-  if(r==ACT_OK)notify(NOTE_HIRED);
-  break;
+  r=game_hire(choice==ITEM_NURSE);report(r,SFX_BUILD);if(r==ACT_OK)notify(NOTE_HIRED);break;
+ case ITEM_FIRE_DOCTOR: case ITEM_FIRE_NURSE:
+  r=game_fire(choice==ITEM_FIRE_NURSE);report(r,SFX_SELL);if(r==ACT_OK)notify(NOTE_FIRED);break;
  case ITEM_UP_RECEPTION: case ITEM_UP_CLINIC: case ITEM_UP_WARD:
   r=game_upgrade(choice-ITEM_UP_RECEPTION);report(r,SFX_UPGRADE);
   if(r==ACT_OK)notify(NOTE_UPGRADED);
@@ -130,23 +130,17 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150",
-  "UP RECEPTION","UP CLINIC","UP WARD","MUSIC","RESUME"};
- rect(g,150,80,340,320,col(32,49,65));
- text(g,170,92,"HOSPITAL MENU",3,white);
+  "FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP CLINIC","UP WARD","MUSIC","RESUME"};
+ rect(g,120,48,400,350,col(32,49,65));text(g,140,58,"HOSPITAL MENU",3,white);
+ text(g,140,82,"DOC AVG",1,white);number(g,194,82,game_average_fatigue(0),1,col(255,205,80));text(g,211,82,"%",1,white);
+ text(g,285,82,"NURSE AVG",1,white);number(g,350,82,game_average_fatigue(1),1,col(255,205,80));text(g,367,82,"%",1,white);
  for(int i=0;i<ITEMS;i++){
-  int y=118+i*30;
-  rect(g,165,y,310,26,i==choice?col(45,125,120):col(52,72,88));
-  text(g,175,y+8,items[i],2,white);
-  if(i>=ITEM_UP_RECEPTION && i<=ITEM_UP_WARD){
-   int room=i-ITEM_UP_RECEPTION;
-   if(game.level[room]>=MAX_LEVEL)text(g,330,y+8,"MAX",2,white);
-   else{ /* price in cash and research points */
-    number(g,310,y+8,game_upgrade_money(room),2,col(80,220,145));
-    number(g,360,y+8,game_upgrade_research(room),2,col(255,205,80));
-    text(g,385,y+8,"RESEARCH",2,white);
-   }
+  int y=104+i*25;rect(g,135,y,370,22,i==choice?col(45,125,120):col(52,72,88));text(g,145,y+6,items[i],2,white);
+  if(i>=ITEM_UP_RECEPTION && i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;
+   if(game.level[room]>=MAX_LEVEL)text(g,330,y+6,"MAX",2,white);
+   else{number(g,310,y+6,game_upgrade_money(room),2,col(80,220,145));number(g,360,y+6,game_upgrade_research(room),2,col(255,205,80));text(g,385,y+6,"RESEARCH",2,white);}
   }
-  if(i==ITEM_MUSIC)text(g,330,y+8,audio_music()?"ON":"OFF",2,white);
+  if(i==ITEM_MUSIC)text(g,330,y+6,audio_music()?"ON":"OFF",2,white);
  }
 }
 static void disease_legend(GSGLOBAL *g){
