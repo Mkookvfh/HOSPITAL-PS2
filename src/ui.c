@@ -131,20 +131,20 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
  number(g,465,422,build_cost[game.mode],2,white);
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
- static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150",
-  "FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP CLINIC","UP WARD","TRAIN DOCTOR 250","TRAIN NURSE 200","MUSIC","RESUME"};
- rect(g,120,48,400,350,col(32,49,65));text(g,140,58,"HOSPITAL MENU",3,white);
- text(g,125,76,"DOC F/S/H",1,white);number(g,205,76,game_average_fatigue(0),1,col(255,205,80));text(g,220,76,"/",1,white);number(g,230,76,game_average_skill(0),1,col(100,220,170));text(g,250,76,"/",1,white);number(g,260,76,game_average_happiness(0),1,col(100,220,170));
- text(g,325,76,"NUR F/S/H",1,white);number(g,405,76,game_average_fatigue(1),1,col(255,205,80));text(g,420,76,"/",1,white);number(g,430,76,game_average_skill(1),1,col(100,220,170));text(g,450,76,"/",1,white);number(g,460,76,game_average_happiness(1),1,col(100,220,170));
- text(g,125,91,"FATIGUE / SKILL / HAPPINESS - ACTIONS: IDLE, TREAT, REST, TRAIN",1,white);
+ static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP CLINIC","UP WARD","TRAIN DOCTOR 250","TRAIN NURSE 200","MUSIC","RESUME"};
+ rect(g,105,45,430,360,col(32,49,65));text(g,125,51,"STAFF ROSTER / HOSPITAL MENU",2,white);
+ text(g,125,68,"DOCTORS",1,col(100,210,255));text(g,335,68,"NURSES",1,col(100,230,170));
+ for(int i=0;i<MAX_STAFF;i++){
+  StaffMember *d=&game.doctor_staff[i],*n=&game.nurse_staff[i];int y=80+i*9;
+  if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,col(255,205,80));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,col(100,220,170));text(g,207,y,game_staff_action(d->state),1,white);}
+  if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,col(255,205,80));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,col(100,220,170));text(g,417,y,game_staff_action(n->state),1,white);}
+ }
+ text(g,125,155,"FATIGUE / SKILL / HAPPINESS / ACTION",1,white);
  for(int i=0;i<ITEMS;i++){
-  int y=108+i*21;rect(g,120,y,400,19,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+5,items[i],1,white);
-  if(i>=ITEM_UP_RECEPTION && i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;
-   if(game.level[room]>=MAX_LEVEL)text(g,330,y+6,"MAX",2,white);
-   else{number(g,310,y+5,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+5,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+5,"RESEARCH",1,white);}
-  }
-  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE)text(g,390,y+5,"30 TICKS / +5 SKILL",1,white);
-  if(i==ITEM_MUSIC)text(g,330,y+5,audio_music()?"ON":"OFF",1,white);
+  int y=166+i*17;rect(g,120,y,400,15,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+4,items[i],1,white);
+  if(i>=ITEM_UP_RECEPTION&&i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;if(game.level[room]>=MAX_LEVEL)text(g,330,y+4,"MAX",1,white);else{number(g,310,y+4,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+4,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+4,"RESEARCH",1,white);}}
+  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE)text(g,390,y+4,"30 TICKS / +5",1,white);
+  if(i==ITEM_MUSIC)text(g,330,y+4,audio_music()?"ON":"OFF",1,white);
  }
 }
 static void disease_legend(GSGLOBAL *g){
