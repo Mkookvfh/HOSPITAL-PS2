@@ -1,6 +1,7 @@
 #include <tamtypes.h>
 #include <kernel.h>
 #include <sifrpc.h>
+#include <loadfile.h>
 #include <libpad.h>
 #include <gsKit.h>
 #include <dmaKit.h>
