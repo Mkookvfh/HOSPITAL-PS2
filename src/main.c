@@ -71,48 +71,61 @@ static int findroom(int type,int x,int y,int *ox,int *oy){
 }
 static int roomcount(int type){int n=0;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(tile[y][x]==type)n++;return n;}
 /* Breadth-first path: other rooms are obstacles; destination may be a room. */
-static int step(Patient *p){
- int q[W*H],parent[W*H],head=0,tail=0,start=p->y*W+p->x,goal=p->ty*W+p->tx;
- if(start==goal)return 1;
- for(int i=0;i<W*H;i++)parent[i]=-1;
- parent[start]=start;q[tail++]=start;
+/* Select the nearest reachable room, not just the nearest by distance. */
+static int route(Patient *p,int type,int move){
+ int q[W*H],first[W*H],head=0,tail=0;
+ int start=p->y*W+p->x;
+ for(int i=0;i<W*H;i++)first[i]=-1;
+ first[start]=start;q[tail++]=start;
  const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
- while(head<tail && parent[goal]<0){
+ while(head<tail){
   int v=q[head++],x=v%W,y=v/W;
+  if(tile[y][x]==type){
+   p->tx=x;p->ty=y;
+   if(move && v!=start){int n=first[v];p->x=n%W;p->y=n/W;}
+   return 1;
+  }
   for(int k=0;k<4;k++){
-   int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H)continue;
-   int n=ny*W+nx;if(parent[n]>=0)continue;
-   if(n!=goal && tile[ny][nx] && tile[ny][nx]!=4)continue;
-   parent[n]=v;q[tail++]=n;
+   int nx=x+dx[k],ny=y+dy[k];
+   if(nx<0||nx>=W||ny<0||ny>=H)continue;
+   int n=ny*W+nx;
+   if(first[n]>=0)continue;
+   if(tile[ny][nx] && tile[ny][nx]!=4 && tile[ny][nx]!=type)continue;
+   first[n]=v==start?n:first[v];q[tail++]=n;
   }
  }
- if(parent[goal]<0)return 0;
- int n=goal;while(parent[n]!=start)n=parent[n];
- p->x=n%W;p->y=n/W;return n==goal;
+ return 0;
 }
 static void sim(void){
- if(!paused && ++frame%(fast?6:12)==0){
-  tick++;
-  if(++spawn>=8){
-   spawn=0;
-   int rx,ry;
-   if(findroom(1,0,0,&rx,&ry))for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
-    Patient *p=&pat[i];p->active=1;p->x=0;p->y=H-1;p->stage=0;p->wait=0;p->tx=rx;p->ty=ry;break;
-   }
+ if(paused)return;
+ if(++frame<(fast?6:12))return;
+ frame=0;
+ tick++;
+ if(++spawn>=8){
+  spawn=0;
+  for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
+   Patient p={0};p.x=0;p.y=H-1;
+   if(route(&p,1,0)){p.active=1;pat[i]=p;}
+   break;
   }
-  for(int i=0;i<MAX_PAT;i++){
-   Patient *p=&pat[i];if(!p->active)continue;
-   if(p->stage==3){p->active=0;continue;}
-   if(p->x!=p->tx || p->y!=p->ty){step(p);continue;}
-   int needed=p->stage+1;
-   if(tile[p->y][p->x]!=needed){p->wait=0;if(!findroom(needed,p->x,p->y,&p->tx,&p->ty))continue;}
-   if(p->stage==0){
-    if(findroom(2,p->x,p->y,&p->tx,&p->ty)){p->stage=1;p->wait=0;}
-   }else if(p->stage==1){
-    if(doctors>0 && ++p->wait>=4 && findroom(3,p->x,p->y,&p->tx,&p->ty)){p->stage=2;p->wait=0;}
-   }else if(nurses>0 && ++p->wait>=5){
-    money+=150;treated++;p->stage=3;
-   }
+ }
+ for(int i=0;i<MAX_PAT;i++){
+  Patient *p=&pat[i];if(!p->active)continue;
+  if(p->stage==3){p->active=0;continue;}
+  int needed=p->stage+1;
+  int ox=p->x,oy=p->y;
+  if(!route(p,needed,1)){p->wait=0;continue;}
+  if(p->x!=p->tx || p->y!=p->ty){p->wait=0;continue;}
+  if(ox!=p->x || oy!=p->y){p->wait=0;continue;}
+  /* Three conditions: routine, moderate, complex. */
+  int disease=i%3;
+  if(p->stage==0){p->stage=1;p->wait=0;}
+  else if(p->stage==1 && doctors>0){
+   int duration=(4+disease*2+doctors-1)/doctors;
+   if(++p->wait>=duration){p->stage=2;p->wait=0;}
+  }else if(p->stage==2 && nurses>0){
+   int duration=(5+disease*3+nurses-1)/nurses;
+   if(++p->wait>=duration){money+=150+disease*50;treated++;p->stage=3;p->wait=0;}
   }
  }
 }
@@ -193,7 +206,8 @@ static void input(u32 b){
  if(hit & PAD_L1)mode=(mode+3)%4;
  if(hit & PAD_R1)mode=(mode+1)%4;
  if(hit & PAD_CROSS){
-  if(!tile[py][px] && money>=cost[mode]){tile[py][px]=mode+1;money-=cost[mode];}
+  if(mode==2 && treated<3){msg(5);}
+  else if(!tile[py][px] && money>=cost[mode]){tile[py][px]=mode+1;money-=cost[mode];}
  }
  if(hit & PAD_CIRCLE){
   int t=tile[py][px],busy=0;
@@ -241,6 +255,7 @@ int main(void){
   label(g,155,8,"DOC",2,white);number(g,185,8,doctors,2,white);label(g,215,8,"NURSE",2,white);number(g,260,8,nurses,2,white);
   label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
   label(g,425,8,paused?"PAUSE":fast?"FAST":"PLAY",2,white);
+  label(g,505,8,treated>=3?"WARD OPEN":"GOAL CURE 3",2,white);
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[4]={"RECEPTION","CLINIC","WARD","FLOOR"};
   for(int i=0;i<4;i++){
@@ -254,7 +269,7 @@ int main(void){
    const char *items[5]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","RESUME"};
    for(int i=0;i<5;i++){rect(g,190,135+i*36,260,30,i==choice?col(45,125,120):col(52,72,88));label(g,205,143+i*36,items[i],2,white);}
   }
-  if(noticeTime>0){rect(g,190,365,260,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":"CARD ERROR",2,white);}
+  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"WARD LOCKED CURE 3":"CARD ERROR",2,white);}
   gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
  }
  return 0;
