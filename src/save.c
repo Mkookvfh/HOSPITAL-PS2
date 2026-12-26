@@ -85,7 +85,8 @@ typedef struct {
  int janitors;Janitor janitor[MAX_JANITORS];unsigned char dirt[H][W];
 } SaveV8;
 typedef struct { SaveV8 base; int tech,researchTime; } SaveV9;
-typedef union { SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;SaveV9 v9;unsigned char raw[SAVE_SIZE]; } SaveFile;
+typedef struct { SaveV9 base; int researchMask,researchProject; } SaveV10;
+typedef union { SaveV10 v10;SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;SaveV9 v9;unsigned char raw[SAVE_SIZE]; } SaveFile;
 _Static_assert(sizeof(SaveV1)==576,"v1 save layout changed");
 _Static_assert(sizeof(SaveV2)==644,"v2 save layout changed");
 _Static_assert(sizeof(SaveV3)<=SAVE_SIZE,"v3 save exceeds buffer");
@@ -117,7 +118,7 @@ int save_game(int music_on){
  if(mcMkDir(0,0,DIR)<0)return 0;
  int r=syncmc();if(r!=sceMcResSucceed&&r!=sceMcResNoEntry)return 0;
  memset(&data,0,sizeof(data));SaveV8 *s=&data.v8;
- s->magic=MAGIC;s->version=9;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
+ s->magic=MAGIC;s->version=10;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;data.v10.researchMask=game.researchMask;data.v10.researchProject=game.researchProject;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
  s->treated=game.treated;s->px=game.px;s->py=game.py;s->mode=game.mode;s->spawn=game.spawn;s->fast=game.fast;
  s->research=game.research;s->music=music_on;memcpy(s->level,game.level,sizeof(game.level));
  s->reputation=game.reputation;s->angry=game.angry;s->eventWait=game.eventWait;s->outage=game.outage;
@@ -237,13 +238,25 @@ int load_game(int *music_on){
   SaveV7 old=data.v7;memset(&data,0,sizeof(data));SaveV8 *v=&data.v8;memcpy(v,&old,sizeof(old));v->version=8;
  }else if(n==SAVE_SIZE&&data.v8.magic==MAGIC&&data.v8.version==8){if(data.v8.checksum!=checksum(&data,SAVE_SIZE))return 0;
   data.v9.tech=0;data.v9.researchTime=0;
- }else if(n==SAVE_SIZE&&data.v9.base.magic==MAGIC&&data.v9.base.version==9){
+ }else if(n==SAVE_SIZE&&data.v9.base.magic==MAGIC&&(data.v9.base.version==9||data.v9.base.version==10)){
   if(data.v9.base.checksum!=checksum(&data,SAVE_SIZE))return 0;
-  if(data.v9.tech<0||data.v9.tech>TECH_COUNT||data.v9.researchTime<0||data.v9.researchTime>game_research_duration(data.v9.tech))return 0;
+  if(data.v9.base.version==9){
+   int old=data.v9.tech,left=data.v9.researchTime;
+   if(old<0||old>4||left<0||(left>0&&(old>=4||left>game_research_duration(old*3))))return 0;
+   data.v10.researchMask=0;for(int i=0;i<old;i++)data.v10.researchMask|=1<<(i*3);
+   data.v10.researchProject=left>0?old*3:-1;
+  }else{
+   int mask=data.v10.researchMask,project=data.v10.researchProject,count=0;
+   if(mask<0||mask>=(1<<TECH_COUNT))return 0;
+   for(int i=0;i<TECH_COUNT;i++)if(mask&(1<<i)){count++;if(i%3 && !(mask&(1<<(i-1))))return 0;}
+   if(count!=data.v9.tech||data.v9.researchTime<0)return 0;
+   if(data.v9.researchTime>0){if(project<0||project>=TECH_COUNT||(mask&(1<<project))||(project%3&&!(mask&(1<<(project-1))))||data.v9.researchTime>game_research_duration(project))return 0;}
+   else if(project!=-1)return 0;
+  }
  }else return 0;
- if(data.v8.version!=9){data.v9.tech=0;data.v9.researchTime=0;}
+ if(data.v8.version!=9&&data.v8.version!=10){data.v9.tech=0;data.v9.researchTime=0;data.v10.researchMask=0;data.v10.researchProject=-1;}
  SaveV8 *s=&data.v8;if(!valid(s))return 0;
- game.tech=data.v9.tech;game.researchTime=data.v9.researchTime;
+ game.tech=data.v9.tech;game.researchTime=data.v9.researchTime;game.researchMask=data.v10.researchMask;game.researchProject=data.v10.researchProject;
  game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;game.treated=s->treated;
  game.px=s->px;game.py=s->py;game.mode=s->mode;game.spawn=s->spawn;game.fast=!!s->fast;
  game.research=s->research;game.reputation=s->reputation;game.angry=s->angry;
