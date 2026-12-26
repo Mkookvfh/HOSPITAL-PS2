@@ -170,8 +170,11 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   gsKit_prim_sprite(g,s.x-18,s.y,s.x+18,s.y+4,Z_OVERLAY,col(25,35,45));
   if(filled>0)gsKit_prim_sprite(g,s.x-17,s.y+1,s.x-17+filled,s.y+3,Z_OVERLAY+1,col(80,225,155));
  }
- if(p->queue){int rank=1;for(int j=0;j<MAX_PAT;j++){const Patient *q=&game.pat[j];if(j!=slot&&q->active&&q->stage==p->stage&&q->tx==p->tx&&q->ty==p->ty&&q->ticket>0&&q->ticket<p->ticket)rank++;}
-  label(g,s.x-7,s.y-10,"Q",2,Z_OVERLAY+2,col(255,215,90));world_number(g,s.x+1,s.y-10,rank,2,Z_OVERLAY+2,col(255,245,205));
+ if(p->queue){int room=game_queue_room(slot),rank=1,total=0;
+  if(room>0)for(int j=0;j<MAX_PAT;j++){const Patient *q=&game.pat[j];if(q->active&&q->queue&&q->stage==p->stage&&game_queue_room(j)==room){total++;if(q->ticket>0&&q->ticket<p->ticket)rank++;}}
+  if(total<1)total=1;
+  label(g,s.x-14,s.y-10,"Q",2,Z_OVERLAY+2,col(255,215,90));world_number(g,s.x-6,s.y-10,rank,2,Z_OVERLAY+2,col(255,245,205));
+  if(total>1){label(g,s.x+1,s.y-10,"/",2,Z_OVERLAY+2,col(255,245,205));world_number(g,s.x+7,s.y-10,total,2,Z_OVERLAY+2,col(255,245,205));}
  }
 }
 static void staff_and_patients(GSGLOBAL *g){
