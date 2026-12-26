@@ -136,6 +136,13 @@ void render_frame(GSGLOBAL *g){
    if(tile[y][x]){
     room(g,x,y,tile[y][x]);
     if(broken[y][x]){rect(g,a-4,b-16,8,8,col(220,65,55));label(g,(int)a-2,(int)b-15,"X",1,col(255,255,255));}
+    if(tile[y][x]>=1 && tile[y][x]<=3){
+     int waiting=waiting_for_room(x,y);
+     if(waiting>=2){
+      rect(g,a+4,b-28,15,10,col(35,55,70));
+      number(g,(int)a+7,(int)b-26,waiting,1,col(255,225,100));
+     }
+    }
     if(furn[y][x])furniture(g,a,b+10,furn[y][x]);
     if(heldFurniture && x==px && y==py && tile[y][x]==4)furniture(g,a,b+10,heldFurniture);
     if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,0);
