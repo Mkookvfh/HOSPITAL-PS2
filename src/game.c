@@ -224,7 +224,9 @@ static int older_waiting(const Patient *p,int room){
   if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||q->ticket>=p->ticket)continue;
   /* Only enforce FIFO against patients competing for this same room. A patient
      with no route to this room must not block every later patient indefinitely. */
-  if(game_queue_room(i)==room+1||(q->x>=0&&q->x<W&&q->y>=0&&q->y<H&&game.tile[q->y][q->x]==room))return 1;
+  if(game_queue_room(i)==room+1||
+     (q->tx==room%W&&q->ty==room/W)||
+     (q->x>=0&&q->x<W&&q->y>=0&&q->y<H&&game.tile[q->y][q->x]==room))return 1;
  }return 0;
 }
 static void patience_tick(Patient *p){
