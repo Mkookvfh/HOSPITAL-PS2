@@ -135,6 +135,7 @@ void render_frame(GSGLOBAL *g){
    quad(g,a,b,15,8,col(180,205,195));
    if(tile[y][x]){
     room(g,x,y,tile[y][x]);
+    if(broken[y][x]){rect(g,a-4,b-16,8,8,col(220,65,55));label(g,(int)a-2,(int)b-15,"X",1,col(255,255,255));}
     if(furn[y][x])furniture(g,a,b+10,furn[y][x]);
     if(heldFurniture && x==px && y==py && tile[y][x]==4)furniture(g,a,b+10,heldFurniture);
     if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,0);
@@ -150,6 +151,7 @@ void render_frame(GSGLOBAL *g){
     int disease=pat[i].disease;
     u64 dc=disease==0?col(75,210,115):disease==1?col(75,165,245):disease==2?col(245,170,55):col(235,65,75);
     rect(g,a+off-3,b-22,7,5,dc);
+    if(pat[i].vip)rect(g,a+off-2,b-28,5,4,col(255,210,45));
     if(pat[i].wealth)rect(g,a+off+4,b-22,2,3,col(255,215,65));
     for(int k=0;k<pat[i].severity;k++)rect(g,a+off-3+k*2,b-16,1,2,dc);
    }
@@ -189,6 +191,9 @@ void render_frame(GSGLOBAL *g){
    for(int i=0;i<7;i++){rect(g,190,120+i*27,260,24,i==choice?col(45,125,120):col(52,72,88));label(g,205,126+i*27,items[i],2,white);}
    label(g,195,320,"DOC FAT",1,white);number(g,235,320,avgfat(docFat,doctors),1,white);label(g,300,320,"NURSE FAT",1,white);number(g,355,320,avgfat(nurseFat,nurses),1,white);
   }
-  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":notice==10?"ROOM PENALTY":"CARD ERROR",2,white);}
+  if(outage>0){rect(g,0,42,640,20,col(75,45,40));label(g,12,47,"POWER OUTAGE",2,white);number(g,135,47,(outage+4)/5,2,white);}
+  if(eventNoticeTime>0){const char *ev[]={"","POWER OUTAGE","PATIENT INFLUX","VIP PATIENT","EQUIPMENT FAILURE","GOOD REVIEW REP 3","POWER RESTORED","","","ROOM REPAIRED"};
+   rect(g,155,64,330,24,col(35,55,70));label(g,170,70,ev[eventNotice],2,white);}
+  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":notice==10?"ROOM PENALTY":notice==11?"NEED 100":"CARD ERROR",2,white);}
     gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
 }
