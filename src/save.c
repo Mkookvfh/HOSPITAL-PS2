@@ -84,7 +84,8 @@ typedef struct {
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
  int janitors;Janitor janitor[MAX_JANITORS];unsigned char dirt[H][W];
 } SaveV8;
-typedef union { SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;unsigned char raw[SAVE_SIZE]; } SaveFile;
+typedef struct { SaveV8 base; int tech,researchTime; } SaveV9;
+typedef union { SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;SaveV9 v9;unsigned char raw[SAVE_SIZE]; } SaveFile;
 _Static_assert(sizeof(SaveV1)==576,"v1 save layout changed");
 _Static_assert(sizeof(SaveV2)==644,"v2 save layout changed");
 _Static_assert(sizeof(SaveV3)<=SAVE_SIZE,"v3 save exceeds buffer");
@@ -92,6 +93,7 @@ _Static_assert(sizeof(SaveV4)<=SAVE_SIZE,"v4 save exceeds buffer");
 _Static_assert(sizeof(SaveV5)<=SAVE_SIZE,"v5 save exceeds buffer");
 _Static_assert(sizeof(SaveV6)<=SAVE_SIZE,"v6 save exceeds buffer");
 _Static_assert(sizeof(SaveV7)<=SAVE_V7_SIZE,"v7 save exceeds legacy buffer");
+_Static_assert(sizeof(SaveV9)<=SAVE_SIZE,"v9 save exceeds buffer");
 _Static_assert(sizeof(SaveV8)<=SAVE_SIZE,"v8 save exceeds buffer");
 _Static_assert(sizeof(SaveFile)==SAVE_SIZE,"save buffer size changed");
 
@@ -115,7 +117,7 @@ int save_game(int music_on){
  if(mcMkDir(0,0,DIR)<0)return 0;
  int r=syncmc();if(r!=sceMcResSucceed&&r!=sceMcResNoEntry)return 0;
  memset(&data,0,sizeof(data));SaveV8 *s=&data.v8;
- s->magic=MAGIC;s->version=8;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
+ s->magic=MAGIC;s->version=9;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
  s->treated=game.treated;s->px=game.px;s->py=game.py;s->mode=game.mode;s->spawn=game.spawn;s->fast=game.fast;
  s->research=game.research;s->music=music_on;memcpy(s->level,game.level,sizeof(game.level));
  s->reputation=game.reputation;s->angry=game.angry;s->eventWait=game.eventWait;s->outage=game.outage;
@@ -234,8 +236,13 @@ int load_game(int *music_on){
   if(data.v7.checksum!=checksum(&data,SAVE_V7_SIZE))return 0;
   SaveV7 old=data.v7;memset(&data,0,sizeof(data));SaveV8 *v=&data.v8;memcpy(v,&old,sizeof(old));v->version=8;
  }else if(n==SAVE_SIZE&&data.v8.magic==MAGIC&&data.v8.version==8){if(data.v8.checksum!=checksum(&data,SAVE_SIZE))return 0;
+  data.v9.tech=0;data.v9.researchTime=0;
+ }else if(n==SAVE_SIZE&&data.v9.base.magic==MAGIC&&data.v9.base.version==9){
+  if(data.v9.base.checksum!=checksum(&data,SAVE_SIZE))return 0;
+  if(data.v9.tech<0||data.v9.tech>TECH_COUNT||data.v9.researchTime<0||data.v9.researchTime>game_research_duration(data.v9.tech))return 0;
  }else return 0;
  SaveV8 *s=&data.v8;if(!valid(s))return 0;
+ game.tech=data.v9.tech;game.researchTime=data.v9.researchTime;
  game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;game.treated=s->treated;
  game.px=s->px;game.py=s->py;game.mode=s->mode;game.spawn=s->spawn;game.fast=!!s->fast;
  game.research=s->research;game.reputation=s->reputation;game.angry=s->angry;
