@@ -136,8 +136,8 @@ static void menu_panel(GSGLOBAL *g,u64 white){
  text(g,125,68,"DOCTORS",1,col(100,210,255));text(g,335,68,"NURSES",1,col(100,230,170));
  for(int i=0;i<MAX_STAFF;i++){
   StaffMember *d=&game.doctor_staff[i],*n=&game.nurse_staff[i];int y=80+i*9;
-  if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,col(255,205,80));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,col(100,220,170));text(g,207,y,game_staff_action(d->state),1,white);}
-  if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,col(255,205,80));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,col(100,220,170));text(g,417,y,game_staff_action(n->state),1,white);}
+  if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,col(255,205,80));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,col(100,220,170));text(g,205,y,"$",1,white);number(g,213,y,d->salary,1,col(255,205,80));text(g,230,y,game_staff_action(d->state),1,white);}
+  if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,col(255,205,80));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,col(100,220,170));text(g,415,y,"$",1,white);number(g,423,y,n->salary,1,col(255,205,80));text(g,440,y,game_staff_action(n->state),1,white);}
  }
  text(g,125,155,"FATIGUE / SKILL / HAPPINESS / ACTION",1,white);
  for(int i=0;i<ITEMS;i++){
