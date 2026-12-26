@@ -132,8 +132,10 @@ static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150",
   "FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP CLINIC","UP WARD","MUSIC","RESUME"};
  rect(g,120,48,400,350,col(32,49,65));text(g,140,58,"HOSPITAL MENU",3,white);
- text(g,140,82,"DOC AVG",1,white);number(g,194,82,game_average_fatigue(0),1,col(255,205,80));text(g,211,82,"%",1,white);
- text(g,285,82,"NURSE AVG",1,white);number(g,350,82,game_average_fatigue(1),1,col(255,205,80));text(g,367,82,"%",1,white);
+ text(g,140,82,"DOC F",1,white);number(g,178,82,game_average_fatigue(0),1,col(255,205,80));text(g,192,82,"%",1,white);
+ text(g,214,82,"SK",1,white);number(g,232,82,game_average_skill(0),1,col(100,220,170));
+ text(g,285,82,"NURSE F",1,white);number(g,338,82,game_average_fatigue(1),1,col(255,205,80));text(g,352,82,"%",1,white);
+ text(g,375,82,"SK",1,white);number(g,393,82,game_average_skill(1),1,col(100,220,170));
  for(int i=0;i<ITEMS;i++){
   int y=104+i*25;rect(g,135,y,370,22,i==choice?col(45,125,120):col(52,72,88));text(g,145,y+6,items[i],2,white);
   if(i>=ITEM_UP_RECEPTION && i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;
@@ -144,13 +146,13 @@ static void menu_panel(GSGLOBAL *g,u64 white){
  }
 }
 static void disease_legend(GSGLOBAL *g){
- static const int colors[DISEASES][3]={{80,195,140},{85,155,235},{175,115,225},{235,85,85}};
- static const char *names[DISEASES]={"ROUTINE","MODERATE","COMPLEX","CRITICAL"};
+ static const int colors[DISEASES][3]={{80,195,140},{85,155,235},{175,115,225},{235,85,85},{245,175,55},{75,205,205}};
+ static const char *names[DISEASES]={"ROUTINE","MOD","COMPLEX","CRITICAL","BOUNCE","WARD"};
  rect(g,0,384,640,22,col(35,55,70));
  for(int i=0;i<DISEASES;i++){
-  int x=12+i*158;
+  int x=7+i*106;
   rect(g,x,391,9,9,col(colors[i][0],colors[i][1],colors[i][2]));
-  text(g,x+15,390,names[i],2,col(235,245,245));
+  text(g,x+13,390,names[i],2,col(235,245,245));
  }
 }
 void ui_draw(GSGLOBAL *g){
