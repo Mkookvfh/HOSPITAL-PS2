@@ -302,9 +302,9 @@ int main(void){
    int x=d-y;if(x<0||x>=W)continue;
    float a=sx(x,y),b=sy(x,y);
    quad(g,a,b,15,8,col(180,205,195));
-   if(furn[y][x])furniture(g,a,b+10,furn[y][x]);
    if(tile[y][x]){
     room(g,x,y,tile[y][x]);
+    if(furn[y][x])furniture(g,a,b+10,furn[y][x]);
     if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,0);
     if(tile[y][x]==2 && doctors>0)actor(g,a-10,b+4,1,0);
     if(tile[y][x]==3 && nurses>0)actor(g,a-10,b+4,2,0);
