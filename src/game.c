@@ -207,6 +207,7 @@ static void patient_mood(Patient *p){
  if(p->satisfaction>=75)p->mood=1;
  else if(p->satisfaction<25)p->mood=2;
  else p->mood=0;
+ else p->mood=0;
 }
 static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
@@ -339,7 +340,7 @@ void game_step(void){
   if(p->stage==1||p->stage==2){
    int nurse=p->stage==2,roomType=p->stage+1;
    StaffMember *team=nurse?game.nurse_staff:game.doctor_staff;
-   int si=staff_assign(team,nurse,p);if(si<0){patience_tick(p);continue;}
+   int si=staff_assign(team,nurse,p);if(si<0){p->wait++;patience_tick(p);continue;}
    StaffMember *worker=&team[si];
    int target=duration(p,game.level[roomType-1],worker->fatigue,worker->skill);
    staff_worked(team,si);
