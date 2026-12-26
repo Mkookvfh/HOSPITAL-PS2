@@ -43,6 +43,24 @@ int game_patient_uses(int x,int y){
  return 0;
 }
 static int floor_tile(int x,int y){return game.tile[y][x]==0||game.tile[y][x]==4;}
+/* Find the nearest unoccupied entry/corridor tile. Patients must not spawn
+   on top of one another when several arrivals happen close together. */
+static int spawn_position(int *sx,int *sy){
+ int q[W*H],seen[W*H]={0},head=0,tail=0,start=(H-1)*W;
+ if(!floor_tile(0,H-1))return 0;
+ q[tail++]=start;seen[start]=1;
+ while(head<tail){
+  int v=q[head++],x=v%W,y=v/W;
+  if(!occupied(x,y,0)){*sx=x;*sy=y;return 1;}
+  for(int k=0;k<4;k++){
+   int nx=x+dx[k],ny=y+dy[k];
+   if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny))continue;
+   int n=ny*W+nx;if(seen[n])continue;
+   seen[n]=1;q[tail++]=n;
+  }
+ }
+ return 0;
+}
 static int ticket_next(void){
  if(game.nextTicket<1||game.nextTicket>2000000000u)game.nextTicket=1;
  return (int)game.nextTicket++;
@@ -185,8 +203,9 @@ static int roll_disease(void){
 }
 static void spawn_patient(int vip,int eventSpawn){
  for(int i=0;i<MAX_PAT;i++)if(!game.pat[i].active){
-  Patient p;memset(&p,0,sizeof(p));p.x=0;p.y=H-1;
-  if(game.tile[p.y][p.x]&&game.tile[p.y][p.x]!=4)return;
+  Patient p;int sx=0,sy=H-1;
+  if(!spawn_position(&sx,&sy))return;
+  memset(&p,0,sizeof(p));p.x=sx;p.y=sy;
   p.disease=roll_disease();
   p.severity=1+(int)(random_next()%5u);
   p.vip=vip;
