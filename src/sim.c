@@ -1,4 +1,5 @@
 #include "sim.h"
+#include "audio.h"
 #include <stdlib.h>
 static int findroom(int type,int x,int y,int *ox,int *oy){
  int best=999;
@@ -78,7 +79,7 @@ static int patience_limit(int disease,int severity){
 static void wait_patient(Patient *p){
  if(p->patience>0) --p->patience;
  if(p->patience<=0){
-  p->active=0;angry++;
+  p->active=0;angry++;audio_event(AUDIO_LEAVE);
   reputation-=3;if(reputation<0)reputation=0;
  }
 }
@@ -114,7 +115,7 @@ static void events(void){
    p.active=1;p.disease=(int)(roll_event()%3u);p.severity=1+(int)(roll_event()%5u);
    p.vip=e==2;p.wealth=p.vip;p.patience=patience_limit(p.disease,p.severity);p.ticket=next_ticket();pat[i]=p;added++;
   }
-  if(added)eventmsg(e==1?2:3);
+  if(added){eventmsg(e==1?2:3);audio_event(AUDIO_ARRIVE);}
  }else if(e==3){
   int xs[W*H],ys[W*H],n=0;
   for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((tile[y][x]==2||tile[y][x]==3)&&!broken[y][x]){xs[n]=x;ys[n++]=y;}
@@ -151,7 +152,7 @@ void sim_update(void){
     p.severity=1+(int)((roll>>8)%5u);
     p.wealth=((roll>>16)%100u < (unsigned)(10+reputation*40/100));
     p.patience=patience_limit(p.disease,p.severity);
-    p.ticket=next_ticket();pat[i]=p;
+    p.ticket=next_ticket();pat[i]=p;audio_event(AUDIO_ARRIVE);
    }
    break;
   }
@@ -167,7 +168,7 @@ void sim_update(void){
  }
  for(int k=0;k<count;k++){
   int i=order[k];Patient *p=&pat[i];if(!p->active)continue;
-  if(p->stage==3){p->active=0;continue;}
+  if(p->stage==3){p->active=0;audio_event(AUDIO_LEAVE);continue;}
   int needed=p->stage+1;
   int ox=p->x,oy=p->y;
   int available=1;
@@ -206,6 +207,7 @@ void sim_update(void){
    duration-=levels[1];if(duration<1)duration=1;
    if(++p->wait>=duration){money+=150+disease*50+(severity-1)*25+(p->wealth?100:0)+(p->vip?500:0);money+= (150+disease*50+(severity-1)*25+(p->wealth?100:0)+(p->vip?500:0))*levels[3]*10/100;treated++;
     if(p->vip)eventmsg(8);
+    audio_event(AUDIO_CURED);
     reputation+=1+disease+severity/2+(p->vip?5:0);if(reputation>100)reputation=100;p->stage=3;p->wait=0;}
   }
  }
