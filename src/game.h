@@ -23,8 +23,8 @@ typedef struct {
  int severity,patience,wealth,vip,ticket,queue;
 } Patient;
 
-typedef enum { STAFF_IDLE=0, STAFF_TREATING=1, STAFF_RESTING=2 } StaffState;
-typedef struct { int active,fatigue,state,skill; } StaffMember;
+typedef enum { STAFF_IDLE=0, STAFF_TREATING=1, STAFF_RESTING=2, STAFF_TRAINING=3 } StaffState;
+typedef struct { int active,fatigue,state,skill,salary,happiness,training; } StaffMember;
 
 typedef struct {
  unsigned char tile[H][W];
@@ -63,6 +63,10 @@ int game_disease_base_time(int disease);
 int game_disease_reward(int disease);
 int game_disease_contagious(int disease);
 int game_average_skill(int nurse);
+int game_average_happiness(int nurse);
+int game_total_salary(void);
+int game_staff_train(int nurse);
+const char *game_staff_action(int state);
 void game_queue_reset(void);
 ActionResult game_build(void);
 ActionResult game_sell(void);
