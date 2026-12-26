@@ -4,10 +4,40 @@
 #include "save.h"
 #include "audio.h"
 #include <libpad.h>
+int bulldozePending=0;
+/* Error codes: 1 reception, 2 occupied, 3 last reception, 4 invalid tile, 5 cash. */
+int build_error(int x,int y,int m){
+ if(x<0||x>=W||y<0||y>=H||m<0||m>6)return 4;
+ if((m==1||m==2)&&roomcount(1)<1)return 1;
+ if(patient_uses(x,y))return 2;
+ if(m>=4){if(tile[y][x]!=4||furn[y][x])return 4;}
+ else if(tile[y][x])return 4;
+ if(money<cost[m])return 5;
+ return 0;
+}
+int demolish_error(int x,int y){
+ if(x<0||x>=W||y<0||y>=H||!tile[y][x])return 4;
+ if(patient_uses(x,y))return 2;
+ if(!furn[y][x] && tile[y][x]==1 && roomcount(1)==1 &&
+    (roomcount(2)>0||roomcount(3)>0))return 3;
+ return 0;
+}
+static void build_msg(int e){if(e)msg(15+e);}
 void input_handle(u32 b){
  u32 hit=b & ~prev;prev=b;
  if(hit)audio_beep();
- if(hit & PAD_START){menu=!menu;choice=0;return;}
+ if(hit & PAD_START){bulldozePending=0;menu=!menu;choice=0;return;}
+ if(bulldozePending){
+  if(hit & PAD_CIRCLE){bulldozePending=0;return;}
+  if(hit & PAD_CROSS){
+   int e=demolish_error(px,py);
+   if(e)build_msg(e);
+   else if(furn[py][px]){int f=furn[py][px];furn[py][px]=0;money+=cost[f+3]/2;}
+   else {int t=tile[py][px];broken[py][px]=0;tile[py][px]=0;money+=cost[t-1]/2;}
+   bulldozePending=0;
+  }
+  return;
+ }
  if(menu==2){
   if(hit & PAD_CIRCLE){menu=1;choice=6;return;}
   if(hit & PAD_UP)choice=(choice+4)%5;
@@ -47,11 +77,12 @@ void input_handle(u32 b){
     furn[py][px]=heldFurniture;heldFurniture=0;heldX=-1;heldY=-1;msg(9);
    }else msg(8);
   }else if(mode>=4){
-   if(tile[py][px]==4 && !furn[py][px] && money>=cost[mode] && !patient_uses(px,py)){
-    furn[py][px]=mode-3;money-=cost[mode];
-   }
-  }else if(mode==2 && roomcount(2)<1){msg(5);}
-  else if(!tile[py][px] && money>=cost[mode]){tile[py][px]=mode+1;money-=cost[mode];}
+   int e=build_error(px,py,mode);
+   if(e)build_msg(e);else {furn[py][px]=mode-3;money-=cost[mode];}
+   }else {int e=build_error(px,py,mode);
+   if(e)build_msg(e);
+   else {tile[py][px]=mode+1;money-=cost[mode];}
+  }
  }
  if(hit & PAD_SQUARE){
   if(!heldFurniture){
@@ -67,18 +98,9 @@ void input_handle(u32 b){
       tile[heldY][heldX]==4 && !furn[heldY][heldX]){
     furn[heldY][heldX]=heldFurniture;heldFurniture=0;heldX=-1;heldY=-1;msg(9);
    }else msg(8);
-  }else if(!busy && furn[py][px]){int f=furn[py][px];furn[py][px]=0;money+=cost[f+3]/2;}
-  else if(t && !furn[py][px]){
-   int affected=0;
-   if(t!=4)for(int j=0;j<MAX_PAT;j++){
-    Patient *p=&pat[j];
-    if(p->active && p->x==px && p->y==py && p->stage<3){
-     affected=1;p->wait=0;p->patience-=20;
-     if(p->patience<=0){p->active=0;angry++;}
-    }
-   }
-   if(affected){reputation-=15;if(reputation<0)reputation=0;msg(10);}
-   broken[py][px]=0;tile[py][px]=0;money+=cost[t-1]/2;
+  }else if(t){
+   int e=demolish_error(px,py);
+   if(e)build_msg(e);else bulldozePending=1;
   }
  }
 
