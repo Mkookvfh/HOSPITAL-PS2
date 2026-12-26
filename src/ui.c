@@ -115,7 +115,7 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,12,26,"RESEARCH",2,white);number(g,88,26,game.research,2,col(255,205,80));
  text(g,155,26,"LEVEL",2,white);
  for(int i=0;i<ROOM_TYPES;i++)number(g,208+i*16,26,game.level[i]+1,2,tab_color(i));
- text(g,425,26,"REP",2,white);number(g,455,26,game.reputation,2,col(255,205,80));
+ text(g,425,26,"REP",2,white);number(g,455,26,game.reputation,2,col(255,205,80));text(g,478,28,"/100",1,white);
  text(g,500,26,"L2+D-PAD PAN",2,white);
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
@@ -149,10 +149,21 @@ static void menu_panel(GSGLOBAL *g,u64 white){
   if(i==ITEM_MUSIC)text(g,330,y+8,audio_music()?"ON":"OFF",2,white);
  }
 }
+static void disease_legend(GSGLOBAL *g){
+ static const int colors[DISEASES][3]={{80,195,140},{85,155,235},{175,115,225},{235,85,85}};
+ static const char *names[DISEASES]={"ROUTINE","MODERATE","COMPLEX","CRITICAL"};
+ rect(g,0,384,640,22,col(35,55,70));
+ for(int i=0;i<DISEASES;i++){
+  int x=12+i*158;
+  rect(g,x,391,9,9,col(colors[i][0],colors[i][1],colors[i][2]));
+  text(g,x+15,390,names[i],2,col(235,245,245));
+ }
+}
 void ui_draw(GSGLOBAL *g){
  static const char *events[]={"","POWER OUTAGE","PATIENT INFLUX","VIP ARRIVED","EQUIPMENT FAILURE","REPUTATION UP","POWER RESTORED"};
  u64 white=col(235,245,245);
  top_bar(g,white);
+ disease_legend(g);
  bottom_bar(g,white);
  if(menu)menu_panel(g,white);
  if(game.eventNotice>0&&game.eventNotice<7&&game.eventNoticeTime>0){rect(g,180,48,280,22,col(75,55,45));text(g,194,55,events[game.eventNotice],2,white);}
