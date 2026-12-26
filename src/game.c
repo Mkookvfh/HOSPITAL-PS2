@@ -7,6 +7,7 @@ u32 prev=0;
 int viewRot=0,zoomLevel=1,worldDraw=0;
 const float zoomScale[6]={0.75f,1.0f,1.5f,2.0f,3.0f,4.0f};
 float cameraX=320.0f,cameraY=215.0f,cameraZoom=1.0f;
+float cameraPanX=0.0f,cameraPanY=0.0f;
 int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
 const int cost[7]={100,250,350,25,60,100,120};
 int reputation=50,angry=0;
