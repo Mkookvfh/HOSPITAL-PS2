@@ -142,7 +142,7 @@ static void menu_panel(GSGLOBAL *g,u64 white){
  if(choice==ITEM_RESEARCH){
   rect(g,120,65,400,92,col(38,60,76));
   text(g,130,70,"RESEARCH",2,white);number(g,235,70,game.tech,2,col(100,220,170));text(g,265,70,"/12",2,white);
-  int t=researchChoice;
+  int t=game.researchTime>0?game.researchProject:researchChoice;
   text(g,130,90,game_research_name(t),2,col(255,205,80));
   text(g,130,108,game_research_unlock(t),1,white);
   int running=game.researchTime>0, total=game_research_duration(game.researchProject);
