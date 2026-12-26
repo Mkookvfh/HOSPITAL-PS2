@@ -35,12 +35,16 @@ static Point project(float x,float y,float h){
 static void tri3(GSGLOBAL *g,Point a,Point b,Point c,u64 k){
  gsKit_prim_triangle_3d(g,a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,k);
 }
-static void face(GSGLOBAL *g,Point a,Point b,Point c,Point d,u64 k){tri3(g,a,b,c,k);tri3(g,a,c,d,k);}
+/* Skips faces turned away from the camera (counter-clockwise on screen). */
+static void face(GSGLOBAL *g,Point a,Point b,Point c,Point d,u64 k){
+ if((c.x-a.x)*(d.y-b.y)-(c.y-a.y)*(d.x-b.x)<=0)return;
+ tri3(g,a,b,c,k);tri3(g,a,c,d,k);
+}
 static u64 shade(int r,int gr,int b,int pct){return col(r*pct/100,gr*pct/100,b*pct/100);}
 static void slab(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h,u64 k){
  face(g,project(x0,y0,h),project(x1,y0,h),project(x1,y1,h),project(x0,y1,h),k);
 }
-/* Box between heights h0..h1: top and four sides, hidden ones lose the Z test. */
+/* Box between heights h0..h1: top and the sides that face the camera. */
 static void box(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h0,float h1,int r,int gr,int b){
  slab(g,x0,y0,x1,y1,h1,shade(r,gr,b,100));
  Point t[4]={project(x0,y0,h1),project(x1,y0,h1),project(x1,y1,h1),project(x0,y1,h1)};
@@ -81,6 +85,21 @@ static void room3d(GSGLOBAL *g,int x,int y,int t){
  }else{ /* corridor floor */
   slab(g,x+.03f,y+.03f,x+.97f,y+.97f,.02f,col(125,145,155));
  }
+}
+/* People, centred on (x,y). role: 0 patient, 1 doctor, 2 nurse.
+ * stride swaps which foot is forward; they face +y. */
+static void actor3d(GSGLOBAL *g,float x,float y,int role,int stride){
+ int r=role==1?240:role==2?75:220,gr=role==1?245:role==2?190:145,b=role==1?240:role==2?180:75;
+ float step=role?0:stride?.035f:-.035f;
+ box(g,x-.075f,y-.04f+step,x-.012f,y+.04f+step,.02f,.20f,47,61,76);   /* legs */
+ box(g,x+.012f,y-.04f-step,x+.075f,y+.04f-step,.02f,.20f,47,61,76);
+ box(g,x-.095f,y-.055f,x+.095f,y+.055f,.20f,.43f,r,gr,b);             /* body */
+ box(g,x-.14f,y-.035f-step,x-.095f,y+.035f-step,.23f,.42f,r,gr,b);    /* arms */
+ box(g,x+.095f,y-.035f+step,x+.14f,y+.035f+step,.23f,.42f,r,gr,b);
+ box(g,x-.085f,y-.075f,x+.085f,y+.075f,.43f,.59f,222,168,122);        /* head */
+ box(g,x-.092f,y-.083f,x+.092f,y+.045f,.59f,.64f,62,47,43);           /* hair */
+ if(role==1)box(g,x-.018f,y+.055f,x+.018f,y+.07f,.24f,.42f,65,145,170); /* tie */
+ if(role==2)box(g,x-.06f,y-.05f,x+.06f,y+.03f,.64f,.69f,245,250,245);   /* cap */
 }
 /* Ground slab, floor tiles, rooms and cursor. */
 static void world3d(GSGLOBAL *g){

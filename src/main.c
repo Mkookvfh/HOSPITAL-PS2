@@ -26,21 +26,8 @@ typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
 static Patient pat[MAX_PAT];
 static u64 col(int r,int g,int b){return GS_SETREG_RGBAQ(r,g,b,0x80,0);}
 #define Z_HUD 65000
-static int zlayer=Z_HUD;
-static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,x,y,x+w,y+h,zlayer,c);}
+static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,x,y,x+w,y+h,Z_HUD,c);}
 static u64 roomcol(int t){return t==1?col(65,190,170):t==2?col(80,150,235):t==3?col(235,170,70):col(125,145,155);}
-/* Small original pixel-art actors, drawn as billboards in the 3D world. */
-static void actor(GSGLOBAL *g,float a,float b,int role,int stride){
- u64 skin=col(222,168,122), hair=col(62,47,43);
- u64 shirt=role==1?col(240,245,240):role==2?col(75,190,180):col(220,145,75);
- int leg=stride?1:0;
- rect(g,a-4,b-4,3,5,col(47,61,76));rect(g,a+1,b-4+leg,3,5,col(47,61,76));
- rect(g,a-5,b-13,10,9,shirt);
- rect(g,a-7,b-12,2,7,shirt);rect(g,a+5,b-12,2,7,shirt);
- rect(g,a-4,b-21,8,8,skin);rect(g,a-4,b-22,8,3,hair);
- if(role==1){rect(g,a-2,b-12,4,1,col(65,145,170));}
- if(role==2){rect(g,a-2,b-22,4,2,col(240,245,240));}
-}
 /* Compact 3x5 pixel font, 0-9 then A-Z. */
 static const unsigned short font[]={
  0x7b6f,0x2492,0x73e7,0x73cf,0x5bc9,0x79cf,0x79ef,0x7249,0x7bef,0x7bcf,
@@ -62,9 +49,6 @@ static void number(GSGLOBAL *g,int x,int y,int n,int scale,u64 c){
  for(int j=0;j<i/2;j++){char t=s[j];s[j]=s[i-1-j];s[i-1-j]=t;}s[i]=0;label(g,x,y,s,scale,c);
 }
 #include "render3d.h"
-static void people(GSGLOBAL *g,int x,int y,float wx,float wy,int role,int stride){
- Point p=project(x+wx,y+wy,.05f);zlayer=p.z+400;actor(g,p.x,p.y,role,stride);zlayer=Z_HUD;
-}
 static int findroom(int type,int x,int y,int *ox,int *oy){
  int best=999;
  for(int j=0;j<H;j++)for(int i=0;i<W;i++)if(tile[j][i]==type){
@@ -260,7 +244,8 @@ static void input(u32 b){
 int main(void){
  dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,0);
  dmaKit_chan_init(DMA_CHANNEL_GIF);
- GSGLOBAL *g=gsKit_init_global();g->Mode=GS_MODE_NTSC;g->Width=640;g->Height=448;
+ /* 3D needs more than the default 1 MB queue: a full map is about 2 MB. */
+ GSGLOBAL *g=gsKit_init_global_custom(4*1024*1024,GS_RENDER_QUEUE_PER_POOLSIZE);g->Mode=GS_MODE_NTSC;g->Width=640;g->Height=448;
  gsKit_init_screen(g);gsKit_mode_switch(g,GS_ONESHOT);
  gsKit_clear(g,col(30,100,170));gsKit_queue_exec(g);gsKit_sync_flip(g);
  SifInitRpc(0);SifLoadModule("rom0:SIO2MAN",0,NULL);SifLoadModule("rom0:PADMAN",0,NULL);
@@ -279,12 +264,12 @@ int main(void){
   camera_update();
   world3d(g);
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-   if(tile[y][x]==1 && nurses>0)people(g,x,y,.5f,.35f,2,0);
-   if(tile[y][x]==2 && doctors>0)people(g,x,y,.18f,.55f,1,0);
-   if(tile[y][x]==3 && nurses>0)people(g,x,y,.16f,.55f,2,0);
+   if(tile[y][x]==1 && nurses>0)actor3d(g,x+.5f,y+.35f,2,0);
+   if(tile[y][x]==2 && doctors>0)actor3d(g,x+.21f,y+.55f,1,0);
+   if(tile[y][x]==3 && nurses>0)actor3d(g,x+.21f,y+.55f,2,0);
   }
   for(int i=0;i<MAX_PAT;i++)if(pat[i].active)
-   people(g,pat[i].x,pat[i].y,.5f+(i%3-1)*.16f,.82f,0,(tick+i)%2);
+   actor3d(g,pat[i].x+.5f+(i%3-1)*.2f,pat[i].y+.82f,0,(tick+i)%2);
   u64 white=col(235,245,245);
   rect(g,0,0,640,42,col(35,55,70));
   label(g,12,8,"CASH",2,white);number(g,55,8,money,2,col(80,220,145));
