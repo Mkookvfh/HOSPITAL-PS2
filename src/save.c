@@ -10,7 +10,8 @@
 #define FILESAVE DIR "/GAME"
 #define MAGIC 0x48535031u
 #define OLD_SIZE 1024
-#define SAVE_SIZE 1536
+#define LEGACY_SAVE_SIZE 1536
+#define SAVE_SIZE 2048
 
 typedef struct { int active,x,y,stage,wait,tx,ty; } PatientV1;
 typedef struct { int active,x,y,stage,wait,tx,ty,disease; } PatientV2;
@@ -184,12 +185,12 @@ int load_game(int *music_on){
   if(data.v1.checksum!=checksum(&data,n))return 0;from_v1();
  }else if(n==OLD_SIZE&&data.v2.magic==MAGIC&&data.v2.version==2){
   if(data.v2.checksum!=checksum(&data,OLD_SIZE))return 0;from_v2();
- }else if(n==SAVE_SIZE&&data.v3.magic==MAGIC&&data.v3.version==3){
-  if(data.v3.checksum!=checksum(&data,SAVE_SIZE))return 0;from_v3();
- }else if(n==SAVE_SIZE&&data.v4.magic==MAGIC&&data.v4.version==4){
-  if(data.v4.checksum!=checksum(&data,SAVE_SIZE))return 0;from_v4();
- }else if(n==SAVE_SIZE&&data.v5.magic==MAGIC&&data.v5.version==5){
-  if(data.v5.checksum!=checksum(&data,SAVE_SIZE))return 0;
+ }else if(n==LEGACY_SAVE_SIZE&&data.v3.magic==MAGIC&&data.v3.version==3){
+  if(data.v3.checksum!=checksum(&data,LEGACY_SAVE_SIZE))return 0;from_v3();
+ }else if(n==LEGACY_SAVE_SIZE&&data.v4.magic==MAGIC&&data.v4.version==4){
+  if(data.v4.checksum!=checksum(&data,LEGACY_SAVE_SIZE))return 0;from_v4();
+ }else if(n==LEGACY_SAVE_SIZE&&data.v5.magic==MAGIC&&data.v5.version==5){
+  if(data.v5.checksum!=checksum(&data,LEGACY_SAVE_SIZE))return 0;
   SaveV5 old=data.v5;memset(&data,0,sizeof(data));SaveV6 *v=&data.v6;
   memcpy(v,&old,offsetof(SaveV5,doctor_staff));v->version=6;
   for(int i=0;i<MAX_STAFF;i++){
