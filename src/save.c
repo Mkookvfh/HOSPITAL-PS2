@@ -241,6 +241,7 @@ int load_game(int *music_on){
   if(data.v9.base.checksum!=checksum(&data,SAVE_SIZE))return 0;
   if(data.v9.tech<0||data.v9.tech>TECH_COUNT||data.v9.researchTime<0||data.v9.researchTime>game_research_duration(data.v9.tech))return 0;
  }else return 0;
+ if(data.v8.version!=9){data.v9.tech=0;data.v9.researchTime=0;}
  SaveV8 *s=&data.v8;if(!valid(s))return 0;
  game.tech=data.v9.tech;game.researchTime=data.v9.researchTime;
  game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;game.treated=s->treated;
