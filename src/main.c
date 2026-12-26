@@ -38,13 +38,17 @@ static u64 roomcol(int t){return t==1?col(65,190,170):t==2?col(80,150,235):t==3?
 static void actor(GSGLOBAL *g,float a,float b,int role,int stride){
  u64 skin=col(222,168,122), hair=col(62,47,43);
  u64 shirt=role==1?col(240,245,240):role==2?col(75,190,180):col(220,145,75);
- int leg=stride?1:0;
- rect(g,a-4,b-4,3,5,col(47,61,76));rect(g,a+1,b-4+leg,3,5,col(47,61,76));
+ int leg=stride?2:0;
+ quad(g,a,b-2,7,3,col(95,115,120));
+ rect(g,a-4,b-5,3,6-leg,col(47,61,76));rect(g,a+1,b-5+leg,3,5-leg,col(47,61,76));
  rect(g,a-5,b-13,10,9,shirt);
- rect(g,a-7,b-12,2,7,shirt);rect(g,a+5,b-12,2,7,shirt);
+ rect(g,a+3,b-12,2,8,role==0?col(180,110,55):col(155,185,185));
+ rect(g,a-7,b-12+leg,2,7-leg,shirt);rect(g,a+5,b-12,2,7,shirt);
+ rect(g,a-7,b-6,2,2,skin);rect(g,a+5,b-6,2,2,skin);
  rect(g,a-4,b-21,8,8,skin);rect(g,a-4,b-22,8,3,hair);
- if(role==1){rect(g,a-2,b-12,4,1,col(65,145,170));}
- if(role==2){rect(g,a-2,b-22,4,2,col(240,245,240));}
+ rect(g,a-2,b-17,1,1,hair);rect(g,a+2,b-17,1,1,hair);
+ if(role==1){rect(g,a-2,b-12,1,4,col(65,145,170));rect(g,a+1,b-12,1,4,col(65,145,170));}
+ if(role==2){rect(g,a-4,b-23,8,3,col(240,245,240));rect(g,a-1,b-23,2,2,col(215,80,80));}
 }
 /* Isometric solid furniture: projected top and two visible sides. */
 static void solid(GSGLOBAL *g,float a,float b,float w,float d,float h,u64 top,u64 left,u64 right){
@@ -74,17 +78,29 @@ static void furniture(GSGLOBAL *g,float a,float b,int t){
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
  float a=sx(x,y),b=sy(x,y);
- if(t==4){quad(g,a,b+1,15,8,roomcol(t));return;}
- int h=t==1?12:t==2?20:15;
- u64 side= t==1?col(35,115,105):t==2?col(48,90,155):col(155,100,42);
- u64 front=t==1?col(50,150,135):t==2?col(65,115,185):col(195,130,50);
- tri(g,a-13,b+9,a,b+18,a,b+18-h,side);
- tri(g,a-13,b+9,a,b+18-h,a-13,b+9-h,side);
- tri(g,a,b+18,a+13,b+9,a+13,b+9-h,front);
- tri(g,a,b+18,a+13,b+9-h,a,b+18-h,front);
- quad(g,a,b-h,13,8,roomcol(t));
- rect(g,a-3,b-h+5,6,3,col(235,245,245));
-
+ u64 floor=t==1?col(125,205,185):t==2?col(140,185,220):t==3?col(225,195,140):col(205,215,205);
+ quad(g,a,b,15,8,floor);
+ if(t==4)return;
+ /* Back walls only, leaving the front of each room open. */
+ int h=16;
+ u64 wall=t==1?col(150,205,195):t==2?col(165,195,220):col(220,195,160);
+ u64 edge=col(235,240,225),trim=roomcol(t);
+ tri(g,a-15,b+8,a,b,a,b-h,wall);
+ tri(g,a-15,b+8,a,b-h,a-15,b+8-h,wall);
+ tri(g,a,b,a+15,b+8,a+15,b+8-h,wall);
+ tri(g,a,b,a+15,b+8-h,a,b-h,wall);
+ tri(g,a-15,b+8-h,a,b-h,a,b-h-2,edge);
+ tri(g,a-15,b+8-h,a,b-h-2,a-15,b+8-h-2,edge);
+ tri(g,a,b-h,a+15,b+8-h,a+15,b+8-h-2,edge);
+ tri(g,a,b-h,a+15,b+8-h-2,a,b-h-2,edge);
+ /* Small inset window on the back wall. */
+ if(t==2 || t==3){
+  tri(g,a+3,b-h+5,a+11,b-h+9,a+11,b-h+15,col(105,165,200));
+  tri(g,a+3,b-h+5,a+11,b-h+15,a+3,b-h+11,col(105,165,200));
+ }else{
+  rect(g,a-3,b-h+3,6,6,edge);
+  rect(g,a-1,b-h+4,2,4,trim);rect(g,a-2,b-h+5,4,2,trim);
+ }
 }
 /* Compact 3x5 pixel font, 0-9 then A-Z. */
 static const unsigned short font[]={
