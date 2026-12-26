@@ -166,7 +166,7 @@ static int patient_work_estimate(const Patient *p){
 }
 static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  const Patient *p=&game.pat[slot];Point s=project(x,y,1.02f);
- if(p->stage==1||p->stage==2){int total=patient_work_estimate(p),filled=p->wait*34/total;if(filled>34)filled=34;
+ if((p->stage==1||p->stage==2)&&game_patient_treating(slot)){int total=patient_work_estimate(p),filled=p->wait*34/total;if(filled>34)filled=34;
   gsKit_prim_sprite(g,s.x-18,s.y,s.x+18,s.y+4,Z_OVERLAY,col(25,35,45));
   if(filled>0)gsKit_prim_sprite(g,s.x-17,s.y+1,s.x-17+filled,s.y+3,Z_OVERLAY+1,col(80,225,155));
  }
