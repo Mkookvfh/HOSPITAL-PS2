@@ -5,11 +5,14 @@
 #include "audio.h"
 
 Game game;
+static int patientQueueRoom[MAX_PAT]; /* transient room grouping for 3D queue labels */
+int game_queue_room(int slot){return slot>=0&&slot<MAX_PAT?patientQueueRoom[slot]:0;}
+void game_queue_reset(void){memset(patientQueueRoom,0,sizeof(patientQueueRoom));}
 const int build_cost[4]={100,250,350,25};
 static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
- memset(&game,0,sizeof(game));
+ memset(&game,0,sizeof(game));game_queue_reset();
  game.px=5;game.py=5;game.money=1500;game.doctors=1;game.nurses=1;
  game.doctor_staff[0].active=1;game.nurse_staff[0].active=1;
  game.reputation=50;game.eventWait=180;game.eventSeed=0x51a7u;game.nextTicket=1;
@@ -37,7 +40,9 @@ static int ticket_next(void){
 /* BFS follows corridors only. A room is a destination, never a shortcut.
    When a room/staff is busy, the patient takes the nearest free adjacent tile.
    Since patients are processed by ticket, earlier patients get nearer queue slots. */
+static void queue_room_set(Patient *p,int room){for(int i=0;i<MAX_PAT;i++)if(p==&game.pat[i]){patientQueueRoom[i]=room;return;}}
 static int route(Patient *p,int type,int move,int staffAvailable){
+ queue_room_set(p,0);
  int q[W*H],first[W*H],dist[W*H],head=0,tail=0;
  int start=p->y*W+p->x;
  for(int i=0;i<W*H;i++){first[i]=-1;dist[i]=-1;}
@@ -68,6 +73,7 @@ static int route(Patient *p,int type,int move,int staffAvailable){
  }
  if(best<0)return 0;
  int tx=best%W,ty=best/W;
+ queue_room_set(p,bestQueue?bestRoom+1:0);
  if(!move){p->tx=bestQueue?tx:bestRoom%W;p->ty=bestQueue?ty:bestRoom/W;p->queue=bestQueue;return 1;}
  if(best==start&&!bestQueue){p->x=bestRoom%W;p->y=bestRoom/W;}
  else if(best!=start){int step=first[best];if(step>=0){p->x=step%W;p->y=step/W;}}
@@ -160,7 +166,7 @@ static void spawn_patient(int vip,int eventSpawn){
   p.patience=100;
   p.ticket=ticket_next();p.active=1;
   if(!route(&p,1,0,1))return;
-  game.pat[i]=p;audio_play(SFX_ARRIVE);return;
+  game.pat[i]=p;route(&game.pat[i],1,0,1);audio_play(SFX_ARRIVE);return;
  }
  (void)eventSpawn;
 }
