@@ -9,15 +9,17 @@ void input_handle(u32 b){
  if(hit)audio_beep();
  if(hit & PAD_START){menu=!menu;choice=0;return;}
  if(menu){
-  if(hit & PAD_UP)choice=(choice+4)%5;
-  if(hit & PAD_DOWN)choice=(choice+1)%5;
+  if(hit & PAD_UP)choice=(choice+6)%7;
+  if(hit & PAD_DOWN)choice=(choice+1)%7;
   if(hit & PAD_CIRCLE)menu=0;
   if(hit & PAD_CROSS){
    if(choice==0)savegame();
    if(choice==1)loadgame();
-   if(choice==2 && money>=200 && doctors<8){money-=200;doctors++;staff=doctors+nurses;msg(4);}
-   if(choice==3 && money>=150 && nurses<8){money-=150;nurses++;staff=doctors+nurses;msg(4);}
-   if(choice==4)menu=0;
+   if(choice==2 && money>=200 && doctors<8){money-=200;docFat[doctors]=0;doctors++;staff=doctors+nurses;msg(4);}
+   if(choice==3 && money>=150 && nurses<8){money-=150;nurseFat[nurses]=0;nurses++;staff=doctors+nurses;msg(4);}
+   if(choice==4 && doctors>1){doctors--;money+=100;staff=doctors+nurses;msg(4);}
+   if(choice==5 && nurses>1){nurses--;money+=75;staff=doctors+nurses;msg(4);}
+   if(choice==6)menu=0;
   }
   return;
  }
