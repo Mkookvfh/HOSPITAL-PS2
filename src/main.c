@@ -17,10 +17,11 @@
 #define MAX_PAT 12
 static char padbuf[256] __attribute__((aligned(64)));
 static unsigned char tile[H][W];
+static unsigned char furn[H][W];
 static int px=5,py=5,mode=0,money=1500,staff=1,treated=0,paused=0,fast=0,frame=0,tick=0,spawn=0;
 static u32 prev=0;
 static int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
-static int cost[4]={100,250,350,25};
+static int cost[7]={100,250,350,25,60,100,120};
 typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
 static Patient pat[MAX_PAT];
 static u64 col(int r,int g,int b){return GS_SETREG_RGBAQ(r,g,b,0x80,0);}
@@ -68,7 +69,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
  tri(g,a,b+18,a+13,b+9-h,a,b+18-h,front);
  quad(g,a,b-h,13,8,roomcol(t));
  rect(g,a-3,b-h+5,6,3,col(235,245,245));
- furniture(g,a,b-h+10,t);
+
 }
 /* Compact 3x5 pixel font, 0-9 then A-Z. */
 static const unsigned short font[]={
@@ -161,6 +162,7 @@ typedef struct {
  u32 magic,version,checksum;
  int money,doctors,nurses,treated,px,py,mode,spawn,fast;
  unsigned char tiles[H][W]; Patient patients[MAX_PAT];
+ unsigned char furniture[H][W];
 } Save;
 static Save data __attribute__((aligned(64)));
 static u32 checksum(const Save *v){
@@ -183,10 +185,10 @@ static void msg(int n){notice=n;noticeTime=180;}
 static void savegame(void){
  if(!card()){msg(3);return;}
  if(mcMkDir(0,0,DIR)<0){msg(3);return;}syncmc();
- memset(&data,0,sizeof(data));data.magic=0x48535031;data.version=1;
+ memset(&data,0,sizeof(data));data.magic=0x48535031;data.version=2;
  data.money=money;data.doctors=doctors;data.nurses=nurses;
  data.treated=treated;data.px=px;data.py=py;data.mode=mode;data.spawn=spawn;data.fast=fast;
- memcpy(data.tiles,tile,sizeof(tile));memcpy(data.patients,pat,sizeof(pat));data.checksum=checksum(&data);
+ memcpy(data.furniture,furn,sizeof(furn));memcpy(data.tiles,tile,sizeof(tile));memcpy(data.patients,pat,sizeof(pat));data.checksum=checksum(&data);
  if(mcOpen(0,0,FILESAVE,O_WRONLY|O_CREAT|O_TRUNC)<0){msg(3);return;}
  int fd=syncmc();if(fd<0){msg(3);return;}
  int ok=0;if(mcWrite(fd,&data,sizeof(data))>=0)ok=syncmc()==sizeof(data);
@@ -199,15 +201,15 @@ static void loadgame(void){
  int fd=syncmc();if(fd<0){msg(3);return;}
  int ok=0;if(mcRead(fd,&data,sizeof(data))>=0)ok=syncmc()==sizeof(data);
  if(mcClose(fd)>=0)syncmc();
- if(!ok||data.magic!=0x48535031||data.version!=1||data.checksum!=checksum(&data)
- ||data.px<0||data.px>=W||data.py<0||data.py>=H||data.mode<0||data.mode>=4
+ if(!ok||data.magic!=0x48535031||data.version!=2||data.checksum!=checksum(&data)
+ ||data.px<0||data.px>=W||data.py<0||data.py>=H||data.mode<0||data.mode>=7
  ||data.doctors<0||data.doctors>8||data.nurses<0||data.nurses>8||data.money<0||data.treated<0){msg(3);return;}
- for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(data.tiles[y][x]>4){msg(3);return;}
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(data.tiles[y][x]>4 || data.furniture[y][x]>3 || (data.furniture[y][x] && data.tiles[y][x]!=4)){msg(3);return;}
  for(int i=0;i<MAX_PAT;i++){Patient *p=&data.patients[i];if(p->active &&
  (p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H||p->stage<0||p->stage>3)){msg(3);return;}}
  money=data.money;doctors=data.doctors;nurses=data.nurses;staff=doctors+nurses;
  treated=data.treated;px=data.px;py=data.py;mode=data.mode;spawn=data.spawn;fast=!!data.fast;
- memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));msg(2);
+ memcpy(furn,data.furniture,sizeof(furn));memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));msg(2);
 }
 
 /* Optional audio: if module loading fails, gameplay continues silently. */
@@ -260,16 +262,18 @@ static void input(u32 b){
  if(hit & PAD_DOWN){if(py<H-1)py++;}
  if(hit & PAD_LEFT){if(px>0)px--;}
  if(hit & PAD_RIGHT){if(px<W-1)px++;}
- if(hit & PAD_L1)mode=(mode+3)%4;
- if(hit & PAD_R1)mode=(mode+1)%4;
+ if(hit & PAD_L1)mode=(mode+6)%7;
+ if(hit & PAD_R1)mode=(mode+1)%7;
  if(hit & PAD_CROSS){
-  if(mode==2 && roomcount(2)<1){msg(5);}
+  if(mode>=4){if(tile[py][px]==4 && !furn[py][px] && money>=cost[mode]){furn[py][px]=mode-3;money-=cost[mode];}}
+  else if(mode==2 && roomcount(2)<1){msg(5);}
   else if(!tile[py][px] && money>=cost[mode]){tile[py][px]=mode+1;money-=cost[mode];}
  }
  if(hit & PAD_CIRCLE){
   int t=tile[py][px],busy=0;
   for(int i=0;i<MAX_PAT;i++)if(pat[i].active && ((pat[i].x==px && pat[i].y==py)||(pat[i].tx==px && pat[i].ty==py)))busy=1;
-  if(t && !busy){tile[py][px]=0;money+=cost[t-1]/2;}
+  if(!busy && furn[py][px]){int f=furn[py][px];furn[py][px]=0;money+=cost[f+3]/2;}
+  else if(t && !busy){tile[py][px]=0;money+=cost[t-1]/2;}
  }
 
  if(hit & PAD_TRIANGLE)paused=!paused;
@@ -298,6 +302,7 @@ int main(void){
    int x=d-y;if(x<0||x>=W)continue;
    float a=sx(x,y),b=sy(x,y);
    quad(g,a,b,15,8,col(180,205,195));
+   if(furn[y][x])furniture(g,a,b+10,furn[y][x]);
    if(tile[y][x]){
     room(g,x,y,tile[y][x]);
     if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,0);
@@ -320,12 +325,12 @@ int main(void){
   label(g,425,8,paused?"PAUSE":fast?"FAST":"PLAY",2,white);
   label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
   rect(g,0,410,640,38,col(35,55,70));
-  const char *names[4]={"RECEPTION","CLINIC","WARD","FLOOR"};
-  for(int i=0;i<4;i++){
-   int x=8+i*112;rect(g,x,416,104,25,i==mode?roomcol(i+1):col(55,75,85));
-   label(g,x+5,422,names[i],2,white);
+  const char *names[7]={"RECEPTION","CLINIC","WARD","FLOOR","DESK","TABLE","BED"};
+  for(int i=0;i<7;i++){
+   int x=4+i*82;rect(g,x,416,78,25,i==mode?col(45,125,120):col(55,75,85));
+   label(g,x+3,422,names[i],2,white);
   }
-  number(g,465,422,cost[mode],2,white);
+  number(g,583,422,cost[mode],2,white);
 
   if(menu){
    rect(g,175,90,290,260,col(32,49,65));label(g,195,105,"HOSPITAL MENU",3,white);
