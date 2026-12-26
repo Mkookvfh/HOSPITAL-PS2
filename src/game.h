@@ -9,7 +9,7 @@ typedef struct { int active,x,y,stage,wait,tx,ty; int disease,severity,patience,
 typedef struct {
  u32 magic,version,checksum;
  int money,doctors,nurses,treated,px,py,mode,spawn,fast;
- unsigned char tiles[H][W]; Patient patients[MAX_PAT]; unsigned char furniture[H][W]; int reputation,angry;
+ unsigned char tiles[H][W]; Patient patients[MAX_PAT]; unsigned char furniture[H][W]; int reputation,angry; unsigned char docFat[8],nurseFat[8];
 } Save;
 extern char padbuf[256];
 extern unsigned char tile[H][W],furn[H][W];
@@ -21,6 +21,8 @@ extern const float zoomScale[6];
 extern float cameraX,cameraY,cameraZoom;
 extern int doctors,nurses,menu,choice,notice,noticeTime,mcok;
 extern int reputation,angry;
+extern unsigned char docFat[8],nurseFat[8];
+int avgfat(const unsigned char *,int);
 extern const int cost[7];
 extern Patient pat[MAX_PAT];
 void msg(int n);
