@@ -38,8 +38,8 @@ static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 void game_init(void){
  memset(&game,0,sizeof(game));game_queue_reset();
  game.px=5;game.py=5;game.money=1500;game.doctors=1;game.nurses=1;
- game.doctor_staff[0].active=1;game.doctor_staff[0].skill=50;
- game.nurse_staff[0].active=1;game.nurse_staff[0].skill=50;
+ game.doctor_staff[0].active=1;game.doctor_staff[0].skill=50;game.doctor_staff[0].salary=80;game.doctor_staff[0].happiness=100;
+ game.nurse_staff[0].active=1;game.nurse_staff[0].skill=50;game.nurse_staff[0].salary=60;game.nurse_staff[0].happiness=100;
  game.reputation=50;game.eventWait=180;game.eventSeed=0x51a7u;game.nextTicket=1;
 }
 int game_room_count(int type){
@@ -162,7 +162,8 @@ static void staff_begin_tick(StaffMember *staff,int nurse){
     assignment[i]=-1;staff[i].state=staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;
    }
   }
-  if(staff[i].state==STAFF_RESTING){if(staff[i].fatigue>3)staff[i].fatigue-=3;else staff[i].fatigue=0;if(staff[i].fatigue<90)staff[i].state=STAFF_IDLE;}
+  if(staff[i].state==STAFF_TRAINING){if(staff[i].training>0)staff[i].training--;if(staff[i].training<=0){staff[i].skill+=5;if(staff[i].skill>100)staff[i].skill=100;staff[i].state=STAFF_IDLE;staff[i].happiness+=3;if(staff[i].happiness>100)staff[i].happiness=100;}}
+  else if(staff[i].state==STAFF_RESTING){if(staff[i].fatigue>3)staff[i].fatigue-=3;else staff[i].fatigue=0;if(staff[i].fatigue<90)staff[i].state=STAFF_IDLE;}
   else if(staff[i].state==STAFF_IDLE&&staff[i].fatigue>0)staff[i].fatigue--;
  }
 }
@@ -184,7 +185,7 @@ static int staff_assign(StaffMember *staff,int nurse,Patient *p){
  if(best>=0){staff[best].state=STAFF_TREATING;assignment[best]=slot;}
  return best;
 }
-static void staff_worked(StaffMember *staff,int index){if(index>=0){staff[index].fatigue+=2;if(staff[index].fatigue>100)staff[index].fatigue=100;}}
+static void staff_worked(StaffMember *staff,int index){if(index>=0){staff[index].fatigue+=2;if(staff[index].fatigue>100)staff[index].fatigue=100;if(staff[index].happiness>0)staff[index].happiness--;}}
 int game_average_fatigue(int nurse){
  StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;int total=0,count=0;
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active){total+=staff[i].fatigue;count++;}
@@ -195,6 +196,10 @@ int game_average_skill(int nurse){
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active){total+=staff[i].skill;count++;}
  return count?(total+count/2)/count:0;
 }
+int game_average_happiness(int nurse){StaffMember *s=nurse?game.nurse_staff:game.doctor_staff;int t=0,n=0;for(int i=0;i<MAX_STAFF;i++)if(s[i].active){t+=s[i].happiness;n++;}return n?(t+n/2)/n:0;}
+int game_total_salary(void){int t=0;for(int i=0;i<MAX_STAFF;i++){if(game.doctor_staff[i].active)t+=game.doctor_staff[i].salary;if(game.nurse_staff[i].active)t+=game.nurse_staff[i].salary;}return t;}
+const char *game_staff_action(int s){switch(s){case STAFF_TREATING:return "TREAT";case STAFF_RESTING:return "REST";case STAFF_TRAINING:return "TRAIN";default:return "IDLE";}}
+int game_staff_train(int nurse){StaffMember *s=nurse?game.nurse_staff:game.doctor_staff;int cost=nurse?200:250,best=-1;if(game.money<cost)return ACT_NO_MONEY;for(int i=0;i<MAX_STAFF;i++)if(s[i].active&&s[i].state==STAFF_IDLE&&(best<0||s[i].skill<s[best].skill))best=i;if(best<0)return ACT_BLOCKED;if(s[best].skill>=100)return ACT_MAX;game.money-=cost;s[best].state=STAFF_TRAINING;s[best].training=30;return ACT_OK;}
 static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
  int pay=game_disease_reward(p->disease)+(p->severity-1)*25;
@@ -290,6 +295,7 @@ void game_step(void){
  if(++game.frame<(game.fast?6:12))return;
  game.frame=0;game.tick++;
  staff_begin_tick(game.doctor_staff,0);staff_begin_tick(game.nurse_staff,1);
+ if(game.tick>0&&game.tick%60==0){int wages=game_total_salary();if(game.money>=wages)game.money-=wages;else{for(int i=0;i<MAX_STAFF;i++){if(game.doctor_staff[i].active&&game.doctor_staff[i].happiness>0)game.doctor_staff[i].happiness-=2;if(game.nurse_staff[i].active&&game.nurse_staff[i].happiness>0)game.nurse_staff[i].happiness-=2;}reputation_change(-1);}}
  if(++game.spawn>=game_patient_spawn_interval()){
   game.spawn=0;
   spawn_patient(0,0);
@@ -355,7 +361,7 @@ ActionResult game_hire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
  if(*count>=MAX_STAFF)return ACT_MAX;
  if(game.money<price)return ACT_NO_MONEY;
- for(int i=0;i<MAX_STAFF;i++)if(!staff[i].active){staff[i].active=1;staff[i].fatigue=0;staff[i].state=STAFF_IDLE;staff[i].skill=50;break;}
+ for(int i=0;i<MAX_STAFF;i++)if(!staff[i].active){staff[i].active=1;staff[i].fatigue=0;staff[i].state=STAFF_IDLE;staff[i].skill=50;staff[i].salary=nurse?60:80;staff[i].happiness=100;staff[i].training=0;break;}
  game.money-=price;(*count)++;audio_play(SFX_HIRE);return ACT_OK;
 }
 ActionResult game_fire(int nurse){
