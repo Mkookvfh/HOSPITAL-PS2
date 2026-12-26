@@ -32,6 +32,30 @@ static void quad(GSGLOBAL *g,float x,float y,float w,float h,u64 c){
 static float sx(int x,int y){return 320+(x-y)*16;}
 static float sy(int x,int y){return 65+(x+y)*9;}
 static u64 roomcol(int t){return t==1?col(65,190,170):t==2?col(80,150,235):t==3?col(235,170,70):col(125,145,155);}
+/* Small original pixel-art actors and furniture, drawn with GS primitives. */
+static void actor(GSGLOBAL *g,float a,float b,int role,int stride){
+ u64 skin=col(222,168,122), hair=col(62,47,43);
+ u64 shirt=role==1?col(240,245,240):role==2?col(75,190,180):col(220,145,75);
+ int leg=stride?1:0;
+ rect(g,a-4,b-4,3,5,col(47,61,76));rect(g,a+1,b-4+leg,3,5,col(47,61,76));
+ rect(g,a-5,b-13,10,9,shirt);
+ rect(g,a-7,b-12,2,7,shirt);rect(g,a+5,b-12,2,7,shirt);
+ rect(g,a-4,b-21,8,8,skin);rect(g,a-4,b-22,8,3,hair);
+ if(role==1){rect(g,a-2,b-12,4,1,col(65,145,170));}
+ if(role==2){rect(g,a-2,b-22,4,2,col(240,245,240));}
+}
+static void furniture(GSGLOBAL *g,float a,float b,int t){
+ if(t==1){ /* reception desk */
+  rect(g,a-8,b-9,16,7,col(137,89,60));rect(g,a-9,b-11,18,3,col(225,185,135));
+  rect(g,a-3,b-16,6,5,col(55,80,95));
+ }else if(t==2){ /* examination table */
+  rect(g,a-9,b-8,18,6,col(95,130,145));rect(g,a-9,b-10,18,4,col(225,240,235));
+  rect(g,a-8,b-11,5,3,col(130,205,200));
+ }else if(t==3){ /* bed and pillow */
+  rect(g,a-10,b-9,20,8,col(110,125,140));rect(g,a-10,b-12,20,5,col(230,240,240));
+  rect(g,a-9,b-13,6,4,col(245,245,225));rect(g,a-2,b-12,11,5,col(100,165,225));
+ }
+}
 static void room(GSGLOBAL *g,int x,int y,int t){
  float a=sx(x,y),b=sy(x,y);
  if(t==4){quad(g,a,b+1,15,8,roomcol(t));return;}
@@ -44,6 +68,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
  tri(g,a,b+18,a+13,b+9-h,a,b+18-h,front);
  quad(g,a,b-h,13,8,roomcol(t));
  rect(g,a-3,b-h+5,6,3,col(235,245,245));
+ furniture(g,a,b-h+10,t);
 }
 /* Compact 3x5 pixel font, 0-9 then A-Z. */
 static const unsigned short font[]={
@@ -273,14 +298,18 @@ int main(void){
    int x=d-y;if(x<0||x>=W)continue;
    float a=sx(x,y),b=sy(x,y);
    quad(g,a,b,15,8,col(180,205,195));
-   if(tile[y][x])room(g,x,y,tile[y][x]);
+   if(tile[y][x]){
+    room(g,x,y,tile[y][x]);
+    if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,0);
+    if(tile[y][x]==2 && doctors>0)actor(g,a-10,b+4,1,0);
+    if(tile[y][x]==3 && nurses>0)actor(g,a-10,b+4,2,0);
+   }
    if(x==px && y==py){
     quad(g,a,b+4,10,5,col(255,235,80));
    }
    for(int i=0;i<MAX_PAT;i++)if(pat[i].active && pat[i].x==x && pat[i].y==y){
     float off=(i%3-1)*4;
-    rect(g,a+off-3,b-6,6,10,col(245,245,230));
-    rect(g,a+off-3,b-11,6,5,col(235,175,125));
+    actor(g,a+off,b+7,0,(tick+i)%2);
    }
   }
   u64 white=col(235,245,245);
