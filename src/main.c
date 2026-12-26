@@ -21,18 +21,35 @@ static unsigned char furn[H][W];
 static int px=5,py=5,mode=0,money=1500,staff=1,treated=0,paused=0,fast=0,frame=0,tick=0,spawn=0;
 static int heldFurniture=0,heldX=-1,heldY=-1;
 static u32 prev=0;
+static int viewRot=0,zoomLevel=1,worldDraw=0;
+static const float zoomScale[4]={0.75f,1.0f,1.25f,1.5f};
 static int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
 static int cost[7]={100,250,350,25,60,100,120};
 typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
 static Patient pat[MAX_PAT];
 static u64 col(int r,int g,int b){return GS_SETREG_RGBAQ(r,g,b,0x80,0);}
-static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,x,y,x+w,y+h,1,c);}
-static void tri(GSGLOBAL *g,float a,float b,float c,float d,float e,float f,u64 k){gsKit_prim_triangle(g,a,b,c,d,e,f,1,k);}
+static float vx(float x){return worldDraw?320+(x-320)*zoomScale[zoomLevel]:x;}
+static float vy(float y){return worldDraw?215+(y-215)*zoomScale[zoomLevel]:y;}
+static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,vx(x),vy(y),vx(x+w),vy(y+h),1,c);}
+static void tri(GSGLOBAL *g,float a,float b,float c,float d,float e,float f,u64 k){gsKit_prim_triangle(g,vx(a),vy(b),vx(c),vy(d),vx(e),vy(f),1,k);}
 static void quad(GSGLOBAL *g,float x,float y,float w,float h,u64 c){
  tri(g,x,y,x+w,y+h,x,y+2*h,c);tri(g,x,y,x,y+2*h,x-w,y+h,c);
 }
-static float sx(int x,int y){return 320+(x-y)*16;}
-static float sy(int x,int y){return 65+(x+y)*9;}
+/* Rotate the grid around its center; projection and depth share the same coordinates. */
+static void viewgrid(int x,int y,float *u,float *v){
+ float dx=x-(W-1)*0.5f,dy=y-(H-1)*0.5f;
+ switch(viewRot){
+ case 1:*u=-dy;*v=dx;break;
+ case 2:*u=-dx;*v=-dy;break;
+ case 3:*u=dy;*v=-dx;break;
+ default:*u=dx;*v=dy;break;
+ }
+}
+static float sx(int x,int y){float u,v;viewgrid(x,y,&u,&v);return 352+(u-v)*16;}
+static float sy(int x,int y){float u,v;viewgrid(x,y,&u,&v);return 186.5f+(u+v)*9;}
+static int depth(int x,int y){
+ float u,v;viewgrid(x,y,&u,&v);return (int)(u+v+30);
+}
 static u64 roomcol(int t){return t==1?col(65,190,170):t==2?col(80,150,235):t==3?col(235,170,70):col(125,145,155);}
 /* Small original pixel-art actors and furniture, drawn with GS primitives. */
 static void actor(GSGLOBAL *g,float a,float b,int role,int stride){
@@ -300,6 +317,10 @@ static void input(u32 b){
  if(hit & PAD_DOWN){if(py<H-1)py++;}
  if(hit & PAD_LEFT){if(px>0)px--;}
  if(hit & PAD_RIGHT){if(px<W-1)px++;}
+ if(hit & PAD_L2){if(zoomLevel>0)zoomLevel--;}
+ if(hit & PAD_R2){if(zoomLevel<3)zoomLevel++;}
+ if(hit & PAD_L3)viewRot=(viewRot+3)%4;
+ if(hit & PAD_R3)viewRot=(viewRot+1)%4;
  if(hit & PAD_L1)mode=(mode+6)%7;
  if(hit & PAD_R1)mode=(mode+1)%7;
  if(hit & PAD_CROSS){
@@ -354,8 +375,9 @@ int main(void){
  audio_tick();
   if(noticeTime>0)noticeTime--;
   gsKit_clear(g,col(26,42,54));
-  for(int d=0;d<W+H-1;d++)for(int y=0;y<H;y++){
-   int x=d-y;if(x<0||x>=W)continue;
+  worldDraw=1;
+  for(int d=0;d<61;d++)for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+   if(depth(x,y)!=d)continue;
    float a=sx(x,y),b=sy(x,y);
    quad(g,a,b,15,8,col(180,205,195));
    if(tile[y][x]){
@@ -374,6 +396,7 @@ int main(void){
     actor(g,a+off,b+7,0,(tick+i)%2);
    }
   }
+  worldDraw=0;
   u64 white=col(235,245,245);
   rect(g,0,0,640,42,col(35,55,70));
   label(g,12,8,"CASH",2,white);number(g,55,8,money,2,col(80,220,145));
@@ -381,6 +404,7 @@ int main(void){
   label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
   label(g,425,8,heldFurniture?"MOVE ITEM":paused?"PAUSE":fast?"FAST":"PLAY",2,white);
   label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
+  label(g,12,28,"L2 R2 ZOOM",1,white);label(g,72,28,"L3 R3 ROTATE",1,white);number(g,145,28,zoomLevel+1,1,white);number(g,165,28,viewRot*90,1,white);
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[7]={"RECEPTION","CLINIC","WARD","FLOOR","DESK","TABLE","BED"};
   for(int i=0;i<7;i++){
