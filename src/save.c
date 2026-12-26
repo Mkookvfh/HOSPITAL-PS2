@@ -79,7 +79,7 @@ static void from_v1(void){
  SaveV1 old=data.v1;memset(&data,0,sizeof(data));SaveV3 *s=&data.v3;
  s->magic=MAGIC;s->version=3;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
  s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
- s->music=1;s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=1;
+ s->music=1;s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=MAX_PAT+1;
  memcpy(s->tiles,old.tiles,sizeof(old.tiles));
  for(int i=0;i<MAX_PAT;i++){PatientV1 *a=&old.patients[i];Patient *p=&s->patients[i];
   p->active=a->active;p->x=a->x;p->y=a->y;p->stage=a->stage;p->wait=a->wait;p->tx=a->tx;p->ty=a->ty;
@@ -91,7 +91,7 @@ static void from_v2(void){
  s->magic=MAGIC;s->version=3;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
  s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
  s->research=old.research;s->music=old.music;memcpy(s->level,old.level,sizeof(old.level));
- s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=1;memcpy(s->tiles,old.tiles,sizeof(old.tiles));
+ s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=MAX_PAT+1;memcpy(s->tiles,old.tiles,sizeof(old.tiles));
  for(int i=0;i<MAX_PAT;i++){PatientV2 *a=&old.patients[i];Patient *p=&s->patients[i];
   p->active=a->active;p->x=a->x;p->y=a->y;p->stage=a->stage;p->wait=a->wait;p->tx=a->tx;p->ty=a->ty;
   p->disease=a->disease;p->severity=1;p->patience=100;p->ticket=i+1;
@@ -101,7 +101,7 @@ static int valid(const SaveV3 *s){
  if(s->px<0||s->px>=W||s->py<0||s->py>=H||s->mode<0||s->mode>=4)return 0;
  if(s->doctors<0||s->doctors>MAX_STAFF||s->nurses<0||s->nurses>MAX_STAFF)return 0;
  if(s->money<0||s->treated<0||s->research<0||s->spawn<0||s->reputation<0||s->reputation>100||s->angry<0)return 0;
- if(s->eventWait<0||s->eventWait>300||s->outage<0||s->outage>60||s->nextTicket>2000000000u)return 0;
+ if(s->eventWait<0||s->eventWait>300||s->outage<0||s->outage>60||s->eventNotice<0||s->eventNotice>6||s->eventNoticeTime<0||s->eventNoticeTime>150||s->nextTicket<1||s->nextTicket>2000000000u)return 0;
  for(int i=0;i<ROOM_TYPES;i++)if(s->level[i]<0||s->level[i]>MAX_LEVEL)return 0;
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   if(s->tiles[y][x]>4||s->broken[y][x]>1)return 0;
