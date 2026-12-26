@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "game.h"
 #include <kernel.h>
 #include <sifrpc.h>
 #include <loadfile.h>
