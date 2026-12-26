@@ -40,6 +40,7 @@ typedef struct {
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
  Janitor janitor[MAX_JANITORS]; unsigned char dirt[H][W]; int janitors;
  int research;
+ int tech, researchTime; /* completed projects and remaining simulation ticks */
  int level[ROOM_TYPES];
  int px,py,mode;
  int spawn,fast,paused;
@@ -86,6 +87,11 @@ int game_average_happiness(int nurse);
 int game_total_salary(void);
 int game_period_funding(void);
 ActionResult game_buy_research(void);
+#define TECH_COUNT 4
+const char *game_research_name(int tech);
+const char *game_research_unlock(int tech);
+int game_research_cost(int tech);
+int game_research_duration(int tech);
 int game_cleanliness(void);
 int game_janitor_hire(void);
 int game_staff_train(int nurse);
