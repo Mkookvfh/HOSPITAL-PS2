@@ -4,13 +4,15 @@
 #define W 16
 #define H 12
 #define MAX_PAT 12
-#define DISEASES 4
+#define DISEASES 6
 
 typedef enum {
  DISEASE_ROUTINE=0,
  DISEASE_MODERATE=1,
  DISEASE_COMPLEX=2,
- DISEASE_CRITICAL=3
+ DISEASE_CRITICAL=3,
+ DISEASE_BOUNCY=4,
+ DISEASE_WARD_ONLY=5
 } DiseaseType;
 #define ROOM_TYPES 3
 #define MAX_LEVEL 2
@@ -22,7 +24,7 @@ typedef struct {
 } Patient;
 
 typedef enum { STAFF_IDLE=0, STAFF_TREATING=1, STAFF_RESTING=2 } StaffState;
-typedef struct { int active,fatigue,state; } StaffMember;
+typedef struct { int active,fatigue,state,skill; } StaffMember;
 
 typedef struct {
  unsigned char tile[H][W];
@@ -55,6 +57,12 @@ int game_patient_spawn_interval(void);
 int game_patient_uses(int x,int y);
 int game_queue_room(int slot); /* room tile index + 1, zero when not queued */
 int game_patient_treating(int slot); /* true only while assigned staff is treating this patient */
+const char *game_disease_name(int disease);
+int game_disease_room(int disease); /* tile type: clinic=2, ward=3 */
+int game_disease_base_time(int disease);
+int game_disease_reward(int disease);
+int game_disease_contagious(int disease);
+int game_average_skill(int nurse);
 void game_queue_reset(void);
 ActionResult game_build(void);
 ActionResult game_sell(void);
