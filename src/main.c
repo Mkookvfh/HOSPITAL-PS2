@@ -6,6 +6,9 @@
 #include <gsKit.h>
 #include <dmaKit.h>
 #include <stdlib.h>
+#include <libmc.h>
+#include <fcntl.h>
+#include <string.h>
 
 #define W 16
 #define H 12
@@ -14,6 +17,7 @@ static char padbuf[256] __attribute__((aligned(64)));
 static unsigned char tile[H][W];
 static int px=5,py=5,mode=0,money=1500,staff=1,treated=0,paused=0,fast=0,frame=0,tick=0,spawn=0;
 static u32 prev=0;
+static int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
 static int cost[4]={100,250,350,25};
 typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
 static Patient pat[MAX_PAT];
@@ -105,15 +109,83 @@ static void sim(void){
    if(p->stage==0){
     if(findroom(2,p->x,p->y,&p->tx,&p->ty)){p->stage=1;p->wait=0;}
    }else if(p->stage==1){
-    if(staff>0 && ++p->wait>=4 && findroom(3,p->x,p->y,&p->tx,&p->ty)){p->stage=2;p->wait=0;}
-   }else if(staff>0 && ++p->wait>=5){
+    if(doctors>0 && ++p->wait>=4 && findroom(3,p->x,p->y,&p->tx,&p->ty)){p->stage=2;p->wait=0;}
+   }else if(nurses>0 && ++p->wait>=5){
     money+=150;treated++;p->stage=3;
    }
   }
  }
 }
+
+typedef struct {
+ u32 magic,version,checksum;
+ int money,doctors,nurses,treated,px,py,mode,spawn,fast;
+ unsigned char tiles[H][W]; Patient patients[MAX_PAT];
+} Save;
+static Save data __attribute__((aligned(64)));
+static u32 checksum(const Save *v){
+ const unsigned char *p=(const unsigned char *)v;u32 h=2166136261u;
+ for(unsigned i=12;i<sizeof(*v);i++)h=(h^p[i])*16777619u;
+ return h;
+}
+static int syncmc(void){int result=-1;if(mcSync(MC_WAIT,NULL,&result)<0)return -100;return result;}
+static int card(void){
+ if(!mcok)return 0;
+ int type=0,free=0,format=0;
+ if(mcGetInfo(0,0,&type,&free,&format)<0)return 0;
+ int r=syncmc();
+ if(r==-1){if(mcGetInfo(0,0,&type,&free,&format)<0)return 0;r=syncmc();}
+ return r>=0 && type==MC_TYPE_PS2 && format==MC_FORMATTED;
+}
+#define DIR "/BASLUS-99999HOSPITAL"
+#define FILESAVE DIR "/GAME"
+static void msg(int n){notice=n;noticeTime=180;}
+static void savegame(void){
+ if(!card()){msg(3);return;}
+ if(mcMkDir(0,0,DIR)<0){msg(3);return;}syncmc();
+ memset(&data,0,sizeof(data));data.magic=0x48535031;data.version=1;
+ data.money=money;data.doctors=doctors;data.nurses=nurses;
+ data.treated=treated;data.px=px;data.py=py;data.mode=mode;data.spawn=spawn;data.fast=fast;
+ memcpy(data.tiles,tile,sizeof(tile));memcpy(data.patients,pat,sizeof(pat));data.checksum=checksum(&data);
+ if(mcOpen(0,0,FILESAVE,O_WRONLY|O_CREAT|O_TRUNC)<0){msg(3);return;}
+ int fd=syncmc();if(fd<0){msg(3);return;}
+ int ok=0;if(mcWrite(fd,&data,sizeof(data))>=0)ok=syncmc()==sizeof(data);
+ if(mcClose(fd)>=0){if(syncmc()<0)ok=0;}else ok=0;
+ msg(ok?1:3);
+}
+static void loadgame(void){
+ if(!card()){msg(3);return;}
+ if(mcOpen(0,0,FILESAVE,O_RDONLY)<0){msg(3);return;}
+ int fd=syncmc();if(fd<0){msg(3);return;}
+ int ok=0;if(mcRead(fd,&data,sizeof(data))>=0)ok=syncmc()==sizeof(data);
+ if(mcClose(fd)>=0)syncmc();
+ if(!ok||data.magic!=0x48535031||data.version!=1||data.checksum!=checksum(&data)
+ ||data.px<0||data.px>=W||data.py<0||data.py>=H||data.mode<0||data.mode>=4
+ ||data.doctors<0||data.doctors>8||data.nurses<0||data.nurses>8||data.money<0||data.treated<0){msg(3);return;}
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(data.tiles[y][x]>4){msg(3);return;}
+ for(int i=0;i<MAX_PAT;i++){Patient *p=&data.patients[i];if(p->active &&
+ (p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H||p->stage<0||p->stage>3)){msg(3);return;}}
+ money=data.money;doctors=data.doctors;nurses=data.nurses;staff=doctors+nurses;
+ treated=data.treated;px=data.px;py=data.py;mode=data.mode;spawn=data.spawn;fast=!!data.fast;
+ memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));msg(2);
+}
+
 static void input(u32 b){
  u32 hit=b & ~prev;prev=b;
+ if(hit & PAD_START){menu=!menu;choice=0;return;}
+ if(menu){
+  if(hit & PAD_UP)choice=(choice+4)%5;
+  if(hit & PAD_DOWN)choice=(choice+1)%5;
+  if(hit & PAD_CIRCLE)menu=0;
+  if(hit & PAD_CROSS){
+   if(choice==0)savegame();
+   if(choice==1)loadgame();
+   if(choice==2 && money>=200 && doctors<8){money-=200;doctors++;staff=doctors+nurses;msg(4);}
+   if(choice==3 && money>=150 && nurses<8){money-=150;nurses++;staff=doctors+nurses;msg(4);}
+   if(choice==4)menu=0;
+  }
+  return;
+ }
  if(hit & PAD_UP){if(py>0)py--;}
  if(hit & PAD_DOWN){if(py<H-1)py++;}
  if(hit & PAD_LEFT){if(px>0)px--;}
@@ -128,8 +200,8 @@ static void input(u32 b){
   for(int i=0;i<MAX_PAT;i++)if(pat[i].active && ((pat[i].x==px && pat[i].y==py)||(pat[i].tx==px && pat[i].ty==py)))busy=1;
   if(t && !busy){tile[py][px]=0;money+=cost[t-1]/2;}
  }
- if(hit & PAD_TRIANGLE){if(money>=200 && staff<8){money-=200;staff++;}}
- if(hit & PAD_START)paused=!paused;
+
+ if(hit & PAD_TRIANGLE)paused=!paused;
  if(hit & PAD_SELECT)fast=!fast;
 }
 int main(void){
@@ -139,11 +211,15 @@ int main(void){
  gsKit_init_screen(g);gsKit_mode_switch(g,GS_ONESHOT);
  gsKit_clear(g,col(30,100,170));gsKit_queue_exec(g);gsKit_sync_flip(g);
  SifInitRpc(0);SifLoadModule("rom0:SIO2MAN",0,NULL);SifLoadModule("rom0:PADMAN",0,NULL);
+ SifLoadModule("rom0:MCMAN",0,NULL);SifLoadModule("rom0:MCSERV",0,NULL);
+ mcok=mcInit(MC_TYPE_MC)>=0;
+ staff=doctors+nurses;
  padInit(0);int ok=padPortOpen(0,0,padbuf);
  while(1){
   struct padButtonStatus p;
   if(ok && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&p))input(0xffff ^ p.btns);
-  sim();
+  if(!menu)sim();
+  if(noticeTime>0)noticeTime--;
   gsKit_clear(g,col(26,42,54));
   for(int d=0;d<W+H-1;d++)for(int y=0;y<H;y++){
    int x=d-y;if(x<0||x>=W)continue;
@@ -162,7 +238,7 @@ int main(void){
   u64 white=col(235,245,245);
   rect(g,0,0,640,42,col(35,55,70));
   label(g,12,8,"CASH",2,white);number(g,55,8,money,2,col(80,220,145));
-  label(g,175,8,"STAFF",2,white);number(g,225,8,staff,2,white);
+  label(g,155,8,"DOC",2,white);number(g,185,8,doctors,2,white);label(g,215,8,"NURSE",2,white);number(g,260,8,nurses,2,white);
   label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
   label(g,425,8,paused?"PAUSE":fast?"FAST":"PLAY",2,white);
   rect(g,0,410,640,38,col(35,55,70));
@@ -172,6 +248,13 @@ int main(void){
    label(g,x+5,422,names[i],2,white);
   }
   number(g,465,422,cost[mode],2,white);
+
+  if(menu){
+   rect(g,175,90,290,260,col(32,49,65));label(g,195,105,"HOSPITAL MENU",3,white);
+   const char *items[5]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","RESUME"};
+   for(int i=0;i<5;i++){rect(g,190,135+i*36,260,30,i==choice?col(45,125,120):col(52,72,88));label(g,205,143+i*36,items[i],2,white);}
+  }
+  if(noticeTime>0){rect(g,190,365,260,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":"CARD ERROR",2,white);}
   gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
  }
  return 0;
