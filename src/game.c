@@ -172,23 +172,23 @@ static void spawn_patient(int vip,int eventSpawn){
 }
 static void events(void){
  if(game.eventNoticeTime>0)game.eventNoticeTime--;
- if(game.outage>0){if(--game.outage==0)game.eventNotice=6,game.eventNoticeTime=150;return;}
+ if(game.outage>0){if(--game.outage==0){game.eventNotice=6;game.eventNoticeTime=150;audio_play(SFX_POWER_ON);}return;}
  if(game.eventWait>0&&--game.eventWait>0)return;
  game.eventWait=150+(int)(random_next()%151u);
  switch(random_next()%5u){
- case 0: game.outage=40+(int)(random_next()%21u);game.eventNotice=1;game.eventNoticeTime=150;break;
+ case 0: game.outage=40+(int)(random_next()%21u);game.eventNotice=1;game.eventNoticeTime=150;audio_play(SFX_POWER_OUT);break;
  case 1:{
   int count=3+(int)(random_next()%3u),added=0;
   for(int n=0;n<count;n++){int before=game_active_patients();spawn_patient(0,1);if(game_active_patients()>before)added++;}
-  if(added){game.eventNotice=2;game.eventNoticeTime=150;}break;
+  game.eventNotice=added?2:7;game.eventNoticeTime=150;break;
  }
- case 2:{int before=game_active_patients();spawn_patient(1,1);if(game_active_patients()>before){game.eventNotice=3;game.eventNoticeTime=150;}break;}
+ case 2:{int before=game_active_patients();spawn_patient(1,1);if(game_active_patients()>before){game.eventNotice=3;audio_play(SFX_VIP);}else game.eventNotice=7;game.eventNoticeTime=150;break;}
  case 3:{
   int rooms[W*H],n=0;
   for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((game.tile[y][x]==2||game.tile[y][x]==3)&&!game.broken[y][x])rooms[n++]=y*W+x;
-  if(n){int v=rooms[random_next()%(unsigned)n];game.broken[v/W][v%W]=1;game.eventNotice=4;game.eventNoticeTime=150;audio_play(SFX_ERROR);}break;
+  if(n){int v=rooms[random_next()%(unsigned)n];game.broken[v/W][v%W]=1;game.eventNotice=4;game.eventNoticeTime=150;audio_play(SFX_FAILURE);}break;
  }
- default:reputation_change(3);game.eventNotice=5;game.eventNoticeTime=150;break;
+ default:reputation_change(3);game.eventNotice=5;game.eventNoticeTime=150;audio_play(SFX_REPUTATION);break;
  }
 }
 static int older_waiting(const Patient *p){
