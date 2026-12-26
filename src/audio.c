@@ -2,6 +2,8 @@
 #include <sifrpc.h>
 #include <loadfile.h>
 #include <audsrv.h>
+#include <iopheap.h>
+#include <sbv_patches.h>
 #include "audio.h"
 #include "audsrv_irx.h"
 
@@ -90,6 +92,9 @@ void audio_mix(short *out,int n){
 void audio_init(void){
  int result=-1;
  if(SifLoadModule("rom0:LIBSD",0,NULL)<0)return;
+ /* the ROM loader refuses modules from EE memory until patched */
+ SifInitIopHeap();
+ if(sbv_patch_enable_lmb()!=0)return;
  if(SifExecModuleBuffer(audsrv_irx,sizeof(audsrv_irx),0,NULL,&result)<0 || result<0)return;
  if(audsrv_init()!=0)return;
  struct audsrv_fmt_t fmt;

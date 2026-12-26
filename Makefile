@@ -3,7 +3,7 @@ EE_OBJS = src/main.o src/game.o src/save.o src/audio.o src/gfx.o src/render3d.o 
 EE_CFLAGS += -Wall -Wextra
 EE_INCS += -I$(GSKIT)/include
 EE_LDFLAGS += -L$(GSKIT)/lib
-EE_LIBS += -lgskit -ldmakit -lpad -lmc -laudsrv -lm
+EE_LIBS += -lgskit -ldmakit -lpad -lmc -laudsrv -lpatches -lm
 all: $(EE_BIN)
 
 $(EE_OBJS): $(wildcard src/*.h) Makefile
