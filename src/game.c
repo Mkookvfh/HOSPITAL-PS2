@@ -73,28 +73,70 @@ static int route(Patient *p,int type,int move,int staffAvailable){
  p->tx=bestQueue?tx:bestRoom%W;p->ty=bestQueue?ty:bestRoom/W;p->queue=bestQueue;
  return 1;
 }
+static int clamp_reputation(int value){
+ if(value<0)return 0;
+ if(value>100)return 100;
+ return value;
+}
+static void reputation_change(int amount){
+ game.reputation=clamp_reputation(game.reputation+amount);
+}
+int game_patient_spawn_interval(void){
+ /* Better reputation brings patients in more often; reception upgrades
+    also improve the hospital's capacity to attract new arrivals. */
+ int interval=10-(clamp_reputation(game.reputation)*5)/100-game.level[0];
+ if(interval<4)interval=4;
+ return interval;
+}
 static int duration(int work,int level,int staff){
- work-=level;if(work<1)work=1;return (work+staff-1)/staff;
+ work-=level;
+ if(work<1)work=1;
+ if(staff<1)staff=1;
+ return (work+staff-1)/staff;
+}
+static int treatment_work(int stage,const Patient *p){
+ if(stage==1)
+  return 4+p->disease*2+(p->severity-1)*2;
+ return 5+p->disease*3+(p->severity-1)*3;
 }
 static void cure(Patient *p){
- int pay=150+p->disease*50+(p->severity-1)*25+(p->wealth?100:0)+(p->vip?500:0);
+ int pay=150+p->disease*60+(p->severity-1)*30;
+ pay+=(p->wealth?100:0)+(p->vip?500:0);
  pay+=pay*game.level[2]*10/100;
- game.money+=pay;game.treated++;game.research+=1+p->disease;
- game.reputation+=1+p->disease+p->severity/2+(p->vip?5:0);
- if(game.reputation>100)game.reputation=100;
+ game.money+=pay;
+ game.treated++;
+ game.research+=1+p->disease;
+ reputation_change(1+p->disease*2+p->severity/2+(p->vip?3:0));
  p->stage=3;p->wait=0;p->queue=0;
- fx_money(p->x+.5f,p->y+.5f,pay);audio_play(SFX_CURED);
+ fx_money(p->x+.5f,p->y+.5f,pay);
+ audio_play(SFX_CURED);
 }
 static unsigned int random_next(void){
- game.eventSeed=game.eventSeed*1664525u+1013904223u;return game.eventSeed>>8;
+ game.eventSeed=game.eventSeed*1664525u+1013904223u;
+ return game.eventSeed>>8;
+}
+static int roll_disease(void){
+ int reputation=clamp_reputation(game.reputation);
+ int roll=(int)(random_next()%100u);
+ int critical=4+(reputation*16)/100;
+ int complex=13+(reputation*10)/100;
+ int moderate=28+(reputation*2)/100;
+ if(roll<critical)return DISEASE_CRITICAL;
+ roll-=critical;
+ if(roll<complex)return DISEASE_COMPLEX;
+ roll-=complex;
+ if(roll<moderate)return DISEASE_MODERATE;
+ return DISEASE_ROUTINE;
 }
 static void spawn_patient(int vip,int eventSpawn){
  for(int i=0;i<MAX_PAT;i++)if(!game.pat[i].active){
   Patient p;memset(&p,0,sizeof(p));p.x=0;p.y=H-1;
   if(game.tile[p.y][p.x]&&game.tile[p.y][p.x]!=4)return;
-  p.disease=(int)(random_next()%DISEASES);p.severity=1+(int)(random_next()%5u);
-  p.vip=vip;p.wealth=vip||(random_next()%100u<(unsigned)(10+game.reputation*40/100));
-  p.patience=100-p.disease*10-p.severity*5;if(p.patience<20)p.patience=20;
+  p.disease=roll_disease();
+  p.severity=1+(int)(random_next()%5u);
+  p.vip=vip;
+  p.wealth=vip||(random_next()%100u<(unsigned)(10+clamp_reputation(game.reputation)*40/100));
+  p.patience=100;
   p.ticket=ticket_next();p.active=1;
   if(!route(&p,1,0,1))return;
   game.pat[i]=p;audio_play(SFX_ARRIVE);return;
@@ -119,7 +161,7 @@ static void events(void){
   for(int y=0;y<H;y++)for(int x=0;x<W;x++)if((game.tile[y][x]==2||game.tile[y][x]==3)&&!game.broken[y][x])rooms[n++]=y*W+x;
   if(n){int v=rooms[random_next()%(unsigned)n];game.broken[v/W][v%W]=1;game.eventNotice=4;game.eventNoticeTime=150;audio_play(SFX_ERROR);}break;
  }
- default:game.reputation+=3;if(game.reputation>100)game.reputation=100;game.eventNotice=5;game.eventNoticeTime=150;break;
+ default:reputation_change(3);game.eventNotice=5;game.eventNoticeTime=150;break;
  }
 }
 static int older_waiting(const Patient *p){
@@ -129,14 +171,20 @@ static int older_waiting(const Patient *p){
 }
 static void patience_tick(Patient *p){
  if(p->patience>0)p->patience--;
- if(p->patience<=0){p->active=0;game.angry++;game.reputation-=3;if(game.reputation<0)game.reputation=0;audio_play(SFX_LEAVE);}
+ if(p->patience<=0){
+  p->active=0;
+  game.angry++;
+  reputation_change(-3);
+  audio_play(SFX_LEAVE);
+ }
 }
 void game_step(void){
  if(game.paused)return;
  if(++game.frame<(game.fast?6:12))return;
  game.frame=0;game.tick++;
- if(game.level[0]<MAX_LEVEL && ++game.spawn>=8-game.level[0]){
-  game.spawn=0;spawn_patient(0,0);
+ if(++game.spawn>=game_patient_spawn_interval()){
+  game.spawn=0;
+  spawn_patient(0,0);
  }
  events();
  if(game.outage>0)return;
@@ -163,13 +211,13 @@ void game_step(void){
   if(p->stage==1){
    if(game.doctors<=0||doctorsUsed>=game.doctors){patience_tick(p);continue;}
    doctorsUsed++;
-   if(++p->wait>=duration(4+p->disease*2+p->severity-1,game.level[1],game.doctors)){
+   if(++p->wait>=duration(treatment_work(1,p),game.level[1],game.doctors)){
     p->stage=2;p->wait=0;p->ticket=ticket_next();audio_play(SFX_TREAT);
    }
   }else if(p->stage==2){
    if(game.nurses<=0||nursesUsed>=game.nurses){patience_tick(p);continue;}
    nursesUsed++;
-   if(++p->wait>=duration(5+p->disease*3+(p->severity-1)*2,game.level[2],game.nurses))cure(p);
+   if(++p->wait>=duration(treatment_work(2,p),game.level[2],game.nurses))cure(p);
   }
  }
 }
