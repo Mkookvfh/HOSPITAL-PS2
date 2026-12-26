@@ -60,11 +60,23 @@ void input_handle(u32 b){
   }
   return;
  }
+ int panMode=(b & PAD_L2) && (b & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT));
+ if(panMode){
+  /* Pan the view; px/py remain world-grid cursor coordinates. */
+  if(b & PAD_UP)cameraPanY-=2.0f;
+  if(b & PAD_DOWN)cameraPanY+=2.0f;
+  if(b & PAD_LEFT)cameraPanX-=2.0f;
+  if(b & PAD_RIGHT)cameraPanX+=2.0f;
+  if(cameraPanX>240.0f)cameraPanX=240.0f;
+  if(cameraPanX< -240.0f)cameraPanX=-240.0f;
+  if(cameraPanY>160.0f)cameraPanY=160.0f;
+  if(cameraPanY< -160.0f)cameraPanY=-160.0f;
+ }else{
  if(hit & PAD_UP){if(py>0)py--;}
  if(hit & PAD_DOWN){if(py<H-1)py++;}
  if(hit & PAD_LEFT){if(px>0)px--;}
  if(hit & PAD_RIGHT){if(px<W-1)px++;}
- if((hit & PAD_L2) && !(b & (PAD_L1|PAD_R1))){if(zoomLevel>0)zoomLevel--;}
+ if((hit & PAD_L2) && !(b & (PAD_L1|PAD_R1)) && !(b & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT))){if(zoomLevel>0)zoomLevel--;}
  if((hit & PAD_R2) && !(b & (PAD_L1|PAD_R1))){if(zoomLevel<5)zoomLevel++;}
  if(hit & PAD_L3)viewRot=(viewRot+3)%4;
  if(hit & PAD_R3)viewRot=(viewRot+1)%4;
@@ -106,5 +118,7 @@ void input_handle(u32 b){
 
  if(hit & PAD_TRIANGLE)paused=!paused;
  if(hit & PAD_SELECT)fast=!fast;
+ }
+
 }
 
