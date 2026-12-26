@@ -22,14 +22,15 @@ static int px=5,py=5,mode=0,money=1500,staff=1,treated=0,paused=0,fast=0,frame=0
 static int heldFurniture=0,heldX=-1,heldY=-1;
 static u32 prev=0;
 static int viewRot=0,zoomLevel=1,worldDraw=0;
-static const float zoomScale[4]={0.75f,1.0f,1.25f,1.5f};
+static const float zoomScale[6]={0.75f,1.0f,1.5f,2.0f,3.0f,4.0f};
+static float cameraX=320.0f,cameraY=215.0f;
 static int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
 static int cost[7]={100,250,350,25,60,100,120};
 typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
 static Patient pat[MAX_PAT];
 static u64 col(int r,int g,int b){return GS_SETREG_RGBAQ(r,g,b,0x80,0);}
-static float vx(float x){return worldDraw?320+(x-320)*zoomScale[zoomLevel]:x;}
-static float vy(float y){return worldDraw?215+(y-215)*zoomScale[zoomLevel]:y;}
+static float vx(float x){return worldDraw?320+(x-cameraX)*zoomScale[zoomLevel]:x;}
+static float vy(float y){return worldDraw?215+(y-cameraY)*zoomScale[zoomLevel]:y;}
 static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,vx(x),vy(y),vx(x+w),vy(y+h),1,c);}
 static void tri(GSGLOBAL *g,float a,float b,float c,float d,float e,float f,u64 k){gsKit_prim_triangle(g,vx(a),vy(b),vx(c),vy(d),vx(e),vy(f),1,k);}
 static void quad(GSGLOBAL *g,float x,float y,float w,float h,u64 c){
@@ -318,7 +319,7 @@ static void input(u32 b){
  if(hit & PAD_LEFT){if(px>0)px--;}
  if(hit & PAD_RIGHT){if(px<W-1)px++;}
  if(hit & PAD_L2){if(zoomLevel>0)zoomLevel--;}
- if(hit & PAD_R2){if(zoomLevel<3)zoomLevel++;}
+ if(hit & PAD_R2){if(zoomLevel<5)zoomLevel++;}
  if(hit & PAD_L3)viewRot=(viewRot+3)%4;
  if(hit & PAD_R3)viewRot=(viewRot+1)%4;
  if(hit & PAD_L1)mode=(mode+6)%7;
@@ -375,6 +376,7 @@ int main(void){
  audio_tick();
   if(noticeTime>0)noticeTime--;
   gsKit_clear(g,col(26,42,54));
+  if(zoomLevel>=2){cameraX=sx(px,py);cameraY=sy(px,py)+8;}else{cameraX=320;cameraY=215;}
   worldDraw=1;
   for(int d=0;d<61;d++)for(int y=0;y<H;y++)for(int x=0;x<W;x++){
    if(depth(x,y)!=d)continue;
@@ -404,7 +406,7 @@ int main(void){
   label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
   label(g,425,8,heldFurniture?"MOVE ITEM":paused?"PAUSE":fast?"FAST":"PLAY",2,white);
   label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
-  label(g,12,28,"L2 R2 ZOOM",1,white);label(g,72,28,"L3 R3 ROTATE",1,white);number(g,145,28,zoomLevel+1,1,white);number(g,165,28,viewRot*90,1,white);
+  label(g,12,28,"L2 R2 ZOOM",1,white);label(g,72,28,"L3 R3 ROTATE",1,white);label(g,145,28,"ZOOM",1,white);number(g,170,28,(int)(zoomScale[zoomLevel]*100),1,white);number(g,195,28,viewRot*90,1,white);
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[7]={"RECEPTION","CLINIC","WARD","FLOOR","DESK","TABLE","BED"};
   for(int i=0;i<7;i++){
