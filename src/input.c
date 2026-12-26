@@ -58,7 +58,18 @@ void input_handle(u32 b){
     furn[heldY][heldX]=heldFurniture;heldFurniture=0;heldX=-1;heldY=-1;msg(9);
    }else msg(8);
   }else if(!busy && furn[py][px]){int f=furn[py][px];furn[py][px]=0;money+=cost[f+3]/2;}
-  else if(t && !busy){tile[py][px]=0;money+=cost[t-1]/2;}
+  else if(t && !furn[py][px]){
+   int affected=0;
+   if(t!=4)for(int j=0;j<MAX_PAT;j++){
+    Patient *p=&pat[j];
+    if(p->active && p->x==px && p->y==py && p->stage<3){
+     affected=1;p->wait=0;p->patience-=20;
+     if(p->patience<=0){p->active=0;angry++;}
+    }
+   }
+   if(affected){reputation-=15;if(reputation<0)reputation=0;msg(10);}
+   tile[py][px]=0;money+=cost[t-1]/2;
+  }
  }
 
  if(hit & PAD_TRIANGLE)paused=!paused;
