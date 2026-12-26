@@ -1,5 +1,6 @@
 #include "game.h"
 #include "save.h"
+#include "audio.h"
 #include <libmc.h>
 #include <fcntl.h>
 #include <string.h>
@@ -22,7 +23,7 @@ static int card(void){
 #define FILESAVE DIR "/GAME"
 void savegame(void){
  if(heldFurniture){msg(6);return;}
- if(!card()){msg(3);return;}
+ if(!card()){msg(3);audio_event(AUDIO_ERROR);return;}
  if(mcMkDir(0,0,DIR)<0){msg(3);return;}syncmc();
  memset(&data,0,sizeof(data));data.magic=0x48535031;data.version=8;
  data.money=money;data.doctors=doctors;data.nurses=nurses;
@@ -36,7 +37,7 @@ void savegame(void){
  int fd=syncmc();if(fd<0){msg(3);return;}
  int ok=0;if(mcWrite(fd,&data,sizeof(data))>=0)ok=syncmc()==sizeof(data);
  if(mcClose(fd)>=0){if(syncmc()<0)ok=0;}else ok=0;
- msg(ok?1:3);
+ msg(ok?1:3);audio_event(ok?AUDIO_SAVE:AUDIO_ERROR);
 }
 void loadgame(void){
  if(!card()){msg(3);return;}
@@ -62,7 +63,7 @@ void loadgame(void){
  money=data.money;doctors=data.doctors;nurses=data.nurses;staff=doctors+nurses;
  treated=data.treated;px=data.px;py=data.py;mode=data.mode;spawn=data.spawn;fast=!!data.fast;
  memcpy(furn,data.furniture,sizeof(furn));memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));
- heldFurniture=0;heldX=-1;heldY=-1;msg(2);
+ heldFurniture=0;heldX=-1;heldY=-1;msg(2);audio_event(AUDIO_SAVE);
 }
 
 
