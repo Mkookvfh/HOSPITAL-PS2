@@ -1,0 +1,84 @@
+#include "sim.h"
+#include <stdlib.h>
+static int findroom(int type,int x,int y,int *ox,int *oy){
+ int best=999;
+ for(int j=0;j<H;j++)for(int i=0;i<W;i++)if(tile[j][i]==type){
+  int d=abs(i-x)+abs(j-y);if(d<best){best=d;*ox=i;*oy=j;}
+ }return best!=999;
+}
+int roomcount(int type){int n=0;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(tile[y][x]==type)n++;return n;}
+int patient_uses(int x,int y){
+ for(int i=0;i<MAX_PAT;i++)if(pat[i].active &&
+  ((pat[i].x==x && pat[i].y==y)||(pat[i].tx==x && pat[i].ty==y)))return 1;
+ return 0;
+}
+/* Breadth-first path: other rooms are obstacles; destination may be a room. */
+/* Select the nearest reachable room, not just the nearest by distance. */
+static int route(Patient *p,int type,int move){
+ int q[W*H],first[W*H],head=0,tail=0;
+ int start=p->y*W+p->x;
+ for(int i=0;i<W*H;i++)first[i]=-1;
+ first[start]=start;q[tail++]=start;
+ const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
+ while(head<tail){
+  int v=q[head++],x=v%W,y=v/W;
+  if(tile[y][x]==type){
+   p->tx=x;p->ty=y;
+   if(move && v!=start){int n=first[v];p->x=n%W;p->y=n/W;}
+   return 1;
+  }
+  for(int k=0;k<4;k++){
+   int nx=x+dx[k],ny=y+dy[k];
+   if(nx<0||nx>=W||ny<0||ny>=H)continue;
+   int n=ny*W+nx;
+   if(first[n]>=0)continue;
+   if(tile[ny][nx] && tile[ny][nx]!=4 && tile[ny][nx]!=type)continue;
+   first[n]=v==start?n:first[v];q[tail++]=n;
+  }
+ }
+ return 0;
+}
+int entrance_blocked(void){
+ return tile[H-1][0]!=0 && tile[H-1][0]!=4;
+}
+int active_patients(void){
+ int n=0;for(int i=0;i<MAX_PAT;i++)if(pat[i].active)n++;return n;
+}
+int reception_reachable(void){
+ Patient p={0};p.x=0;p.y=H-1;
+ return !entrance_blocked() && route(&p,1,0);
+}
+void sim_update(void){
+ if(paused)return;
+ if(++frame<(fast?6:12))return;
+ frame=0;
+ tick++;
+ if(++spawn>=3){
+  spawn=0;
+  for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
+   Patient p={0};p.x=0;p.y=H-1;
+   if(!entrance_blocked() && route(&p,1,0)){p.active=1;pat[i]=p;}
+   break;
+  }
+ }
+ for(int i=0;i<MAX_PAT;i++){
+  Patient *p=&pat[i];if(!p->active)continue;
+  if(p->stage==3){p->active=0;continue;}
+  int needed=p->stage+1;
+  int ox=p->x,oy=p->y;
+  if(!route(p,needed,1)){p->wait=0;continue;}
+  if(p->x!=p->tx || p->y!=p->ty){p->wait=0;continue;}
+  if(ox!=p->x || oy!=p->y){p->wait=0;continue;}
+  /* Three conditions: routine, moderate, complex. */
+  int disease=i%3;
+  if(p->stage==0){p->stage=1;p->wait=0;}
+  else if(p->stage==1 && doctors>0){
+   int duration=(4+disease*2+doctors-1)/doctors;
+   if(++p->wait>=duration){p->stage=2;p->wait=0;}
+  }else if(p->stage==2 && nurses>0){
+   int duration=(5+disease*3+nurses-1)/nurses;
+   if(++p->wait>=duration){money+=150+disease*50;treated++;p->stage=3;p->wait=0;}
+  }
+ }
+}
+

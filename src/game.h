@@ -1,0 +1,26 @@
+#ifndef HOSPITAL_GAME_H
+#define HOSPITAL_GAME_H
+#include <tamtypes.h>
+#include <gsKit.h>
+#define W 16
+#define H 12
+#define MAX_PAT 12
+typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
+typedef struct {
+ u32 magic,version,checksum;
+ int money,doctors,nurses,treated,px,py,mode,spawn,fast;
+ unsigned char tiles[H][W]; Patient patients[MAX_PAT]; unsigned char furniture[H][W];
+} Save;
+extern char padbuf[256];
+extern unsigned char tile[H][W],furn[H][W];
+extern int px,py,mode,money,staff,treated,paused,fast,frame,tick,spawn;
+extern int heldFurniture,heldX,heldY;
+extern u32 prev;
+extern int viewRot,zoomLevel,worldDraw;
+extern const float zoomScale[6];
+extern float cameraX,cameraY,cameraZoom;
+extern int doctors,nurses,menu,choice,notice,noticeTime,mcok;
+extern const int cost[7];
+extern Patient pat[MAX_PAT];
+void msg(int n);
+#endif
