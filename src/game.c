@@ -16,6 +16,15 @@ void msg(int n){notice=n;noticeTime=180;}
 unsigned char docFat[8],nurseFat[8];
 int avgfat(const unsigned char *a,int n){int sum=0;for(int i=0;i<n;i++)sum+=a[i];return n?sum/n:0;}
 
+int levels[4]={0},researchId=-1,researchLeft=0;
+const int researchCost[4]={250,300,350,400};
+const int researchDuration[4]={100,125,150,175};
+int research_start(int id){
+ if(id<0||id>=4||researchId!=-1||levels[id]>=3)return 0;
+ int price=researchCost[id]*(levels[id]+1);
+ if(money<price)return 0;
+ money-=price;researchId=id;researchLeft=researchDuration[id]*(levels[id]+1);return 1;
+}
 unsigned char broken[H][W];
 int eventWait=180,outage=0,eventNotice=0,eventNoticeTime=0;
 unsigned int eventSeed=987654321u;
