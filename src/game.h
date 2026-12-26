@@ -21,11 +21,15 @@ typedef struct {
  int severity,patience,wealth,vip,ticket,queue;
 } Patient;
 
+typedef enum { STAFF_IDLE=0, STAFF_TREATING=1, STAFF_RESTING=2 } StaffState;
+typedef struct { int active,fatigue,state; } StaffMember;
+
 typedef struct {
  unsigned char tile[H][W];
  unsigned char broken[H][W];
  Patient pat[MAX_PAT];
  int money,doctors,nurses,treated;
+ StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
  int research;
  int level[ROOM_TYPES];
  int px,py,mode;
@@ -52,6 +56,8 @@ int game_patient_uses(int x,int y);
 ActionResult game_build(void);
 ActionResult game_sell(void);
 ActionResult game_hire(int nurse);
+ActionResult game_fire(int nurse);
+int game_average_fatigue(int nurse);
 ActionResult game_upgrade(int room);
 int game_upgrade_money(int room);
 int game_upgrade_research(int room);
