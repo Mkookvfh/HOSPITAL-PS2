@@ -43,7 +43,7 @@ typedef struct {
  int research,level[ROOM_TYPES],music;
  int reputation,angry,eventWait,outage,eventNotice,eventNoticeTime;
  unsigned int eventSeed,nextTicket;
- unsigned char tiles[H][W],broken[H][W];Patient patients[MAX_PAT];
+ unsigned char tiles[H][W],broken[H][W];PatientLegacy patients[MAX_PAT];
  StaffMemberV4 doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
 } SaveV4;
 typedef struct {
@@ -52,7 +52,7 @@ typedef struct {
  int research,level[ROOM_TYPES],music;
  int reputation,angry,eventWait,outage,eventNotice,eventNoticeTime;
  unsigned int eventSeed,nextTicket;
- unsigned char tiles[H][W],broken[H][W];Patient patients[MAX_PAT];
+ unsigned char tiles[H][W],broken[H][W];PatientLegacy patients[MAX_PAT];
  StaffMemberV5 doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
 } SaveV5;
 typedef struct {
@@ -61,7 +61,7 @@ typedef struct {
  int research,level[ROOM_TYPES],music;
  int reputation,angry,eventWait,outage,eventNotice,eventNoticeTime;
  unsigned int eventSeed,nextTicket;
- unsigned char tiles[H][W],broken[H][W];Patient patients[MAX_PAT];
+ unsigned char tiles[H][W],broken[H][W];PatientLegacy patients[MAX_PAT];
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
 } SaveV6;
 typedef struct {
