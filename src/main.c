@@ -26,7 +26,7 @@ int main(void){
  padok=padPortOpen(0,0,padbuf);
  GSGLOBAL *gs=gsKit_init_global();
  gs->Mode=GS_MODE_NTSC; gs->Width=640; gs->Height=448;
- dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,1<<D_CTRL_PCE_OFF);
+ dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,0);
  dmaKit_chan_init(DMA_CHANNEL_GIF);
  gsKit_init_screen(gs); gsKit_mode_switch(gs,GS_ONESHOT);
  while(1){
