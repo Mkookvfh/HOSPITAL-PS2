@@ -6,8 +6,18 @@
 
 Game game;
 static int patientQueueRoom[MAX_PAT]; /* transient room grouping for 3D queue labels */
+static int doctorPatient[MAX_STAFF]; /* transient staff-to-patient assignments; not part of Save v4 */
+static int nursePatient[MAX_STAFF];
 int game_queue_room(int slot){return slot>=0&&slot<MAX_PAT?patientQueueRoom[slot]:0;}
-void game_queue_reset(void){memset(patientQueueRoom,0,sizeof(patientQueueRoom));}
+int game_patient_treating(int slot){
+ if(slot<0||slot>=MAX_PAT)return 0;
+ for(int i=0;i<MAX_STAFF;i++)if((doctorPatient[i]==slot&&game.doctor_staff[i].active&&game.doctor_staff[i].state==STAFF_TREATING)||(nursePatient[i]==slot&&game.nurse_staff[i].active&&game.nurse_staff[i].state==STAFF_TREATING))return 1;
+ return 0;
+}
+void game_queue_reset(void){
+ memset(patientQueueRoom,0,sizeof(patientQueueRoom));
+ for(int i=0;i<MAX_STAFF;i++){doctorPatient[i]=-1;nursePatient[i]=-1;}
+}
 const int build_cost[4]={100,250,350,25};
 static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
@@ -38,8 +48,8 @@ static int ticket_next(void){
  return (int)game.nextTicket++;
 }
 /* BFS follows corridors only. A room is a destination, never a shortcut.
-   When a room/staff is busy, the patient takes the nearest free adjacent tile.
-   Since patients are processed by ticket, earlier patients get nearer queue slots. */
+   Queue positions must be real free corridor/floor tiles adjacent to the target room;
+   patients must never queue on the reception room they are leaving. */
 static void queue_room_set(Patient *p,int room){for(int i=0;i<MAX_PAT;i++)if(p==&game.pat[i]){patientQueueRoom[i]=room;return;}}
 static int route(Patient *p,int type,int move,int staffAvailable){
  queue_room_set(p,0);
@@ -58,7 +68,7 @@ static int route(Patient *p,int type,int move,int staffAvailable){
     if(!roomBusy&&staffAvailable){
      int score=dist[v]*10;
      if(score<bestScore){bestScore=score;best=v;bestRoom=n;bestQueue=0;}
-    }else if(!occupied(x,y,p) && (x!=p->x||y!=p->y||game.tile[y][x]!=type)){
+    }else if(floor_tile(x,y)&&!occupied(x,y,p)){
      int score=1000+dist[v]*10;
      if(score<bestScore){bestScore=score;best=v;bestRoom=n;bestQueue=1;}
     }
@@ -100,18 +110,36 @@ static int duration(int work,int level,int fatigue){
  if(fatigue<0)fatigue=0;
  return work+fatigue/25;
 }
-static void staff_begin_tick(StaffMember *staff){
+static void staff_begin_tick(StaffMember *staff,int nurse){
+ int *assignment=nurse?nursePatient:doctorPatient;
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active){
-  if(staff[i].state==STAFF_TREATING)staff[i].state=staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;
+  if(staff[i].state==STAFF_TREATING){
+   int slot=assignment[i];
+   int expectedStage=nurse?2:1;
+   if(slot<0||slot>=MAX_PAT||!game.pat[slot].active||game.pat[slot].stage!=expectedStage){
+    assignment[i]=-1;staff[i].state=staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;
+   }
+  }
   if(staff[i].state==STAFF_RESTING){if(staff[i].fatigue>3)staff[i].fatigue-=3;else staff[i].fatigue=0;if(staff[i].fatigue<90)staff[i].state=STAFF_IDLE;}
   else if(staff[i].state==STAFF_IDLE&&staff[i].fatigue>0)staff[i].fatigue--;
  }
 }
 static int staff_idle_count(const StaffMember *staff){int n=0;for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE)n++;return n;}
-static int staff_assign(StaffMember *staff){
+static int patient_slot(const Patient *p){for(int i=0;i<MAX_PAT;i++)if(p==&game.pat[i])return i;return -1;}
+static void staff_release_patient(const Patient *p){
+ int slot=patient_slot(p);if(slot<0)return;
+ for(int i=0;i<MAX_STAFF;i++){
+  if(doctorPatient[i]==slot){doctorPatient[i]=-1;if(game.doctor_staff[i].state==STAFF_TREATING)game.doctor_staff[i].state=game.doctor_staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;}
+  if(nursePatient[i]==slot){nursePatient[i]=-1;if(game.nurse_staff[i].state==STAFF_TREATING)game.nurse_staff[i].state=game.nurse_staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;}
+ }
+}
+static int staff_assign(StaffMember *staff,int nurse,Patient *p){
+ int slot=patient_slot(p);if(slot<0)return -1;
+ int *assignment=nurse?nursePatient:doctorPatient;
+ for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_TREATING&&assignment[i]==slot)return i;
  int best=-1,bestFatigue=101;
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE&&staff[i].fatigue<bestFatigue){best=i;bestFatigue=staff[i].fatigue;}
- if(best>=0)staff[best].state=STAFF_TREATING;
+ if(best>=0){staff[best].state=STAFF_TREATING;assignment[best]=slot;}
  return best;
 }
 static void staff_worked(StaffMember *staff,int index){if(index>=0){staff[index].fatigue+=2;if(staff[index].fatigue>100)staff[index].fatigue=100;}}
@@ -191,14 +219,18 @@ static void events(void){
  default:reputation_change(3);game.eventNotice=5;game.eventNoticeTime=150;audio_play(SFX_REPUTATION);break;
  }
 }
-static int older_waiting(const Patient *p){
+static int older_waiting(const Patient *p,int room){
  for(int i=0;i<MAX_PAT;i++){const Patient *q=&game.pat[i];
-  if(q!=p&&q->active&&q->stage==p->stage&&q->ticket>0&&q->ticket<p->ticket)return 1;
+  if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||q->ticket>=p->ticket)continue;
+  /* Only enforce FIFO against patients competing for this same room. A patient
+     with no route to this room must not block every later patient indefinitely. */
+  if(game_queue_room(i)==room+1||(q->x>=0&&q->x<W&&q->y>=0&&q->y<H&&game.tile[q->y][q->x]==room))return 1;
  }return 0;
 }
 static void patience_tick(Patient *p){
  if(p->patience>0)p->patience--;
  if(p->patience<=0){
+  staff_release_patient(p);
   p->active=0;
   game.angry++;
   reputation_change(-3);
@@ -209,7 +241,7 @@ void game_step(void){
  if(game.paused)return;
  if(++game.frame<(game.fast?6:12))return;
  game.frame=0;game.tick++;
- staff_begin_tick(game.doctor_staff);staff_begin_tick(game.nurse_staff);
+ staff_begin_tick(game.doctor_staff,0);staff_begin_tick(game.nurse_staff,1);
  if(++game.spawn>=game_patient_spawn_interval()){
   game.spawn=0;
   spawn_patient(0,0);
@@ -224,11 +256,11 @@ void game_step(void){
  }
  for(int k=0;k<count;k++){
   Patient *p=&game.pat[order[k]];if(!p->active)continue;
-  if(p->stage==3){p->active=0;audio_play(SFX_LEAVE);continue;}
-  int type=p->stage+1,available=1;
-  if(p->stage==1)available=staff_idle_count(game.doctor_staff)>0;
-  if(p->stage==2)available=staff_idle_count(game.nurse_staff)>0;
-  if(older_waiting(p))available=0;
+  if(p->stage==3){staff_release_patient(p);p->active=0;audio_play(SFX_LEAVE);continue;}
+  int type=p->stage+1,available=1,slot=order[k];
+  if(p->stage==1)available=staff_idle_count(game.doctor_staff)>0||game_patient_treating(slot);
+  if(p->stage==2)available=staff_idle_count(game.nurse_staff)>0||game_patient_treating(slot);
+  if(older_waiting(p,type))available=0;
   int ox=p->x,oy=p->y;
   if(!route(p,type,1,available)){patience_tick(p);continue;}
   if(p->x!=p->tx||p->y!=p->ty){patience_tick(p);continue;}
@@ -236,16 +268,16 @@ void game_step(void){
   if(ox!=p->x||oy!=p->y){p->wait=0;continue;}
   if(p->stage==0){p->stage=1;p->wait=0;p->ticket=ticket_next();continue;}
   if(p->stage==1){
-   int si=staff_assign(game.doctor_staff);if(si<0){patience_tick(p);continue;}
+   int si=staff_assign(game.doctor_staff,0,p);if(si<0){patience_tick(p);continue;}
    StaffMember *worker=&game.doctor_staff[si];int target=duration(treatment_work(1,p),game.level[1],worker->fatigue);
    staff_worked(game.doctor_staff,si);
    if(++p->wait>=target){if(worker->fatigue>=75&&(random_next()%100u)<3u){p->wait=target-1;reputation_change(-1);}
-    else{p->stage=2;p->wait=0;p->ticket=ticket_next();audio_play(SFX_TREAT);}}
+    else{staff_release_patient(p);p->stage=2;p->wait=0;p->ticket=ticket_next();audio_play(SFX_TREAT);}}
   }else if(p->stage==2){
-   int si=staff_assign(game.nurse_staff);if(si<0){patience_tick(p);continue;}
+   int si=staff_assign(game.nurse_staff,1,p);if(si<0){patience_tick(p);continue;}
    StaffMember *worker=&game.nurse_staff[si];int target=duration(treatment_work(2,p),game.level[2],worker->fatigue);
    staff_worked(game.nurse_staff,si);
-   if(++p->wait>=target){if(worker->fatigue>=75&&(random_next()%100u)<3u){p->wait=target-1;reputation_change(-1);}else cure(p);}
+   if(++p->wait>=target){if(worker->fatigue>=75&&(random_next()%100u)<3u){p->wait=target-1;reputation_change(-1);}else{staff_release_patient(p);cure(p);}}
   }
  }
 }
@@ -276,7 +308,11 @@ ActionResult game_hire(int nurse){
 ActionResult game_fire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,refund=nurse?75:100;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
  if(*count<=0)return ACT_MAX;
- for(int i=MAX_STAFF-1;i>=0;i--)if(staff[i].active){memset(&staff[i],0,sizeof(staff[i]));(*count)--;game.money+=refund;audio_play(SFX_SELL);return ACT_OK;}
+ for(int i=MAX_STAFF-1;i>=0;i--)if(staff[i].active){
+  int *assignment=nurse?nursePatient:doctorPatient;
+  if(assignment[i]>=0&&assignment[i]<MAX_PAT){Patient *p=&game.pat[assignment[i]];if(p->active){p->wait=0;}}
+  assignment[i]=-1;
+  memset(&staff[i],0,sizeof(staff[i]));(*count)--;game.money+=refund;audio_play(SFX_SELL);return ACT_OK;}
  *count=0;return ACT_MAX;
 }
 int game_upgrade_money(int room){return 400*(game.level[room]+1);}
