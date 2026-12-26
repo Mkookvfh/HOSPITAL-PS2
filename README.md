@@ -44,6 +44,10 @@ The output is `HOSPITAL.ELF`. Run it from a homebrew launcher, OPL-compatible se
 - **Timed events:** power outages temporarily pause care; patient influxes and VIP arrivals affect demand; equipment can fail; positive reputation events can occur.
 - **Equipment repair:** failed clinic and ward equipment is marked in the 3D scene and can be repaired for 100 cash by selecting it and pressing Cross.
 - **Build safety:** clinics and wards require a reception; wards also require a clinic. Occupied or reserved tiles cannot be demolished, and the last reception is protected while downstream rooms exist. Demolition requires confirmation.
+- **Disease and severity:** each patient has one of four diseases (Routine, Moderate, Complex or Critical), severity 1–5 and a 100-point patience reserve. Patients lose patience while waiting; those who leave are counted as angry and reduce reputation.
+- **Reputation (0–100):** successful treatment improves reputation, with larger gains for harder diseases and higher severity. Angry departures reduce it. Reputation increases arrival frequency and the probability of Moderate, Complex and Critical cases. The HUD shows the current score out of 100.
+- **Treatment and rewards:** disease class and severity both increase clinic and ward treatment time and the cash reward. Research rewards continue to scale with disease class, preserving the existing upgrade loop.
+- **Patient visuals:** disease classes use distinct body tints and matching markers above patients; the HUD includes a color legend.
 - **Research and upgrades:** curing patients awards research points. Spend cash and research in the Start menu to improve reception, clinic and ward performance, up to level 3.
 - **Procedural audio:** the game synthesises music, ambient hospital hum and distinct cues for building, demolition, hiring, arrival, treatment, curing, leaving, repair, save/load, upgrades and errors. No external WAV/ADP files are required.
 - **Memory-card saves:** save format version 3 stores patient tickets, queue state, event timers, broken equipment, reputation and upgrades. Version 1 and version 2 saves are migrated when loaded.
