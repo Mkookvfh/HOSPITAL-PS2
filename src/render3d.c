@@ -155,6 +155,9 @@ void patient_pos(int slot,float *x,float *y){
  *x=game.pat[slot].x+.5f+(slot%3-1)*.2f;
  *y=game.pat[slot].y+.82f;
 }
+static void world_number(GSGLOBAL *g,int x,int y,int value,int size,int z,u64 color){
+ char digits[4];int n=0;if(value<0)value=0;do{digits[n++]='0'+value%10;value/=10;}while(value&&n<3);for(int i=0;i<n/2;i++){char t=digits[i];digits[i]=digits[n-1-i];digits[n-1-i]=t;}digits[n]=0;label(g,x,y,digits,size,z,color);
+}
 static int patient_work_estimate(const Patient *p){
  int work=p->stage==1?4+p->disease*2+(p->severity-1)*2:5+p->disease*3+(p->severity-1)*3;
  int room=p->stage==1?1:2;work-=game.level[room];
@@ -168,7 +171,7 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   if(filled>0)gsKit_prim_sprite(g,s.x-17,s.y+1,s.x-17+filled,s.y+3,Z_OVERLAY+1,col(80,225,155));
  }
  if(p->queue){int rank=1;for(int j=0;j<MAX_PAT;j++){const Patient *q=&game.pat[j];if(j!=slot&&q->active&&q->stage==p->stage&&q->tx==p->tx&&q->ty==p->ty&&q->ticket>0&&q->ticket<p->ticket)rank++;}
-  label(g,s.x-7,s.y-10,"Q",2,Z_OVERLAY+2,col(255,215,90));number(g,s.x+1,s.y-10,rank,2,col(255,245,205));
+  label(g,s.x-7,s.y-10,"Q",2,Z_OVERLAY+2,col(255,215,90));world_number(g,s.x+1,s.y-10,rank,2,Z_OVERLAY+2,col(255,245,205));
  }
 }
 static void staff_and_patients(GSGLOBAL *g){
@@ -202,7 +205,7 @@ void world_draw(GSGLOBAL *g){
   if(!visible(x+.5f,y+.5f))continue;
   if(game.tile[y][x]){
    room(g,x,y,game.tile[y][x]);
-   {Point lv=project(x+.5f,y+.12f,1.02f);number(g,lv.x-3,lv.y,game.level[game.tile[y][x]-1]+1,2,Z_OVERLAY+3,col(255,225,95));}
+   {Point lv=project(x+.5f,y+.12f,1.02f);world_number(g,lv.x-3,lv.y,game.level[game.tile[y][x]-1]+1,2,Z_OVERLAY+3,col(255,225,95));}
    if(game.broken[y][x]){
     box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
     box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
