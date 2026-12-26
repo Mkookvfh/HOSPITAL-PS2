@@ -164,7 +164,7 @@ static void staff_begin_tick(StaffMember *staff,int nurse){
   }
   if(staff[i].state==STAFF_TRAINING){if(staff[i].training>0)staff[i].training--;if(staff[i].training<=0){staff[i].skill+=5;if(staff[i].skill>100)staff[i].skill=100;staff[i].state=STAFF_IDLE;staff[i].happiness+=3;if(staff[i].happiness>100)staff[i].happiness=100;}}
   else if(staff[i].state==STAFF_RESTING){if(staff[i].fatigue>3)staff[i].fatigue-=3;else staff[i].fatigue=0;if(staff[i].fatigue<90)staff[i].state=STAFF_IDLE;}
-  else if(staff[i].state==STAFF_IDLE&&staff[i].fatigue>0)staff[i].fatigue--;
+  else if(staff[i].state==STAFF_IDLE){if(staff[i].fatigue>0)staff[i].fatigue--;if(game.tick%10==0&&staff[i].happiness<100)staff[i].happiness++;}
  }
 }
 static int staff_idle_count(const StaffMember *staff){int n=0;for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE)n++;return n;}
@@ -185,7 +185,7 @@ static int staff_assign(StaffMember *staff,int nurse,Patient *p){
  if(best>=0){staff[best].state=STAFF_TREATING;assignment[best]=slot;}
  return best;
 }
-static void staff_worked(StaffMember *staff,int index){if(index>=0){staff[index].fatigue+=2;if(staff[index].fatigue>100)staff[index].fatigue=100;if(staff[index].happiness>0)staff[index].happiness--;}}
+static void staff_worked(StaffMember *staff,int index){if(index>=0){staff[index].fatigue+=2;if(staff[index].fatigue>100)staff[index].fatigue=100;if(game.tick%10==0&&staff[index].happiness>0)staff[index].happiness--;}}
 int game_average_fatigue(int nurse){
  StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;int total=0,count=0;
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active){total+=staff[i].fatigue;count++;}
