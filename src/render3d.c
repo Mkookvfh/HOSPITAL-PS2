@@ -146,6 +146,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
  for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active&&game.pat[i].stage==t-1&&game.pat[i].x==x&&game.pat[i].y==y){
   int d=game.pat[i].disease,phase=(game.tick/3)&1;
   if(d==DISEASE_BOUNCY){float lift=phase?.16f:.03f;box(g,x+.42f,y+.42f,x+.58f,y+.58f,.42f+lift,.49f+lift,255,195,65);}
+  else if(d==DISEASE_MODERATE){box(g,x+.28f,y+.18f,x+.34f,y+.62f,.50f,.63f,245,195,65);box(g,x+.66f,y+.18f,x+.72f,y+.62f,.50f,.63f,245,195,65);}
   else if(d==DISEASE_COMPLEX){box(g,x+.18f,y+.18f,x+.28f,y+.28f,.48f,.56f,60,225,235);box(g,x+.70f,y+.22f,x+.80f,y+.32f,.48f,.56f,60,225,235);}
   else if(d==DISEASE_CRITICAL){box(g,x+.43f,y+.10f,x+.57f,y+.22f,.68f,.78f,phase?255:180,45,55);}
   else if(d==DISEASE_WARD_ONLY){float lift=phase?.10f:0.0f;box(g,x+.43f,y+.18f,x+.57f,y+.32f,.60f+lift,.70f+lift,255,225,115);}
@@ -204,6 +205,8 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  if(role==0&&disease==DISEASE_CRITICAL){box(g,x-.045f,y-.035f,x+.045f,y+.035f,.66f,.72f,235,45,55);box(g,x-.025f,y-.015f,x+.025f,y+.015f,.72f,.77f,255,235,180);}
  if(role==0&&disease==DISEASE_WARD_ONLY){float lift=(game.tick&1)?.035f:0.0f;box(g,x-.045f,y-.045f,x+.045f,y+.045f,.66f+lift,.73f+lift,245,220,95);box(g,x-.018f,y-.018f,x+.018f,y+.018f,.73f+lift,.78f+lift,255,250,205);}
  if(role==0&&disease==DISEASE_BOUNCY)box(g,x-.035f,y-.025f,x+.035f,y+.025f,.65f,.69f,255,225,105);
+ if(role==0&&disease==DISEASE_MODERATE){box(g,x-.065f,y-.04f,x-.018f,y+.005f,.60f,.63f,65,45,35);box(g,x+.018f,y-.005f,x+.065f,y+.04f,.60f,.63f,65,45,35);}
+ if(role==0&&disease==DISEASE_ROUTINE){box(g,x-.015f,y-.04f,x+.015f,y+.005f,.65f,.69f,90,235,145);box(g,x-.035f,y-.005f,x+.005f,y+.025f,.65f,.69f,90,235,145);}
 }
 void patient_pos(int slot,float *x,float *y){
  if(slot<0||slot>=MAX_PAT){*x=0.0f;*y=0.0f;return;}
