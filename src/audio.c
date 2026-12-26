@@ -12,8 +12,8 @@
 static int audio=0;
 static short pcm[512] __attribute__((aligned(64)));
 static unsigned int tonePhase=0,humPhase=0;
-static unsigned int toneStep=0,humStep=0;
-static int toneLeft=0,toneLength=0,toneVolume=0;
+static unsigned int toneStep=0,humStep=0,toneHz1=0,toneHz2=0;
+static int toneLeft=0,toneLength=0,toneVolume=0,toneSecond=0;
 static int ambientLevel=0;
 
 static unsigned int step_for(unsigned int hz){
@@ -44,10 +44,8 @@ void audio_event(int event){
  case AUDIO_LEAVE:    f1=440;f2=330;ms=90;vol=1200;break;
  default: return;
  }
- tonePhase=0;toneStep=step_for(f1);toneLeft=(SAMPLE_RATE*ms)/1000;
- toneLength=toneLeft;toneVolume=vol;
- /* Second note is selected halfway through the sound. */
- if(f2)toneStep=(toneStep&0xffff0000u)|(f2&0xffffu);
+ tonePhase=0;toneHz1=f1;toneHz2=f2;toneStep=step_for(f1);toneLeft=(SAMPLE_RATE*ms)/1000;
+ toneLength=toneLeft;toneVolume=vol;toneSecond=0;
 }
 void audio_beep(void){audio_event(AUDIO_ERROR);}
 
@@ -65,9 +63,7 @@ void audio_tick(void){
   sample+=(humPhase&0x8000u)?105:-105;
   if(toneLeft>0){
    int elapsed=toneLength-toneLeft;
-   if(elapsed>toneLength/2)toneStep=step_for((toneStep&0xffffu)==0?660u:
-      /* frequency pair encoded below by the event's phase-independent step */
-      (toneStep>>16));
+   if(!toneSecond && toneHz2 && elapsed>=toneLength/2){toneStep=step_for(toneHz2);toneSecond=1;}
    tonePhase+=toneStep;
    int envelope=toneLeft<180? toneLeft* toneVolume/180:toneVolume;
    sample+=(tonePhase&0x8000u)?envelope:-envelope;
