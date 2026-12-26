@@ -185,15 +185,24 @@ void render_frame(GSGLOBAL *g){
   }
   number(g,583,422,cost[mode],2,white);
 
-  if(menu){
+  if(menu==1){
    rect(g,175,90,290,260,col(32,49,65));label(g,195,95,"HOSPITAL MENU",3,white);
-   const char *items[7]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR 100","FIRE NURSE 75","RESUME"};
-   for(int i=0;i<7;i++){rect(g,190,120+i*27,260,24,i==choice?col(45,125,120):col(52,72,88));label(g,205,126+i*27,items[i],2,white);}
+   const char *items[8]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR 100","FIRE NURSE 75","RESEARCH","RESUME"};
+   for(int i=0;i<8;i++){rect(g,190,112+i*25,260,23,i==choice?col(45,125,120):col(52,72,88));label(g,205,117+i*25,items[i],2,white);}
    label(g,195,320,"DOC FAT",1,white);number(g,235,320,avgfat(docFat,doctors),1,white);label(g,300,320,"NURSE FAT",1,white);number(g,355,320,avgfat(nurseFat,nurses),1,white);
+  }
+  if(menu==2){
+   const char *names[5]={"PATIENT SPEED","TREATMENT SPEED","PATIENT FLOW","BETTER REWARDS","BACK"};
+   rect(g,140,70,360,300,col(32,49,65));label(g,160,80,"RESEARCH",3,white);
+   for(int i=0;i<5;i++){int y=110+i*35;rect(g,155,y,330,30,i==choice?col(45,125,120):col(52,72,88));label(g,165,y+8,names[i],2,white);
+    if(i<4){label(g,330,y+8,"LV",2,white);number(g,350,y+8,levels[i],2,white);if(levels[i]<3)number(g,400,y+8,researchCost[i]*(levels[i]+1),2,white);else label(g,400,y+8,"MAX",2,white);}
+   }
+   if(researchId>=0){int total=researchDuration[researchId]*(levels[researchId]+1);label(g,160,295,"RESEARCHING",2,white);rect(g,160,315,300,12,col(55,75,85));rect(g,160,315,300*(total-researchLeft)/total,12,col(80,220,145));}
+   else label(g,160,295,"X START  O BACK",2,white);
   }
   if(outage>0){rect(g,0,42,640,20,col(75,45,40));label(g,12,47,"POWER OUTAGE",2,white);number(g,135,47,(outage+4)/5,2,white);}
   if(eventNoticeTime>0){const char *ev[]={"","POWER OUTAGE","PATIENT INFLUX","VIP PATIENT","EQUIPMENT FAILURE","GOOD REVIEW REP 3","POWER RESTORED","INFLUX ENDED","VIP TREATED","ROOM REPAIRED","REVIEW APPLIED"};
    rect(g,155,64,330,24,col(35,55,70));label(g,170,70,ev[eventNotice],2,white);}
-  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":notice==10?"ROOM PENALTY":notice==11?"NEED 100":"CARD ERROR",2,white);}
+  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":notice==10?"ROOM PENALTY":notice==11?"NEED 100":notice==12?"RESEARCH STARTED":notice==13?"CANNOT RESEARCH":notice==14?"RESEARCH COMPLETE":"CARD ERROR",2,white);}
     gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
 }
