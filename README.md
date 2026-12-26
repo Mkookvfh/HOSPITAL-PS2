@@ -40,7 +40,7 @@ The output is `HOSPITAL.ELF`. Run it from a homebrew launcher, OPL-compatible se
 ## Hospital systems
 
 - **FIFO patient tickets:** patients receive a monotonically increasing ticket when entering each care stage. Older patients are routed and served first, even when their patient-array slots are reused.
-- **Corridor routing and queues:** BFS travels through corridor/floor tiles only. Rooms are terminal destinations, and patients wait on free adjacent floor tiles when a room or staff member is unavailable. The 3D view marks queued patients.
+- **Corridor routing and queues:** BFS travels through corridor/floor tiles only. Rooms are terminal destinations, and patients wait on reserved free adjacent floor tiles when a room or staff member is unavailable. Queue tickets persist through Memory Card saves; the 3D view shows each patient's FIFO position and the total waiting for that same room.
 - **Timed events:** power outages temporarily pause care; patient influxes and VIP arrivals affect demand; equipment can fail; positive reputation events can occur.
 - **Equipment repair:** failed clinic and ward equipment is marked in the 3D scene and can be repaired for 100 cash by selecting it and pressing Cross.
 - **Build safety:** clinics and wards require a reception; wards also require a clinic. Occupied or reserved tiles cannot be demolished, and the last reception is protected while downstream rooms exist. Demolition requires confirmation.
