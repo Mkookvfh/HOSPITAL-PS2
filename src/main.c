@@ -43,6 +43,7 @@ int main(void){
    game_step();
    if(!game.paused)fx_update();
   }
+  patient_visual_update();
   audio_tick();
   camera_update();
   gsKit_clear(g,col(26,42,54));
