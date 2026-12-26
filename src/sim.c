@@ -12,31 +12,54 @@ int patient_uses(int x,int y){
   ((pat[i].x==x && pat[i].y==y)||(pat[i].tx==x && pat[i].ty==y)))return 1;
  return 0;
 }
-/* Breadth-first path: other rooms are obstacles; destination may be a room. */
-/* Select the nearest reachable room, not just the nearest by distance. */
-static int route(Patient *p,int type,int move){
- int q[W*H],first[W*H],head=0,tail=0;
+/* Queue targets are transient; rebuilt each simulation tick. */
+static int queueRoom[MAX_PAT];
+int waiting_for_room(int x,int y){
+ int n=0;for(int i=0;i<MAX_PAT;i++)if(pat[i].active && queueRoom[i]==y*W+x+1)n++;
+ return n;
+}
+static int occupied(int x,int y,const Patient *self){
+ for(int i=0;i<MAX_PAT;i++)if(pat[i].active && &pat[i]!=self && pat[i].x==x && pat[i].y==y)return 1;
+ return 0;
+}
+static int floor_tile(int x,int y){return tile[y][x]==0 || tile[y][x]==4;}
+/* BFS over corridors only. Rooms are terminal destinations, never shortcuts.
+   Select a free room, or a reachable free corridor tile near a busy room. */
+static int route(Patient *p,int type,int move,int staffAvailable){
+ int q[W*H],first[W*H],dist[W*H],head=0,tail=0;
  int start=p->y*W+p->x;
- for(int i=0;i<W*H;i++)first[i]=-1;
- first[start]=start;q[tail++]=start;
+ for(int i=0;i<W*H;i++){first[i]=-1;dist[i]=-1;}
+ first[start]=start;dist[start]=0;q[tail++]=start;
  const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
+ int best=-1,score=99999,room=-1,serving=0;
  while(head<tail){
   int v=q[head++],x=v%W,y=v/W;
-  if(tile[y][x]==type && !broken[y][x]){
-   p->tx=x;p->ty=y;
-   if(move && v!=start){int n=first[v];p->x=n%W;p->y=n/W;}
-   return 1;
-  }
   for(int k=0;k<4;k++){
    int nx=x+dx[k],ny=y+dy[k];
    if(nx<0||nx>=W||ny<0||ny>=H)continue;
    int n=ny*W+nx;
-   if(first[n]>=0)continue;
-   if(tile[ny][nx] && tile[ny][nx]!=4 && tile[ny][nx]!=type)continue;
-   first[n]=v==start?n:first[v];q[tail++]=n;
+   if(tile[ny][nx]==type && !broken[ny][nx]){
+    int freeRoom=!occupied(nx,ny,p) && staffAvailable;
+    int candidate=freeRoom?n:v;
+    int cost=(freeRoom?0:10000)+dist[v]*10;
+    if(cost<score){score=cost;best=candidate;room=n;serving=freeRoom;}
+   }
+   if(first[n]>=0 || !floor_tile(nx,ny) || occupied(nx,ny,p))continue;
+   first[n]=v==start?n:first[v];dist[n]=dist[v]+1;q[tail++]=n;
+  }
+  /* A patient already inside its destination stays there. */
+  if(v==start && tile[y][x]==type && !broken[y][x]){
+   best=start;room=start;serving=1;break;
   }
  }
- return 0;
+ if(best<0)return 0;
+ if(move){
+  int idx=(int)(p-pat);
+  if(idx>=0 && idx<MAX_PAT && !serving)queueRoom[idx]=room+1;
+  p->tx=best%W;p->ty=best/W;
+  if(best!=start){int step=first[best];p->x=step%W;p->y=step/W;}
+ }else{p->tx=best%W;p->ty=best/W;}
+ return 1;
 }
 int entrance_blocked(void){
  return tile[H-1][0]!=0 && tile[H-1][0]!=4;
@@ -46,7 +69,7 @@ int active_patients(void){
 }
 int reception_reachable(void){
  Patient p={0};p.x=0;p.y=H-1;
- return !entrance_blocked() && route(&p,1,0);
+ return !entrance_blocked() && route(&p,1,0,1);
 }
 /* 0 Routine, 1 Moderate, 2 Complex, 3 Critical. */
 static int patience_limit(int disease,int severity){
@@ -74,7 +97,7 @@ static void events(void){
   int count=e==1?3+(int)(roll_event()%3u):1,added=0;
   for(int i=0;i<MAX_PAT && added<count;i++)if(!pat[i].active){
    Patient p={0};p.x=0;p.y=H-1;
-   if(entrance_blocked()||!route(&p,1,0))break;
+   if(entrance_blocked()||occupied(0,H-1,NULL)||!route(&p,1,0,1))break;
    p.active=1;p.disease=(int)(roll_event()%3u);p.severity=1+(int)(roll_event()%5u);
    p.vip=e==2;p.wealth=p.vip;p.patience=patience_limit(p.disease,p.severity);pat[i]=p;added++;
   }
@@ -105,7 +128,7 @@ void sim_update(void){
   spawn=0;
   for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
    Patient p={0};p.x=0;p.y=H-1;
-   if(!entrance_blocked() && route(&p,1,0)){
+   if(!entrance_blocked() && !occupied(0,H-1,NULL) && route(&p,1,0,1)){
     p.active=1;
     unsigned roll=(unsigned)tick*1103515245u+(unsigned)(i+1)*12345u;
     roll^=roll>>16;roll*=2246822519u;roll^=roll>>13;
@@ -121,15 +144,20 @@ void sim_update(void){
   }
  }
  int db[8]={0},nb[8]={0};
+ for(int i=0;i<MAX_PAT;i++)queueRoom[i]=0;
  for(int i=0;i<MAX_PAT;i++){
   Patient *p=&pat[i];if(!p->active)continue;
   if(p->stage==3){p->active=0;continue;}
   int needed=p->stage+1;
   int ox=p->x,oy=p->y;
-  if(!route(p,needed,1)){p->wait=0;wait_patient(p);continue;}
+  int available=1;
+  if(p->stage==1){available=0;for(int j=0;j<doctors;j++)if(!db[j])available=1;}
+  if(p->stage==2){available=0;for(int j=0;j<nurses;j++)if(!nb[j])available=1;}
+  if(!route(p,needed,1,available)){p->wait=0;wait_patient(p);continue;}
   if(p->x!=p->tx || p->y!=p->ty){p->wait=0;wait_patient(p);continue;}
+  if(queueRoom[i]){p->wait=0;wait_patient(p);continue;}
   if(ox!=p->x || oy!=p->y){
-   if(levels[0] && (tick%4)<levels[0] && (p->x!=p->tx||p->y!=p->ty))route(p,needed,1);
+   if(levels[0] && (tick%4)<levels[0] && (p->x!=p->tx||p->y!=p->ty))route(p,needed,1,available);
    p->wait=0;continue;
   }
   int disease=p->disease,severity=p->severity;
