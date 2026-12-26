@@ -15,3 +15,13 @@ void msg(int n){notice=n;noticeTime=180;}
 
 unsigned char docFat[8],nurseFat[8];
 int avgfat(const unsigned char *a,int n){int sum=0;for(int i=0;i<n;i++)sum+=a[i];return n?sum/n:0;}
+
+unsigned char broken[H][W];
+int eventWait=180,outage=0,eventNotice=0,eventNoticeTime=0;
+unsigned int eventSeed=987654321u;
+void eventmsg(int n){eventNotice=n;eventNoticeTime=180;}
+int repairroom(int x,int y){
+ if(!broken[y][x])return 0;
+ if(money<100){msg(11);return 1;}
+ money-=100;broken[y][x]=0;eventmsg(9);return 1;
+}
