@@ -9,6 +9,8 @@
 #include <libmc.h>
 #include <fcntl.h>
 #include <string.h>
+#include <audsrv.h>
+#include "audsrv_irx.h"
 
 #define W 16
 #define H 12
@@ -183,8 +185,34 @@ static void loadgame(void){
  memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));msg(2);
 }
 
+/* Optional audio: if module loading fails, gameplay continues silently. */
+static int audio=0,beep=0,phase=0;
+static short pcm[512] __attribute__((aligned(64)));
+static void audio_init(void){
+ int result=-1;
+ if(SifLoadModule("rom0:LIBSD",0,NULL)<0)return;
+ if(SifExecModuleBuffer(audsrv_irx,sizeof(audsrv_irx),0,NULL,&result)<0 || result<0)return;
+ if(audsrv_init()!=0)return;
+ struct audsrv_fmt_t fmt;fmt.freq=22050;fmt.bits=16;fmt.channels=1;
+ if(audsrv_set_format(&fmt)!=0)return;
+ audsrv_set_volume(35);audio=1;
+}
+static void audio_tick(void){
+ if(!audio || audsrv_available()<(int)sizeof(pcm))return;
+ for(int i=0;i<512;i++){
+  int sample=0;
+  if(beep>0){
+   phase=(phase+1)%32;
+   sample=(phase<16?1:-1)*(beep*12);
+   beep--;
+  }
+  pcm[i]=sample;
+ }
+ audsrv_play_audio((const char *)pcm,sizeof(pcm));
+}
 static void input(u32 b){
  u32 hit=b & ~prev;prev=b;
+ if(hit && audio)beep=1800;
  if(hit & PAD_START){menu=!menu;choice=0;return;}
  if(menu){
   if(hit & PAD_UP)choice=(choice+4)%5;
@@ -228,11 +256,13 @@ int main(void){
  SifLoadModule("rom0:MCMAN",0,NULL);SifLoadModule("rom0:MCSERV",0,NULL);
  mcok=mcInit(MC_TYPE_MC)>=0;
  staff=doctors+nurses;
+ audio_init();
  padInit(0);int ok=padPortOpen(0,0,padbuf);
  while(1){
   struct padButtonStatus p;
   if(ok && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&p))input(0xffff ^ p.btns);
   if(!menu)sim();
+ audio_tick();
   if(noticeTime>0)noticeTime--;
   gsKit_clear(g,col(26,42,54));
   for(int d=0;d<W+H-1;d++)for(int y=0;y<H;y++){
