@@ -137,7 +137,7 @@ static void init_staff(StaffMember *staff,int count,int nurse){
  for(int i=0;i<count;i++){staff[i].active=1;staff[i].state=STAFF_IDLE;staff[i].skill=50;staff[i].salary=nurse?60:80;staff[i].happiness=100;}
 }
 static void from_v3(void){
- SaveV3 old=data.v3;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;memcpy(s,&old,sizeof(old));s->version=6;
+ SaveV3 old=data.v3;memset(&data,0,sizeof(data));SaveV6 *s=&data.v6;memcpy(s,&old,sizeof(old));s->version=6;
  init_staff(s->doctor_staff,s->doctors,0);init_staff(s->nurse_staff,s->nurses,1);
 }
 static void from_v4(void){
