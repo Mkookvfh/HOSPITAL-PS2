@@ -139,6 +139,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   box(g,x+.28f,y+.15f,x+.72f,y+.20f,0,.45f,140,95,65);
  }else{ /* corridor floor */
   floor_tile(g,x,y,125,145,155);
+  if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
   return;
  }
  /* one gold marker per upgrade, on the corner posts */
