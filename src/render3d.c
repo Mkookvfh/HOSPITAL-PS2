@@ -142,6 +142,18 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
   return;
  }
+ /* Quirky treatment-room animation, driven by the patient's illness. */
+ for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active&&game.pat[i].stage==t-1&&game.pat[i].x==x&&game.pat[i].y==y){
+  int d=game.pat[i].disease,phase=(game.tick/3)&1;
+  if(d==DISEASE_BOUNCY){float lift=phase?.16f:.03f;box(g,x+.42f,y+.42f,x+.58f,y+.58f,.42f+lift,.49f+lift,255,195,65);}
+  else if(d==DISEASE_COMPLEX){box(g,x+.18f,y+.18f,x+.28f,y+.28f,.48f,.56f,60,225,235);box(g,x+.70f,y+.22f,x+.80f,y+.32f,.48f,.56f,60,225,235);}
+  else if(d==DISEASE_CRITICAL){box(g,x+.43f,y+.10f,x+.57f,y+.22f,.68f,.78f,phase?255:180,45,55);}
+  else if(d==DISEASE_WARD_ONLY){float lift=phase?.10f:0.0f;box(g,x+.43f,y+.18f,x+.57f,y+.32f,.60f+lift,.70f+lift,255,225,115);}
+  else {box(g,x+.43f,y+.18f,x+.57f,y+.32f,.55f,.62f,95,220,165);}
+  break;
+ }
+ /* Simple readable room signs. */
+ {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"TRIAGE":t==2?"CURE":"WARD";label(g,sign.x-10,sign.y-13,roomSign,1,Z_OVERLAY+3,col(255,245,205));}
  /* one gold marker per upgrade, on the corner posts */
  static const float corner[MAX_LEVEL][2]={{.02f,.02f},{.86f,.02f}};
  for(int i=0;i<game.level[t-1];i++)
@@ -168,7 +180,7 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
    default:r=80;gr=195;b=140;break;
   }
  }
- int phase=(stride&1)?1:-1;float step=phase*.055f;float bob=(stride&2)?.025f:0.0f;
+ int phase=(stride&1)?1:-1;float step=phase*(role==0&&disease==DISEASE_BOUNCY?.095f:.055f);float bob=(stride&2)?.025f:0.0f;if(role==0&&disease==DISEASE_BOUNCY)bob+=.025f;
  int variant=((int)(x*7)+(int)(y*11)+role*3)&3;
  box(g,x-.075f,y-.04f+step,x-.012f,y+.04f+step,.02f,.20f,47,61,76);
  box(g,x+.012f,y-.04f-step,x+.075f,y+.04f-step,.02f,.20f,47,61,76);
@@ -188,6 +200,10 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  if(role==0&&variant==1)box(g,x-.095f,y-.055f,x+.095f,y-.025f,.27f,.31f,235,205,155);
  if(role==1)box(g,x-.018f,y+.055f,x+.018f,y+.07f,.24f,.42f,65,145,170);
  if(role==2)box(g,x-.06f,y-.05f,x+.06f,y+.03f,.64f,.69f,245,250,245);
+ if(role==0&&disease==DISEASE_COMPLEX){box(g,x-.075f,y-.045f,x-.025f,y+.005f,.30f,.36f,35,45,65);box(g,x+.025f,y-.015f,x+.075f,y+.035f,.34f,.40f,80,220,235);box(g,x-.035f,y+.025f,x+.015f,y+.065f,.26f,.32f,245,210,75);}
+ if(role==0&&disease==DISEASE_CRITICAL){box(g,x-.045f,y-.035f,x+.045f,y+.035f,.66f,.72f,235,45,55);box(g,x-.025f,y-.015f,x+.025f,y+.015f,.72f,.77f,255,235,180);}
+ if(role==0&&disease==DISEASE_WARD_ONLY){float lift=(game.tick&1)?.035f:0.0f;box(g,x-.045f,y-.045f,x+.045f,y+.045f,.66f+lift,.73f+lift,245,220,95);box(g,x-.018f,y-.018f,x+.018f,y+.018f,.73f+lift,.78f+lift,255,250,205);}
+ if(role==0&&disease==DISEASE_BOUNCY)box(g,x-.035f,y-.025f,x+.035f,y+.025f,.65f,.69f,255,225,105);
 }
 void patient_pos(int slot,float *x,float *y){
  if(slot<0||slot>=MAX_PAT){*x=0.0f;*y=0.0f;return;}
@@ -212,6 +228,7 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  int d=p->disease<0||p->disease>=DISEASES?0:p->disease;
  gsKit_prim_sprite(g,s.x-4,s.y-21,s.x+5,s.y-12,Z_OVERLAY,col(colors[d][0],colors[d][1],colors[d][2]));
  label(g,s.x-2,s.y-20,marks[d],1,Z_OVERLAY+1,col(25,35,45));
+ if(game.tick%45<22){const char *bark=game_patient_bark(slot);if(bark&&*bark){gsKit_prim_sprite(g,s.x-17,s.y-34,s.x+20,s.y-25,Z_OVERLAY+3,col(245,248,235));label(g,s.x-13,s.y-32,bark,1,Z_OVERLAY+4,col(35,55,68));}}
  if(p->mood){u64 moodColor=p->mood==1?col(90,235,130):p->mood==2?col(255,175,55):col(245,65,65);
   gsKit_prim_sprite(g,s.x+8,s.y-23,s.x+19,s.y-12,Z_OVERLAY+2,moodColor);
   label(g,s.x+11,s.y-22,p->mood==1?"H":"!",1,Z_OVERLAY+3,col(30,35,40));

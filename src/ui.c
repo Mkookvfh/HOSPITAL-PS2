@@ -123,7 +123,7 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,500,26,"WAGE",2,white);number(g,540,26,game_total_salary(),2,col(255,205,80));text(g,575,26,"CLN",2,white);number(g,603,26,game_cleanliness(),2,game_cleanliness()<55?col(255,90,75):col(100,220,170));
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
- static const char *names[4]={"RECEPTION","CLINIC","WARD","FLOOR"};
+ static const char *names[4]={"TRIAGE","CURE LAB","WEIRD WARD","CORRIDOR"}
  rect(g,0,410,640,38,col(35,55,70));
  for(int i=0;i<4;i++){
   int x=8+i*112;
@@ -151,7 +151,7 @@ static void menu_panel(GSGLOBAL *g,u64 white){
 }
 static void disease_legend(GSGLOBAL *g){
  static const int colors[DISEASES][3]={{80,195,140},{85,155,235},{175,115,225},{235,85,85},{245,175,55},{75,205,205}};
- static const char *names[DISEASES]={"ROUTINE","MOD","COMPLEX","CRITICAL","BOUNCE","WARD"};
+ static const char *names[DISEASES]={"ROUTINE","BROWS","PIXEL","CRIT","BOING","MOON"};
  rect(g,0,384,640,22,col(35,55,70));
  for(int i=0;i<DISEASES;i++){
   int x=7+i*106;
@@ -166,7 +166,7 @@ void ui_draw(GSGLOBAL *g){
  disease_legend(g);
  bottom_bar(g,white);
  if(menu)menu_panel(g,white);
- if(game.eventNotice>0&&game.eventNotice<8&&game.eventNoticeTime>0){rect(g,180,48,280,22,col(75,55,45));text(g,194,55,events[game.eventNotice],2,white);}
+ if(game.eventNotice>0&&game.eventNoticeTime>0){rect(g,155,48,330,22,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,166,55,game_disease_announcement(game.eventNotice-8),2,white);else if(game.eventNotice<8)text(g,166,55,events[game.eventNotice],2,white);}
   if(game_queue_count(2)>=4||game_queue_count(3)>=4){rect(g,145,72,495,22,col(105,55,35));text(g,158,79,game_queue_count(2)>=4?"QUEUE ALERT: ADD CLINIC":"QUEUE ALERT: ADD WARD",2,col(255,225,170));}
   else if(game_cleanliness()<55){rect(g,190,72,450,22,col(95,65,35));text(g,205,79,"DIRTY HOSPITAL: HIRE / CHECK JANITOR",2,col(255,225,170));}
  if(note_time>0){

@@ -5,6 +5,9 @@
 #define H 12
 #define MAX_PAT 12
 #define DISEASES 6
+#define DIAG_RECEPTION 1
+#define DIAG_CLINIC 2
+#define DIAG_WARD 4
 
 typedef enum {
  DISEASE_ROUTINE=0,
@@ -68,6 +71,16 @@ int game_disease_room(int disease); /* tile type: clinic=2, ward=3 */
 int game_disease_base_time(int disease);
 int game_disease_reward(int disease);
 int game_disease_contagious(int disease);
+const char *game_disease_description(int disease);
+const char *game_disease_symptom(int disease);
+const char *game_disease_treatment(int disease);
+const char *game_disease_announcement(int disease);
+const char *game_patient_bark(int slot);
+int game_disease_diagnostic_mask(int disease);
+int game_disease_cost(int disease);
+int game_disease_severity(int disease);
+int game_disease_patience_drain(int disease);
+int game_disease_unlocked(int disease);
 int game_average_skill(int nurse);
 int game_average_happiness(int nurse);
 int game_total_salary(void);
