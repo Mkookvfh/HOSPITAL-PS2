@@ -186,7 +186,7 @@ static void loadgame(void){
 }
 
 /* Optional audio: if module loading fails, gameplay continues silently. */
-static int audio=0,beep=0,phase=0;
+static int audio=0,beep=0,phase=0,ambient=0;
 static short pcm[512] __attribute__((aligned(64)));
 static void audio_init(void){
  int result=-1;
@@ -205,6 +205,10 @@ static void audio_tick(void){
    phase=(phase+1)%32;
    sample=(phase<16?1:-1)*(beep*12);
    beep--;
+  }
+  if(!menu && !paused){
+   ambient=(ambient+1)%200;int wave=ambient<100?ambient:200-ambient;
+   sample+=(wave-50)*12;
   }
   pcm[i]=sample;
  }
