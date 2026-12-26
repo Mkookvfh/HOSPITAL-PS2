@@ -12,3 +12,6 @@ const int cost[7]={100,250,350,25,60,100,120};
 int reputation=50,angry=0;
 Patient pat[MAX_PAT];
 void msg(int n){notice=n;noticeTime=180;}
+
+unsigned char docFat[8],nurseFat[8];
+int avgfat(const unsigned char *a,int n){int sum=0;for(int i=0;i<n;i++)sum+=a[i];return n?sum/n:0;}
