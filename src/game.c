@@ -19,7 +19,7 @@ int avgfat(const unsigned char *a,int n){int sum=0;for(int i=0;i<n;i++)sum+=a[i]
 unsigned char broken[H][W];
 int eventWait=180,outage=0,eventNotice=0,eventNoticeTime=0;
 unsigned int eventSeed=987654321u;
-void eventmsg(int n){eventNotice=n;eventNoticeTime=180;}
+void eventmsg(int n){eventNotice=n;eventNoticeTime=15;}
 int repairroom(int x,int y){
  if(!broken[y][x])return 0;
  if(money<100){msg(11);return 1;}
