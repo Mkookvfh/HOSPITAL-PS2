@@ -48,7 +48,7 @@ static int route(Patient *p,int type,int move,int staffAvailable){
    first[n]=v==start?n:first[v];dist[n]=dist[v]+1;q[tail++]=n;
   }
   /* A patient already inside its destination stays there. */
-  if(v==start && tile[y][x]==type && !broken[y][x]){
+  if(v==start && tile[y][x]==type && !broken[y][x] && (staffAvailable || p->wait>0)){
    best=start;room=start;serving=1;break;
   }
  }
@@ -82,6 +82,19 @@ static void wait_patient(Patient *p){
   reputation-=3;if(reputation<0)reputation=0;
  }
 }
+/* FIFO tickets are assigned on entering each stage. */
+static int next_ticket(void){
+ int max=0;for(int i=0;i<MAX_PAT;i++)if(pat[i].active && pat[i].ticket>max)max=pat[i].ticket;
+ return max+1;
+}
+static int ahead_waiting(const Patient *p){
+ for(int i=0;i<MAX_PAT;i++){
+  const Patient *q=&pat[i];
+  if(q!=p && q->active && q->stage==p->stage && q->ticket>0 &&
+     q->ticket<p->ticket && q->wait==0)return 1;
+ }
+ return 0;
+}
 static unsigned int roll_event(void){eventSeed=eventSeed*1664525u+1013904223u;return eventSeed>>8;}
 static void events(void){
  if(eventNoticeTime>0 && --eventNoticeTime==0){
@@ -99,7 +112,7 @@ static void events(void){
    Patient p={0};p.x=0;p.y=H-1;
    if(entrance_blocked()||occupied(0,H-1,NULL)||!route(&p,1,0,1))break;
    p.active=1;p.disease=(int)(roll_event()%3u);p.severity=1+(int)(roll_event()%5u);
-   p.vip=e==2;p.wealth=p.vip;p.patience=patience_limit(p.disease,p.severity);pat[i]=p;added++;
+   p.vip=e==2;p.wealth=p.vip;p.patience=patience_limit(p.disease,p.severity);p.ticket=next_ticket();pat[i]=p;added++;
   }
   if(added)eventmsg(e==1?2:3);
  }else if(e==3){
@@ -138,21 +151,29 @@ void sim_update(void){
     p.severity=1+(int)((roll>>8)%5u);
     p.wealth=((roll>>16)%100u < (unsigned)(10+reputation*40/100));
     p.patience=patience_limit(p.disease,p.severity);
-    pat[i]=p;
+    p.ticket=next_ticket();pat[i]=p;
    }
    break;
   }
  }
  int db[8]={0},nb[8]={0};
  for(int i=0;i<MAX_PAT;i++)queueRoom[i]=0;
- for(int i=0;i<MAX_PAT;i++){
-  Patient *p=&pat[i];if(!p->active)continue;
+ /* Process oldest first, independent of reusable patient array slots. */
+ int order[MAX_PAT],count=0;
+ for(int i=0;i<MAX_PAT;i++)if(pat[i].active){
+  if(pat[i].ticket<=0)pat[i].ticket=next_ticket();
+  int j=count;while(j>0 && pat[order[j-1]].ticket>pat[i].ticket){order[j]=order[j-1];j--;}
+  order[j]=i;count++;
+ }
+ for(int k=0;k<count;k++){
+  int i=order[k];Patient *p=&pat[i];if(!p->active)continue;
   if(p->stage==3){p->active=0;continue;}
   int needed=p->stage+1;
   int ox=p->x,oy=p->y;
   int available=1;
   if(p->stage==1){available=0;for(int j=0;j<doctors;j++)if(!db[j])available=1;}
   if(p->stage==2){available=0;for(int j=0;j<nurses;j++)if(!nb[j])available=1;}
+  if(p->wait==0 && ahead_waiting(p))available=0;
   if(!route(p,needed,1,available)){p->wait=0;wait_patient(p);continue;}
   if(p->x!=p->tx || p->y!=p->ty){p->wait=0;wait_patient(p);continue;}
   if(queueRoom[i]){p->wait=0;wait_patient(p);continue;}
@@ -175,11 +196,11 @@ void sim_update(void){
     p->wait=0;reputation-=2;if(reputation<0)reputation=0;continue;
    }
   }
-  if(p->stage==0){p->stage=1;p->wait=0;}
+  if(p->stage==0){p->stage=1;p->wait=0;p->ticket=next_ticket();}
   else if(p->stage==1 && doctors>0){
    int duration=4+disease*2+(severity-1)+(w>=0?docFat[w]/20:0);
    duration-=levels[1];if(duration<1)duration=1;
-   if(++p->wait>=duration){p->stage=2;p->wait=0;}
+   if(++p->wait>=duration){p->stage=2;p->wait=0;p->ticket=next_ticket();}
   }else if(p->stage==2 && nurses>0){
    int duration=5+disease*3+(severity-1)*2+(w>=0?nurseFat[w]/20:0);
    duration-=levels[1];if(duration<1)duration=1;
