@@ -31,7 +31,7 @@ void patient_visual_update(void){
   }else{
    float distance=dx*dx+dy*dy;
    if(distance>.0004f){
-    patientVisualX[i]+=dx*.34f;patientVisualY[i]+=dy*.34f;
+    patientVisualX[i]+=dx*.22f;patientVisualY[i]+=dy*.22f;
     patientWalkClock[i]++;
     patientStride[i]=(patientWalkClock[i]/3)&3;
    }else{
