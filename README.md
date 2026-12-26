@@ -50,14 +50,16 @@ The output is `HOSPITAL.ELF`. Run it from a homebrew launcher, OPL-compatible se
 - **Patient visuals:** disease classes use distinct body tints and matching markers above patients; the HUD includes a color legend.
 - **Research and upgrades:** curing patients awards research points. Spend cash and research in the Start menu to improve reception, clinic and ward performance, up to level 3.
 - **Procedural audio:** the game synthesises music, ambient hospital hum and distinct cues for building, demolition, hiring, arrival, treatment, curing, leaving, repair, save/load, upgrades and errors. No external WAV/ADP files are required.
-- **Memory-card saves:** save format version 3 stores patient tickets, queue state, event timers, broken equipment, reputation and upgrades. Version 1 and version 2 saves are migrated when loaded.
+- **Individual staff:** up to 8 doctors and 8 nurses are stored separately. Each has 0–100 fatigue and an idle, treating or resting state. The least-fatigued available worker is assigned first; fatigue rises during treatment, recovers while idle, and high fatigue slows care and adds a small treatment setback/reputation risk. Staff at 90 fatigue automatically rest and recover faster.
+- **Staff management:** hire doctors for 200 and nurses for 150; firing returns 50% (100/75). The Start menu displays average doctor and nurse fatigue.
+- **Memory-card saves:** version 4 stores individual staff fatigue/state alongside all existing game data. Existing version 1, 2 and 3 saves are migrated when loaded.
 
 ## Source layout
 
 | File | Responsibility |
 | --- | --- |
 | `src/main.c` | PS2 startup and frame loop |
-| `src/game.c`, `src/game.h` | Simulation, FIFO patients, routing, events, building and repair rules |
+| `src/game.c`, `src/game.h` | Simulation, FIFO patients, routing, events, individual staff and building/repair rules |
 | `src/save.c`, `src/save.h` | Versioned memory-card persistence |
 | `src/audio.c`, `src/audio.h` | Procedural music and sound effects |
 | `src/render3d.c`, `src/render3d.h` | Perspective camera, Z-buffered 3D world, queue and equipment indicators |
