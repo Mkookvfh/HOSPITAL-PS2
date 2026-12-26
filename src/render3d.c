@@ -155,7 +155,8 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  if(!visible(x,y))return;
  int r=role==1?240:role==2?75:80;
  int gr=role==1?245:role==2?190:195;
- int b=role==1?240:role==2?180:140;
+ int b=role==1?240:role==2?180:role==3?65:140;
+ if(role==3){r=225;gr=190;b=65;}
  if(role==0){
   switch(disease){
    case DISEASE_MODERATE:r=85;gr=155;b=235;break;
@@ -234,7 +235,8 @@ static void staff_and_patients(GSGLOBAL *g){
   if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,walk,-1,0);
   if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,walk,-1,0);
  }
- for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
+ for(int j=0;j<MAX_JANITORS;j++)if(game.janitor[j].active)actor(g,game.janitor[j].x+.5f,game.janitor[j].y+.5f,3,(game.tick+j)&3,-1,0);
+  for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
   float x,y;
   patient_pos(i,&x,&y);
   actor(g,x,y,0,patient_walk_phase(i),game.pat[i].disease,game.pat[i].mood);
@@ -265,7 +267,7 @@ void world_draw(GSGLOBAL *g){
     box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
     box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
    }
-  }else floor_tile(g,x,y,190,214,204);
+  }else{floor_tile(g,x,y,190,214,204);if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}}
  }
  /* selected build tile: subtle mode-tinted frame with a gentle pulse */
  int px=game.px,py=game.py,pulse=(game.tick&1)?100:75;

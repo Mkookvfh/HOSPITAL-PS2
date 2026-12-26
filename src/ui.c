@@ -8,7 +8,7 @@
 #include "render3d.h"
 
 enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_FIRE_DOCTOR, ITEM_FIRE_NURSE,
-       ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_MUSIC, ITEM_RESUME, ITEMS };
+       ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_JANITOR, ITEM_MUSIC, ITEM_RESUME, ITEMS };
 typedef enum { NOTE_SAVED, NOTE_LOADED, NOTE_CARD, NOTE_HIRED, NOTE_CLINIC, NOTE_PATIENT,
                NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED, NOTE_BLOCKED, NOTE_FIRED } Note;
 static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC FIRST",
@@ -48,7 +48,8 @@ static void select_item(void){
   r=game_upgrade(choice-ITEM_UP_RECEPTION);report(r,SFX_UPGRADE);
   if(r==ACT_OK)notify(NOTE_UPGRADED);
   break;
- case ITEM_TRAIN_DOCTOR: case ITEM_TRAIN_NURSE:
+ case ITEM_JANITOR:r=game_janitor_hire();report(r,SFX_HIRE);if(r==ACT_OK)notify(NOTE_HIRED);break;
+  case ITEM_TRAIN_DOCTOR: case ITEM_TRAIN_NURSE:
   r=game_staff_train(choice==ITEM_TRAIN_NURSE);report(r,SFX_UPGRADE);if(r==ACT_OK)notify(NOTE_HIRED);break;
  case ITEM_MUSIC: audio_set_music(!audio_music());break;
  default: menu=0;
@@ -119,7 +120,7 @@ static void top_bar(GSGLOBAL *g,u64 white){
  for(int i=0;i<ROOM_TYPES;i++)number(g,208+i*16,26,game.level[i]+1,2,tab_color(i));
  text(g,292,26,"Q C/W",1,white);number(g,327,26,game_queue_count(2),1,game_queue_count(2)>=3?col(255,90,75):col(255,205,80));text(g,338,26,"/",1,white);number(g,345,26,game_queue_count(3),1,game_queue_count(3)>=3?col(255,90,75):col(255,205,80));
  text(g,425,26,"REP",2,white);number(g,455,26,game.reputation,2,col(255,205,80));text(g,478,28,"/100",1,white);
- text(g,500,26,"WAGE",2,white);number(g,540,26,game_total_salary(),2,col(255,205,80));
+ text(g,500,26,"WAGE",2,white);number(g,540,26,game_total_salary(),2,col(255,205,80));text(g,575,26,"CLN",2,white);number(g,603,26,game_cleanliness(),2,game_cleanliness()<55?col(255,90,75):col(100,220,170));
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
  static const char *names[4]={"RECEPTION","CLINIC","WARD","FLOOR"};
@@ -132,7 +133,7 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
  number(g,465,422,build_cost[game.mode],2,white);
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
- static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP CLINIC","UP WARD","TRAIN DOCTOR 250","TRAIN NURSE 200","MUSIC","RESUME"};
+ static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP CLINIC","UP WARD","TRAIN DOCTOR 250","TRAIN NURSE 200","HIRE JANITOR 250","MUSIC","RESUME"};
  rect(g,105,45,430,360,col(32,49,65));text(g,125,51,"STAFF ROSTER / HOSPITAL MENU",2,white);
  text(g,125,68,"DOCTORS",1,col(100,210,255));text(g,335,68,"NURSES",1,col(100,230,170));
  for(int i=0;i<MAX_STAFF;i++){
@@ -145,7 +146,7 @@ static void menu_panel(GSGLOBAL *g,u64 white){
   int y=166+i*17;rect(g,120,y,400,15,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+4,items[i],1,white);
   if(i>=ITEM_UP_RECEPTION&&i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;if(game.level[room]>=MAX_LEVEL)text(g,330,y+4,"MAX",1,white);else{number(g,310,y+4,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+4,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+4,"RESEARCH",1,white);}}
   if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE)text(g,390,y+4,"30 TICKS / +5",1,white);
-  if(i==ITEM_MUSIC)text(g,330,y+4,audio_music()?"ON":"OFF",1,white);
+  if(i==ITEM_MUSIC)text(g,330,y+4,audio_music()?"ON":"OFF",1,white);if(i==ITEM_JANITOR)number(g,390,y+4,game.janitors,1,col(100,220,170));
  }
 }
 static void disease_legend(GSGLOBAL *g){
@@ -166,6 +167,8 @@ void ui_draw(GSGLOBAL *g){
  bottom_bar(g,white);
  if(menu)menu_panel(g,white);
  if(game.eventNotice>0&&game.eventNotice<8&&game.eventNoticeTime>0){rect(g,180,48,280,22,col(75,55,45));text(g,194,55,events[game.eventNotice],2,white);}
+  if(game_queue_count(2)>=4||game_queue_count(3)>=4){rect(g,145,72,495,22,col(105,55,35));text(g,158,79,game_queue_count(2)>=4?"QUEUE ALERT: ADD CLINIC":"QUEUE ALERT: ADD WARD",2,col(255,225,170));}
+  else if(game_cleanliness()<55){rect(g,190,72,450,22,col(95,65,35));text(g,205,79,"DIRTY HOSPITAL: HIRE / CHECK JANITOR",2,col(255,225,170));}
  if(note_time>0){
   note_time--;
   int y=menu?50:370;

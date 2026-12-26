@@ -17,6 +17,7 @@ typedef enum {
 #define ROOM_TYPES 3
 #define MAX_LEVEL 2
 #define MAX_STAFF 8
+#define MAX_JANITORS 4
 
 typedef struct {
  int active,x,y,stage,wait,tx,ty,disease;
@@ -26,6 +27,7 @@ typedef struct {
 
 typedef enum { STAFF_IDLE=0, STAFF_TREATING=1, STAFF_RESTING=2, STAFF_TRAINING=3 } StaffState;
 typedef struct { int active,fatigue,state,skill,salary,happiness,training; } StaffMember;
+typedef struct { int active,x,y,fatigue; } Janitor;
 
 typedef struct {
  unsigned char tile[H][W];
@@ -33,6 +35,7 @@ typedef struct {
  Patient pat[MAX_PAT];
  int money,doctors,nurses,treated;
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
+ Janitor janitor[MAX_JANITORS]; unsigned char dirt[H][W]; int janitors;
  int research;
  int level[ROOM_TYPES];
  int px,py,mode;
@@ -68,6 +71,8 @@ int game_disease_contagious(int disease);
 int game_average_skill(int nurse);
 int game_average_happiness(int nurse);
 int game_total_salary(void);
+int game_cleanliness(void);
+int game_janitor_hire(void);
 int game_staff_train(int nurse);
 const char *game_staff_action(int state);
 void game_queue_reset(void);
