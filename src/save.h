@@ -1,4 +1,4 @@
-/* Memory card save/load (slot 1). */
+/* Memory card save/load (slot 1); v1-v3 saves migrate to v4. */
 #ifndef SAVE_H
 #define SAVE_H
 
