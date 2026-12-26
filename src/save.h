@@ -4,6 +4,6 @@
 
 void save_init(void); /* after the MC modules are loaded */
 int save_game(int music_on);    /* 1 on success */
-int load_game(int *music_on);   /* 1 on success; reads v1 and v2 files */
+int load_game(int *music_on);   /* 1 on success; migrates v1/v2 files to v3 */
 
 #endif
