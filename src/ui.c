@@ -8,7 +8,7 @@
 #include "render3d.h"
 
 enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_FIRE_DOCTOR, ITEM_FIRE_NURSE,
-       ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_MUSIC, ITEM_RESUME, ITEMS };
+       ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_MUSIC, ITEM_RESUME, ITEMS };
 typedef enum { NOTE_SAVED, NOTE_LOADED, NOTE_CARD, NOTE_HIRED, NOTE_CLINIC, NOTE_PATIENT,
                NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED, NOTE_BLOCKED, NOTE_FIRED } Note;
 static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC FIRST",
@@ -48,6 +48,8 @@ static void select_item(void){
   r=game_upgrade(choice-ITEM_UP_RECEPTION);report(r,SFX_UPGRADE);
   if(r==ACT_OK)notify(NOTE_UPGRADED);
   break;
+ case ITEM_TRAIN_DOCTOR: case ITEM_TRAIN_NURSE:
+  r=game_staff_train(choice==ITEM_TRAIN_NURSE);report(r,SFX_UPGRADE);if(r==ACT_OK)notify(NOTE_HIRED);break;
  case ITEM_MUSIC: audio_set_music(!audio_music());break;
  default: menu=0;
  }
@@ -116,7 +118,7 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,155,26,"LEVEL",2,white);
  for(int i=0;i<ROOM_TYPES;i++)number(g,208+i*16,26,game.level[i]+1,2,tab_color(i));
  text(g,425,26,"REP",2,white);number(g,455,26,game.reputation,2,col(255,205,80));text(g,478,28,"/100",1,white);
- text(g,500,26,"L2+D-PAD PAN",2,white);
+ text(g,500,26,"WAGE",2,white);number(g,540,26,game_total_salary(),2,col(255,205,80));
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
  static const char *names[4]={"RECEPTION","CLINIC","WARD","FLOOR"};
@@ -130,19 +132,19 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150",
-  "FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP CLINIC","UP WARD","MUSIC","RESUME"};
+  "FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP CLINIC","UP WARD","TRAIN DOCTOR 250","TRAIN NURSE 200","MUSIC","RESUME"};
  rect(g,120,48,400,350,col(32,49,65));text(g,140,58,"HOSPITAL MENU",3,white);
- text(g,140,82,"DOC F",1,white);number(g,178,82,game_average_fatigue(0),1,col(255,205,80));text(g,192,82,"%",1,white);
- text(g,214,82,"SK",1,white);number(g,232,82,game_average_skill(0),1,col(100,220,170));
- text(g,285,82,"NURSE F",1,white);number(g,338,82,game_average_fatigue(1),1,col(255,205,80));text(g,352,82,"%",1,white);
- text(g,375,82,"SK",1,white);number(g,393,82,game_average_skill(1),1,col(100,220,170));
+ text(g,125,76,"DOC F/S/H",1,white);number(g,205,76,game_average_fatigue(0),1,col(255,205,80));text(g,220,76,"/",1,white);number(g,230,76,game_average_skill(0),1,col(100,220,170));text(g,250,76,"/",1,white);number(g,260,76,game_average_happiness(0),1,col(100,220,170));
+ text(g,325,76,"NUR F/S/H",1,white);number(g,405,76,game_average_fatigue(1),1,col(255,205,80));text(g,420,76,"/",1,white);number(g,430,76,game_average_skill(1),1,col(100,220,170));text(g,450,76,"/",1,white);number(g,460,76,game_average_happiness(1),1,col(100,220,170));
+ text(g,125,91,"FATIGUE / SKILL / HAPPINESS - ACTIONS: IDLE, TREAT, REST, TRAIN",1,white);
  for(int i=0;i<ITEMS;i++){
-  int y=104+i*25;rect(g,135,y,370,22,i==choice?col(45,125,120):col(52,72,88));text(g,145,y+6,items[i],2,white);
+  int y=108+i*21;rect(g,120,y,400,19,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+5,items[i],1,white);
   if(i>=ITEM_UP_RECEPTION && i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;
    if(game.level[room]>=MAX_LEVEL)text(g,330,y+6,"MAX",2,white);
-   else{number(g,310,y+6,game_upgrade_money(room),2,col(80,220,145));number(g,360,y+6,game_upgrade_research(room),2,col(255,205,80));text(g,385,y+6,"RESEARCH",2,white);}
+   else{number(g,310,y+5,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+5,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+5,"RESEARCH",1,white);}
   }
-  if(i==ITEM_MUSIC)text(g,330,y+6,audio_music()?"ON":"OFF",2,white);
+  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE)text(g,390,y+5,"30 TICKS / +5 SKILL",1,white);
+  if(i==ITEM_MUSIC)text(g,330,y+5,audio_music()?"ON":"OFF",1,white);
  }
 }
 static void disease_legend(GSGLOBAL *g){
