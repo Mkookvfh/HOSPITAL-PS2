@@ -26,16 +26,23 @@ static int depth(int x,int y){
 }
 static u64 roomcol(int t){return t==1?col(65,190,170):t==2?col(80,150,235):t==3?col(235,170,70):col(125,145,155);}
 /* Small original pixel-art actors and furniture, drawn with GS primitives. */
-static void actor(GSGLOBAL *g,float a,float b,int role,int stride){
- u64 skin=col(222,168,122), hair=col(62,47,43);
+static void actor(GSGLOBAL *g,float a,float b,int role,int stride,int variant){
+ static const int skins[5][3]={{222,168,122},{188,128,91},{235,190,150},{145,94,67},{210,150,112}};
+ static const int hairs[5][3]={{62,47,43},{35,30,28},{115,75,42},{185,145,75},{75,65,55}};
+ int v=variant%5;
+ u64 skin=col(skins[v][0],skins[v][1],skins[v][2]);
+ u64 hair=col(hairs[v][0],hairs[v][1],hairs[v][2]);
  u64 shirt=role==1?col(240,245,240):role==2?col(75,190,180):col(220,145,75);
- int leg=stride?2:0;
- quad(g,a,b-2,7,3,col(95,115,120));
- rect(g,a-4,b-5,3,6-leg,col(47,61,76));rect(g,a+1,b-5+leg,3,5-leg,col(47,61,76));
+ int phase=stride%3;
+ int left=phase==0?0:(phase==1?2:-2),right=-left;
+ /* Soft, compact ground shadow; leg offsets alternate across three frames. */
+ quad(g,a,b-1,6,2,col(65,75,78));
+ rect(g,a-4,b-5+left,3,6-(left>0?1:0),col(47,61,76));
+ rect(g,a+1,b-5+right,3,6-(right>0?1:0),col(47,61,76));
  rect(g,a-5,b-13,10,9,shirt);
  rect(g,a+3,b-12,2,8,role==0?col(180,110,55):col(155,185,185));
- rect(g,a-7,b-12+leg,2,7-leg,shirt);rect(g,a+5,b-12,2,7,shirt);
- rect(g,a-7,b-6,2,2,skin);rect(g,a+5,b-6,2,2,skin);
+ rect(g,a-7,b-12+right,2,7,shirt);rect(g,a+5,b-12+left,2,7,shirt);
+ rect(g,a-7,b-6+right,2,2,skin);rect(g,a+5,b-6+left,2,2,skin);
  rect(g,a-4,b-21,8,8,skin);rect(g,a-4,b-22,8,3,hair);
  rect(g,a-2,b-17,1,1,hair);rect(g,a+2,b-17,1,1,hair);
  if(role==1){rect(g,a-2,b-12,1,4,col(65,145,170));rect(g,a+1,b-12,1,4,col(65,145,170));}
@@ -81,8 +88,10 @@ static void room(GSGLOBAL *g,int x,int y,int t){
  quad(g,a,b,15,8,floor);
  if(t==4)return;
  /* Back walls only, leaving the front of each room open. */
- int h=16;
+ int h=t==1?15:t==2?19:17;
  u64 wall=t==1?col(150,205,195):t==2?col(165,195,220):col(220,195,160);
+ /* Room-specific roof trim makes adjacent rooms easier to distinguish. */
+ u64 roof=t==1?col(75,175,155):t==2?col(75,125,205):col(215,145,55);
  u64 edge=col(235,240,225),trim=roomcol(t);
  tri(g,a-15,b+8,a,b,a,b-h,wall);
  tri(g,a-15,b+8,a,b-h,a-15,b+8-h,wall);
@@ -92,6 +101,10 @@ static void room(GSGLOBAL *g,int x,int y,int t){
  tri(g,a-15,b+8-h,a,b-h-2,a-15,b+8-h-2,edge);
  tri(g,a,b-h,a+15,b+8-h,a+15,b+8-h-2,edge);
  tri(g,a,b-h,a+15,b+8-h-2,a,b-h-2,edge);
+ tri(g,a-15,b+8-h-2,a,b-h-2,a,b-h-5,roof);
+ tri(g,a-15,b+8-h-2,a,b-h-5,a-15,b+8-h-5,roof);
+ tri(g,a,b-h-2,a+15,b+8-h-2,a+15,b+8-h-5,roof);
+ tri(g,a,b-h-2,a+15,b+8-h-5,a,b-h-5,roof);
  /* Small inset window on the back wall. */
  if(t==2 || t==3){
   tri(g,a+3,b-h+5,a+11,b-h+9,a+11,b-h+15,col(105,165,200));
@@ -146,9 +159,9 @@ void render_frame(GSGLOBAL *g){
     }
     if(furn[y][x])furniture(g,a,b+10,furn[y][x]);
     if(heldFurniture && x==px && y==py && tile[y][x]==4)furniture(g,a,b+10,heldFurniture);
-    if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,0);
-    if(tile[y][x]==2 && doctors>0)actor(g,a-10,b+4,1,0);
-    if(tile[y][x]==3 && nurses>0)actor(g,a-10,b+4,2,0);
+    if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,(tick+x+y)%3,(x+y)%5);
+    if(tile[y][x]==2 && doctors>0)actor(g,a-10,b+4,1,(tick+x+y+1)%3,(x*2+y)%5);
+    if(tile[y][x]==3 && nurses>0)actor(g,a-10,b+4,2,(tick+x+y)%3,(x+y+2)%5);
    }
    if(x==px && y==py){
     int invalid=bulldozePending?demolish_error(x,y):(!heldFurniture && build_error(x,y,mode));
@@ -156,13 +169,21 @@ void render_frame(GSGLOBAL *g){
    }
    for(int i=0;i<MAX_PAT;i++)if(pat[i].active && pat[i].x==x && pat[i].y==y){
     float off=(i%3-1)*4;
-    actor(g,a+off,b+7,0,(tick+i)%2);
+    actor(g,a+off,b+7,0,(tick+i)%3,(i*3+pat[i].ticket)%5);
     int disease=pat[i].disease;
     u64 dc=disease==0?col(75,210,115):disease==1?col(75,165,245):disease==2?col(245,170,55):col(235,65,75);
     rect(g,a+off-3,b-22,7,5,dc);
     if(pat[i].vip)rect(g,a+off-2,b-28,5,4,col(255,210,45));
     if(pat[i].wealth)rect(g,a+off+4,b-22,2,3,col(255,215,65));
     for(int k=0;k<pat[i].severity;k++)rect(g,a+off-3+k*2,b-16,1,2,dc);
+    /* Treatment progress: stage 1 = clinic, stage 2 = ward. */
+    if(pat[i].stage==1 || pat[i].stage==2){
+     int duration=pat[i].stage==1?4+disease*2+(pat[i].severity-1):5+disease*3+(pat[i].severity-1)*2;
+     duration-=levels[1];if(duration<1)duration=1;
+     int pct=pat[i].wait*100/duration;if(pct>100)pct=100;
+     rect(g,a+off-7,b-36,14,3,col(35,45,55));
+     rect(g,a+off-6,b-35,12*pct/100,1,col(75,220,145));
+    }
    }
   }
   {float a=sx(0,H-1),b=sy(0,H-1);
