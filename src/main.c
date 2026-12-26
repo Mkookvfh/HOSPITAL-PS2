@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <string.h>
 #include <audsrv.h>
+#include <math.h>
 #include "audsrv_irx.h"
 
 #define W 16
@@ -24,15 +25,11 @@ static int cost[4]={100,250,350,25};
 typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
 static Patient pat[MAX_PAT];
 static u64 col(int r,int g,int b){return GS_SETREG_RGBAQ(r,g,b,0x80,0);}
-static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,x,y,x+w,y+h,1,c);}
-static void tri(GSGLOBAL *g,float a,float b,float c,float d,float e,float f,u64 k){gsKit_prim_triangle(g,a,b,c,d,e,f,1,k);}
-static void quad(GSGLOBAL *g,float x,float y,float w,float h,u64 c){
- tri(g,x,y,x+w,y+h,x,y+2*h,c);tri(g,x,y,x,y+2*h,x-w,y+h,c);
-}
-static float sx(int x,int y){return 320+(x-y)*16;}
-static float sy(int x,int y){return 65+(x+y)*9;}
+#define Z_HUD 65000
+static int zlayer=Z_HUD;
+static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,x,y,x+w,y+h,zlayer,c);}
 static u64 roomcol(int t){return t==1?col(65,190,170):t==2?col(80,150,235):t==3?col(235,170,70):col(125,145,155);}
-/* Small original pixel-art actors and furniture, drawn with GS primitives. */
+/* Small original pixel-art actors, drawn as billboards in the 3D world. */
 static void actor(GSGLOBAL *g,float a,float b,int role,int stride){
  u64 skin=col(222,168,122), hair=col(62,47,43);
  u64 shirt=role==1?col(240,245,240):role==2?col(75,190,180):col(220,145,75);
@@ -43,32 +40,6 @@ static void actor(GSGLOBAL *g,float a,float b,int role,int stride){
  rect(g,a-4,b-21,8,8,skin);rect(g,a-4,b-22,8,3,hair);
  if(role==1){rect(g,a-2,b-12,4,1,col(65,145,170));}
  if(role==2){rect(g,a-2,b-22,4,2,col(240,245,240));}
-}
-static void furniture(GSGLOBAL *g,float a,float b,int t){
- if(t==1){ /* reception desk */
-  rect(g,a-8,b-9,16,7,col(137,89,60));rect(g,a-9,b-11,18,3,col(225,185,135));
-  rect(g,a-3,b-16,6,5,col(55,80,95));
- }else if(t==2){ /* examination table */
-  rect(g,a-9,b-8,18,6,col(95,130,145));rect(g,a-9,b-10,18,4,col(225,240,235));
-  rect(g,a-8,b-11,5,3,col(130,205,200));
- }else if(t==3){ /* bed and pillow */
-  rect(g,a-10,b-9,20,8,col(110,125,140));rect(g,a-10,b-12,20,5,col(230,240,240));
-  rect(g,a-9,b-13,6,4,col(245,245,225));rect(g,a-2,b-12,11,5,col(100,165,225));
- }
-}
-static void room(GSGLOBAL *g,int x,int y,int t){
- float a=sx(x,y),b=sy(x,y);
- if(t==4){quad(g,a,b+1,15,8,roomcol(t));return;}
- int h=t==1?12:t==2?20:15;
- u64 side= t==1?col(35,115,105):t==2?col(48,90,155):col(155,100,42);
- u64 front=t==1?col(50,150,135):t==2?col(65,115,185):col(195,130,50);
- tri(g,a-13,b+9,a,b+18,a,b+18-h,side);
- tri(g,a-13,b+9,a,b+18-h,a-13,b+9-h,side);
- tri(g,a,b+18,a+13,b+9,a+13,b+9-h,front);
- tri(g,a,b+18,a+13,b+9-h,a,b+18-h,front);
- quad(g,a,b-h,13,8,roomcol(t));
- rect(g,a-3,b-h+5,6,3,col(235,245,245));
- furniture(g,a,b-h+10,t);
 }
 /* Compact 3x5 pixel font, 0-9 then A-Z. */
 static const unsigned short font[]={
@@ -89,6 +60,10 @@ static void number(GSGLOBAL *g,int x,int y,int n,int scale,u64 c){
  char s[12];int i=0; if(n<0)n=0;
  do{s[i++]='0'+n%10;n/=10;}while(n && i<10);
  for(int j=0;j<i/2;j++){char t=s[j];s[j]=s[i-1-j];s[i-1-j]=t;}s[i]=0;label(g,x,y,s,scale,c);
+}
+#include "render3d.h"
+static void people(GSGLOBAL *g,int x,int y,float wx,float wy,int role,int stride){
+ Point p=project(x+wx,y+wy,.05f);zlayer=p.z+400;actor(g,p.x,p.y,role,stride);zlayer=Z_HUD;
 }
 static int findroom(int type,int x,int y,int *ox,int *oy){
  int best=999;
@@ -256,10 +231,17 @@ static void input(u32 b){
   }
   return;
  }
- if(hit & PAD_UP){if(py>0)py--;}
- if(hit & PAD_DOWN){if(py<H-1)py++;}
- if(hit & PAD_LEFT){if(px>0)px--;}
- if(hit & PAD_RIGHT){if(px<W-1)px++;}
+ if(hit & PAD_L2)camturn=(camturn+1)%4;
+ if(hit & PAD_R2)camturn=(camturn+3)%4;
+ /* d-pad follows the screen: rotate the step with the camera */
+ {
+  static const int dir[4][2]={{0,-1},{1,0},{0,1},{-1,0}}; /* up,right,down,left */
+  const u32 key[4]={PAD_UP,PAD_RIGHT,PAD_DOWN,PAD_LEFT};
+  for(int i=0;i<4;i++)if(hit & key[i]){
+   int d=(i+4-camturn)%4,nx=px+dir[d][0],ny=py+dir[d][1];
+   if(nx>=0&&nx<W&&ny>=0&&ny<H){px=nx;py=ny;}
+  }
+ }
  if(hit & PAD_L1)mode=(mode+3)%4;
  if(hit & PAD_R1)mode=(mode+1)%4;
  if(hit & PAD_CROSS){
@@ -294,24 +276,15 @@ int main(void){
  audio_tick();
   if(noticeTime>0)noticeTime--;
   gsKit_clear(g,col(26,42,54));
-  for(int d=0;d<W+H-1;d++)for(int y=0;y<H;y++){
-   int x=d-y;if(x<0||x>=W)continue;
-   float a=sx(x,y),b=sy(x,y);
-   quad(g,a,b,15,8,col(180,205,195));
-   if(tile[y][x]){
-    room(g,x,y,tile[y][x]);
-    if(tile[y][x]==1 && nurses>0)actor(g,a-10,b+4,2,0);
-    if(tile[y][x]==2 && doctors>0)actor(g,a-10,b+4,1,0);
-    if(tile[y][x]==3 && nurses>0)actor(g,a-10,b+4,2,0);
-   }
-   if(x==px && y==py){
-    quad(g,a,b+4,10,5,col(255,235,80));
-   }
-   for(int i=0;i<MAX_PAT;i++)if(pat[i].active && pat[i].x==x && pat[i].y==y){
-    float off=(i%3-1)*4;
-    actor(g,a+off,b+7,0,(tick+i)%2);
-   }
+  camera_update();
+  world3d(g);
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+   if(tile[y][x]==1 && nurses>0)people(g,x,y,.5f,.35f,2,0);
+   if(tile[y][x]==2 && doctors>0)people(g,x,y,.18f,.55f,1,0);
+   if(tile[y][x]==3 && nurses>0)people(g,x,y,.16f,.55f,2,0);
   }
+  for(int i=0;i<MAX_PAT;i++)if(pat[i].active)
+   people(g,pat[i].x,pat[i].y,.5f+(i%3-1)*.16f,.82f,0,(tick+i)%2);
   u64 white=col(235,245,245);
   rect(g,0,0,640,42,col(35,55,70));
   label(g,12,8,"CASH",2,white);number(g,55,8,money,2,col(80,220,145));
