@@ -61,7 +61,10 @@ static void wait_patient(Patient *p){
 }
 static unsigned int roll_event(void){eventSeed=eventSeed*1664525u+1013904223u;return eventSeed>>8;}
 static void events(void){
- if(eventNoticeTime>0)eventNoticeTime--;
+ if(eventNoticeTime>0 && --eventNoticeTime==0){
+  if(eventNotice==2)eventmsg(7);
+  else if(eventNotice==5)eventmsg(10);
+ }
  if(outage>0){if(--outage==0)eventmsg(6);return;}
  if(eventWait>0 && --eventWait>0)return;
  eventWait=150+(int)(roll_event()%151u);
