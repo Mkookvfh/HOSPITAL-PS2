@@ -150,6 +150,7 @@ void render_frame(GSGLOBAL *g){
     int disease=pat[i].disease;
     u64 dc=disease==0?col(75,210,115):disease==1?col(75,165,245):disease==2?col(245,170,55):col(235,65,75);
     rect(g,a+off-3,b-22,7,5,dc);
+    if(pat[i].wealth)rect(g,a+off+4,b-22,2,3,col(255,215,65));
     for(int k=0;k<pat[i].severity;k++)rect(g,a+off-3+k*2,b-16,1,2,dc);
    }
   }
@@ -171,7 +172,7 @@ void render_frame(GSGLOBAL *g){
   else if(entrance_blocked())label(g,8,393,"ENTRANCE BLOCKED",2,white);
   else if(!reception_reachable())label(g,8,393,"NO PATH TO RECEPTION",2,white);
   else {label(g,8,393,"PATIENTS",2,white);number(g,80,393,active_patients(),2,white);}
-  label(g,315,393,"REP",2,white);number(g,345,393,reputation,2,white);
+  label(g,405,28,"REP",2,white);number(g,435,28,reputation,2,reputation<30?col(245,90,80):reputation<70?col(245,190,75):col(80,220,145));
   label(g,420,393,"LEFT",2,white);number(g,465,393,angry,2,white);
   rect(g,0,410,640,38,col(35,55,70));
   const char *names[7]={"RECEPTION","CLINIC","WARD","FLOOR","DESK","TABLE","BED"};
@@ -186,6 +187,6 @@ void render_frame(GSGLOBAL *g){
    const char *items[5]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","RESUME"};
    for(int i=0;i<5;i++){rect(g,190,135+i*36,260,30,i==choice?col(45,125,120):col(52,72,88));label(g,205,143+i*36,items[i],2,white);}
   }
-  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":"CARD ERROR",2,white);}
+  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":notice==10?"ROOM PENALTY":"CARD ERROR",2,white);}
     gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
 }
