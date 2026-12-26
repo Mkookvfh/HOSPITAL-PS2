@@ -1,0 +1,145 @@
+#include <libpad.h>
+#include "gfx.h"
+#include "ui.h"
+#include "game.h"
+#include "save.h"
+#include "audio.h"
+#include "fx.h"
+#include "render3d.h"
+
+enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_UP_RECEPTION, ITEM_UP_CLINIC,
+       ITEM_UP_WARD, ITEM_MUSIC, ITEM_RESUME, ITEMS };
+typedef enum { NOTE_SAVED, NOTE_LOADED, NOTE_CARD, NOTE_HIRED, NOTE_CLINIC, NOTE_PATIENT,
+               NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED } Note;
+static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC FIRST",
+ "PATIENT IN THE WAY","NOT ENOUGH CASH","NOT ENOUGH RESEARCH","MAX LEVEL","ROOM UPGRADED"};
+
+static int menu=0,choice=0,note=0,note_time=0;
+static u32 prev=0;
+
+int ui_menu_open(void){return menu;}
+static void notify(Note n){note=n;note_time=150;}
+/* Sound and message for the outcome of a game action. */
+static void report(ActionResult r,Sfx ok){
+ if(r==ACT_OK){audio_play(ok);return;}
+ if(r==ACT_BLOCKED)return;
+ audio_play(SFX_ERROR);
+ notify(r==ACT_NO_MONEY?NOTE_MONEY:r==ACT_NO_RESEARCH?NOTE_RESEARCH:r==ACT_MAX?NOTE_MAX:
+        r==ACT_PATIENT_HERE?NOTE_PATIENT:NOTE_CLINIC);
+}
+static void select_item(void){
+ ActionResult r;
+ int on;
+ switch(choice){
+ case ITEM_SAVE:
+  if(save_game(audio_music()))notify(NOTE_SAVED);else{notify(NOTE_CARD);audio_play(SFX_ERROR);}
+  break;
+ case ITEM_LOAD:
+  if(load_game(&on)){audio_set_music(on);fx_reset();notify(NOTE_LOADED);}
+  else{notify(NOTE_CARD);audio_play(SFX_ERROR);}
+  break;
+ case ITEM_DOCTOR: case ITEM_NURSE:
+  r=game_hire(choice==ITEM_NURSE);report(r,SFX_BUILD);
+  if(r==ACT_OK)notify(NOTE_HIRED);
+  break;
+ case ITEM_UP_RECEPTION: case ITEM_UP_CLINIC: case ITEM_UP_WARD:
+  r=game_upgrade(choice-ITEM_UP_RECEPTION);report(r,SFX_UPGRADE);
+  if(r==ACT_OK)notify(NOTE_UPGRADED);
+  break;
+ case ITEM_MUSIC: audio_set_music(!audio_music());break;
+ default: menu=0;
+ }
+}
+/* D-pad follows the screen: rotate the step with the camera. */
+static void move_cursor(u32 hit){
+ static const int dir[4][2]={{0,-1},{1,0},{0,1},{-1,0}}; /* up,right,down,left */
+ const u32 key[4]={PAD_UP,PAD_RIGHT,PAD_DOWN,PAD_LEFT};
+ for(int i=0;i<4;i++)if(hit & key[i]){
+  int d=(i+4-camturn)%4,nx=game.px+dir[d][0],ny=game.py+dir[d][1];
+  if(nx>=0&&nx<W&&ny>=0&&ny<H){game.px=nx;game.py=ny;audio_play(SFX_MOVE);}
+ }
+}
+void ui_input(u32 buttons){
+ u32 hit=buttons & ~prev;
+ prev=buttons;
+ if(hit & PAD_START){menu=!menu;choice=0;audio_play(SFX_MOVE);return;}
+ if(menu){
+  if(hit & (PAD_UP|PAD_DOWN)){
+   choice=(choice+(hit & PAD_UP?ITEMS-1:1))%ITEMS;
+   audio_play(SFX_MOVE);
+  }
+  if(hit & PAD_CIRCLE)menu=0;
+  if(hit & PAD_CROSS)select_item();
+  return;
+ }
+ move_cursor(hit);
+ if(hit & PAD_L2)camturn=(camturn+1)%4;
+ if(hit & PAD_R2)camturn=(camturn+3)%4;
+ if(hit & PAD_SQUARE)camzoom=(camzoom+1)%ZOOM_LEVELS;
+ if(hit & PAD_L1){game.mode=(game.mode+3)%4;audio_play(SFX_MOVE);}
+ if(hit & PAD_R1){game.mode=(game.mode+1)%4;audio_play(SFX_MOVE);}
+ if(hit & PAD_CROSS)report(game_build(),SFX_BUILD);
+ if(hit & PAD_CIRCLE)report(game_sell(),SFX_SELL);
+ if(hit & PAD_TRIANGLE)game.paused=!game.paused;
+ if(hit & PAD_SELECT)game.fast=!game.fast;
+}
+static u64 tab_color(int mode){
+ return mode==0?col(65,190,170):mode==1?col(80,150,235):mode==2?col(235,170,70):col(125,145,155);
+}
+static void text(GSGLOBAL *g,int x,int y,const char *s,int size,u64 c){label(g,x,y,s,size,Z_HUD,c);}
+static void top_bar(GSGLOBAL *g,u64 white){
+ rect(g,0,0,640,42,col(35,55,70));
+ text(g,12,8,"CASH",2,white);number(g,55,8,game.money,2,col(80,220,145));
+ text(g,155,8,"DOC",2,white);number(g,185,8,game.doctors,2,white);
+ text(g,215,8,"NURSE",2,white);number(g,260,8,game.nurses,2,white);
+ text(g,300,8,"CURED",2,white);number(g,350,8,game.treated,2,white);
+ text(g,425,8,game.paused?"PAUSE":game.fast?"FAST":"PLAY",2,white);
+ text(g,505,8,game_room_count(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
+ text(g,12,26,"RESEARCH",2,white);number(g,88,26,game.research,2,col(255,205,80));
+ text(g,155,26,"LEVEL",2,white);
+ for(int i=0;i<ROOM_TYPES;i++)number(g,208+i*16,26,game.level[i]+1,2,tab_color(i));
+ text(g,300,26,"SQUARE ZOOM",2,white);text(g,425,26,"L2 R2 ROTATE",2,white);
+}
+static void bottom_bar(GSGLOBAL *g,u64 white){
+ static const char *names[4]={"RECEPTION","CLINIC","WARD","FLOOR"};
+ rect(g,0,410,640,38,col(35,55,70));
+ for(int i=0;i<4;i++){
+  int x=8+i*112;
+  rect(g,x,416,104,25,i==game.mode?tab_color(i):col(55,75,85));
+  text(g,x+5,422,names[i],2,white);
+ }
+ number(g,465,422,build_cost[game.mode],2,white);
+}
+static void menu_panel(GSGLOBAL *g,u64 white){
+ static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150",
+  "UP RECEPTION","UP CLINIC","UP WARD","MUSIC","RESUME"};
+ rect(g,150,80,340,320,col(32,49,65));
+ text(g,170,92,"HOSPITAL MENU",3,white);
+ for(int i=0;i<ITEMS;i++){
+  int y=118+i*30;
+  rect(g,165,y,310,26,i==choice?col(45,125,120):col(52,72,88));
+  text(g,175,y+8,items[i],2,white);
+  if(i>=ITEM_UP_RECEPTION && i<=ITEM_UP_WARD){
+   int room=i-ITEM_UP_RECEPTION;
+   if(game.level[room]>=MAX_LEVEL)text(g,330,y+8,"MAX",2,white);
+   else{ /* price in cash and research points */
+    number(g,310,y+8,game_upgrade_money(room),2,col(80,220,145));
+    number(g,360,y+8,game_upgrade_research(room),2,col(255,205,80));
+    text(g,385,y+8,"RESEARCH",2,white);
+   }
+  }
+  if(i==ITEM_MUSIC)text(g,330,y+8,audio_music()?"ON":"OFF",2,white);
+ }
+}
+void ui_draw(GSGLOBAL *g){
+ u64 white=col(235,245,245);
+ top_bar(g,white);
+ bottom_bar(g,white);
+ if(menu)menu_panel(g,white);
+ if(note_time>0){
+  note_time--;
+  int y=menu?50:370;
+  rect(g,160,y,320,26,col(35,55,70));
+  text(g,180,y+8,notes[note],2,white);
+ }
+}

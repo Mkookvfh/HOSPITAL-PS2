@@ -1,3 +1,4 @@
+/* HOSPITAL PS2: platform setup and the frame loop. */
 #include <tamtypes.h>
 #include <kernel.h>
 #include <sifrpc.h>
@@ -5,292 +6,49 @@
 #include <libpad.h>
 #include <gsKit.h>
 #include <dmaKit.h>
-#include <stdlib.h>
-#include <libmc.h>
-#include <fcntl.h>
-#include <string.h>
-#include <audsrv.h>
-#include <math.h>
-#include "audsrv_irx.h"
-
-#define W 16
-#define H 12
-#define MAX_PAT 12
-static char padbuf[256] __attribute__((aligned(64)));
-static unsigned char tile[H][W];
-static int px=5,py=5,mode=0,money=1500,staff=1,treated=0,paused=0,fast=0,frame=0,tick=0,spawn=0;
-static u32 prev=0;
-static int doctors=1,nurses=1,menu=0,choice=0,notice=0,noticeTime=0,mcok=0;
-static int cost[4]={100,250,350,25};
-typedef struct { int active,x,y,stage,wait,tx,ty; } Patient;
-static Patient pat[MAX_PAT];
-static u64 col(int r,int g,int b){return GS_SETREG_RGBAQ(r,g,b,0x80,0);}
-#define Z_HUD 65000
-static void rect(GSGLOBAL *g,float x,float y,float w,float h,u64 c){gsKit_prim_sprite(g,x,y,x+w,y+h,Z_HUD,c);}
-static u64 roomcol(int t){return t==1?col(65,190,170):t==2?col(80,150,235):t==3?col(235,170,70):col(125,145,155);}
-/* Compact 3x5 pixel font, 0-9 then A-Z. */
-static const unsigned short font[]={
- 0x7b6f,0x2492,0x73e7,0x73cf,0x5bc9,0x79cf,0x79ef,0x7249,0x7bef,0x7bcf,
- 0x2bed,0x6bae,0x7927,0x6b6e,0x79e7,0x79e4,0x796f,0x5bed,0x7497,0x124e,
- 0x5bad,0x4927,0x5fed,0x5f6d,0x7b6f,0x7be4,0x7b7b,0x7bad,0x79cf,0x7492,
- 0x5b6f,0x5b6a,0x5bfd,0x5aad,0x5a92,0x72a7};
-static void label(GSGLOBAL *g,int x,int y,const char *s,int scale,u64 c){
- for(;*s;s++,x+=4*scale){
-  int n=*s>='0'&&*s<='9'?*s-'0':*s>='A'&&*s<='Z'?*s-'A'+10:-1;
-  if(n<0)continue;
-  unsigned short bits=font[n];
-  for(int r=0;r<5;r++)for(int k=0;k<3;k++)
-   if(bits & (1<<(14-r*3-k)))rect(g,x+k*scale,y+r*scale,scale,scale,c);
- }
-}
-static void number(GSGLOBAL *g,int x,int y,int n,int scale,u64 c){
- char s[12];int i=0; if(n<0)n=0;
- do{s[i++]='0'+n%10;n/=10;}while(n && i<10);
- for(int j=0;j<i/2;j++){char t=s[j];s[j]=s[i-1-j];s[i-1-j]=t;}s[i]=0;label(g,x,y,s,scale,c);
-}
+#include "gfx.h"
+#include "game.h"
+#include "save.h"
+#include "audio.h"
 #include "render3d.h"
-static int findroom(int type,int x,int y,int *ox,int *oy){
- int best=999;
- for(int j=0;j<H;j++)for(int i=0;i<W;i++)if(tile[j][i]==type){
-  int d=abs(i-x)+abs(j-y);if(d<best){best=d;*ox=i;*oy=j;}
- }return best!=999;
-}
-static int roomcount(int type){int n=0;for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(tile[y][x]==type)n++;return n;}
-/* Breadth-first path: other rooms are obstacles; destination may be a room. */
-/* Select the nearest reachable room, not just the nearest by distance. */
-static int route(Patient *p,int type,int move){
- int q[W*H],first[W*H],head=0,tail=0;
- int start=p->y*W+p->x;
- for(int i=0;i<W*H;i++)first[i]=-1;
- first[start]=start;q[tail++]=start;
- const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
- while(head<tail){
-  int v=q[head++],x=v%W,y=v/W;
-  if(tile[y][x]==type){
-   p->tx=x;p->ty=y;
-   if(move && v!=start){int n=first[v];p->x=n%W;p->y=n/W;}
-   return 1;
-  }
-  for(int k=0;k<4;k++){
-   int nx=x+dx[k],ny=y+dy[k];
-   if(nx<0||nx>=W||ny<0||ny>=H)continue;
-   int n=ny*W+nx;
-   if(first[n]>=0)continue;
-   if(tile[ny][nx] && tile[ny][nx]!=4 && tile[ny][nx]!=type)continue;
-   first[n]=v==start?n:first[v];q[tail++]=n;
-  }
- }
- return 0;
-}
-static void sim(void){
- if(paused)return;
- if(++frame<(fast?6:12))return;
- frame=0;
- tick++;
- if(++spawn>=8){
-  spawn=0;
-  for(int i=0;i<MAX_PAT;i++)if(!pat[i].active){
-   Patient p={0};p.x=0;p.y=H-1;
-   if(route(&p,1,0)){p.active=1;pat[i]=p;}
-   break;
-  }
- }
- for(int i=0;i<MAX_PAT;i++){
-  Patient *p=&pat[i];if(!p->active)continue;
-  if(p->stage==3){p->active=0;continue;}
-  int needed=p->stage+1;
-  int ox=p->x,oy=p->y;
-  if(!route(p,needed,1)){p->wait=0;continue;}
-  if(p->x!=p->tx || p->y!=p->ty){p->wait=0;continue;}
-  if(ox!=p->x || oy!=p->y){p->wait=0;continue;}
-  /* Three conditions: routine, moderate, complex. */
-  int disease=i%3;
-  if(p->stage==0){p->stage=1;p->wait=0;}
-  else if(p->stage==1 && doctors>0){
-   int duration=(4+disease*2+doctors-1)/doctors;
-   if(++p->wait>=duration){p->stage=2;p->wait=0;}
-  }else if(p->stage==2 && nurses>0){
-   int duration=(5+disease*3+nurses-1)/nurses;
-   if(++p->wait>=duration){money+=150+disease*50;treated++;p->stage=3;p->wait=0;}
-  }
- }
-}
+#include "fx.h"
+#include "ui.h"
 
-typedef struct {
- u32 magic,version,checksum;
- int money,doctors,nurses,treated,px,py,mode,spawn,fast;
- unsigned char tiles[H][W]; Patient patients[MAX_PAT];
-} Save;
-static Save data __attribute__((aligned(64)));
-static u32 checksum(const Save *v){
- const unsigned char *p=(const unsigned char *)v;u32 h=2166136261u;
- for(unsigned i=12;i<sizeof(*v);i++)h=(h^p[i])*16777619u;
- return h;
-}
-static int syncmc(void){int result=-1;if(mcSync(MC_WAIT,NULL,&result)<0)return -100;return result;}
-static int card(void){
- if(!mcok)return 0;
- int type=0,free=0,format=0;
- if(mcGetInfo(0,0,&type,&free,&format)<0)return 0;
- int r=syncmc();
- if(r==-1){if(mcGetInfo(0,0,&type,&free,&format)<0)return 0;r=syncmc();}
- return r>=0 && type==MC_TYPE_PS2 && format==MC_FORMATTED;
-}
-#define DIR "/BASLUS-99999HOSPITAL"
-#define FILESAVE DIR "/GAME"
-static void msg(int n){notice=n;noticeTime=180;}
-static void savegame(void){
- if(!card()){msg(3);return;}
- if(mcMkDir(0,0,DIR)<0){msg(3);return;}syncmc();
- memset(&data,0,sizeof(data));data.magic=0x48535031;data.version=1;
- data.money=money;data.doctors=doctors;data.nurses=nurses;
- data.treated=treated;data.px=px;data.py=py;data.mode=mode;data.spawn=spawn;data.fast=fast;
- memcpy(data.tiles,tile,sizeof(tile));memcpy(data.patients,pat,sizeof(pat));data.checksum=checksum(&data);
- if(mcOpen(0,0,FILESAVE,O_WRONLY|O_CREAT|O_TRUNC)<0){msg(3);return;}
- int fd=syncmc();if(fd<0){msg(3);return;}
- int ok=0;if(mcWrite(fd,&data,sizeof(data))>=0)ok=syncmc()==sizeof(data);
- if(mcClose(fd)>=0){if(syncmc()<0)ok=0;}else ok=0;
- msg(ok?1:3);
-}
-static void loadgame(void){
- if(!card()){msg(3);return;}
- if(mcOpen(0,0,FILESAVE,O_RDONLY)<0){msg(3);return;}
- int fd=syncmc();if(fd<0){msg(3);return;}
- int ok=0;if(mcRead(fd,&data,sizeof(data))>=0)ok=syncmc()==sizeof(data);
- if(mcClose(fd)>=0)syncmc();
- if(!ok||data.magic!=0x48535031||data.version!=1||data.checksum!=checksum(&data)
- ||data.px<0||data.px>=W||data.py<0||data.py>=H||data.mode<0||data.mode>=4
- ||data.doctors<0||data.doctors>8||data.nurses<0||data.nurses>8||data.money<0||data.treated<0){msg(3);return;}
- for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(data.tiles[y][x]>4){msg(3);return;}
- for(int i=0;i<MAX_PAT;i++){Patient *p=&data.patients[i];if(p->active &&
- (p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H||p->stage<0||p->stage>3)){msg(3);return;}}
- money=data.money;doctors=data.doctors;nurses=data.nurses;staff=doctors+nurses;
- treated=data.treated;px=data.px;py=data.py;mode=data.mode;spawn=data.spawn;fast=!!data.fast;
- memcpy(tile,data.tiles,sizeof(tile));memcpy(pat,data.patients,sizeof(pat));msg(2);
-}
+static char padbuf[256] __attribute__((aligned(64)));
 
-/* Optional audio: if module loading fails, gameplay continues silently. */
-static int audio=0,beep=0,phase=0,ambient=0;
-static short pcm[512] __attribute__((aligned(64)));
-static void audio_init(void){
- int result=-1;
- if(SifLoadModule("rom0:LIBSD",0,NULL)<0)return;
- if(SifExecModuleBuffer(audsrv_irx,sizeof(audsrv_irx),0,NULL,&result)<0 || result<0)return;
- if(audsrv_init()!=0)return;
- struct audsrv_fmt_t fmt;fmt.freq=22050;fmt.bits=16;fmt.channels=1;
- if(audsrv_set_format(&fmt)!=0)return;
- audsrv_set_volume(35);audio=1;
-}
-static void audio_tick(void){
- if(!audio || audsrv_available()<(int)sizeof(pcm))return;
- for(int i=0;i<512;i++){
-  int sample=0;
-  if(beep>0){
-   phase=(phase+1)%32;
-   sample=(phase<16?1:-1)*(beep*12);
-   beep--;
-  }
-  if(!menu && !paused){
-   ambient=(ambient+1)%200;int wave=ambient<100?ambient:200-ambient;
-   sample+=(wave-50)*12;
-  }
-  pcm[i]=sample;
- }
- audsrv_play_audio((const char *)pcm,sizeof(pcm));
-}
-static void input(u32 b){
- u32 hit=b & ~prev;prev=b;
- if(hit && audio)beep=1800;
- if(hit & PAD_START){menu=!menu;choice=0;return;}
- if(menu){
-  if(hit & PAD_UP)choice=(choice+4)%5;
-  if(hit & PAD_DOWN)choice=(choice+1)%5;
-  if(hit & PAD_CIRCLE)menu=0;
-  if(hit & PAD_CROSS){
-   if(choice==0)savegame();
-   if(choice==1)loadgame();
-   if(choice==2 && money>=200 && doctors<8){money-=200;doctors++;staff=doctors+nurses;msg(4);}
-   if(choice==3 && money>=150 && nurses<8){money-=150;nurses++;staff=doctors+nurses;msg(4);}
-   if(choice==4)menu=0;
-  }
-  return;
- }
- if(hit & PAD_L2)camturn=(camturn+1)%4;
- if(hit & PAD_R2)camturn=(camturn+3)%4;
- /* d-pad follows the screen: rotate the step with the camera */
- {
-  static const int dir[4][2]={{0,-1},{1,0},{0,1},{-1,0}}; /* up,right,down,left */
-  const u32 key[4]={PAD_UP,PAD_RIGHT,PAD_DOWN,PAD_LEFT};
-  for(int i=0;i<4;i++)if(hit & key[i]){
-   int d=(i+4-camturn)%4,nx=px+dir[d][0],ny=py+dir[d][1];
-   if(nx>=0&&nx<W&&ny>=0&&ny<H){px=nx;py=ny;}
-  }
- }
- if(hit & PAD_L1)mode=(mode+3)%4;
- if(hit & PAD_R1)mode=(mode+1)%4;
- if(hit & PAD_CROSS){
-  if(mode==2 && roomcount(2)<1){msg(5);}
-  else if(!tile[py][px] && money>=cost[mode]){tile[py][px]=mode+1;money-=cost[mode];}
- }
- if(hit & PAD_CIRCLE){
-  int t=tile[py][px],busy=0;
-  for(int i=0;i<MAX_PAT;i++)if(pat[i].active && ((pat[i].x==px && pat[i].y==py)||(pat[i].tx==px && pat[i].ty==py)))busy=1;
-  if(t && !busy){tile[py][px]=0;money+=cost[t-1]/2;}
- }
-
- if(hit & PAD_TRIANGLE)paused=!paused;
- if(hit & PAD_SELECT)fast=!fast;
-}
-int main(void){
+static GSGLOBAL *video_init(void){
  dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,0);
  dmaKit_chan_init(DMA_CHANNEL_GIF);
  /* 3D needs more than the default 1 MB queue: a full map is about 2 MB. */
- GSGLOBAL *g=gsKit_init_global_custom(4*1024*1024,GS_RENDER_QUEUE_PER_POOLSIZE);g->Mode=GS_MODE_NTSC;g->Width=640;g->Height=448;
+ GSGLOBAL *g=gsKit_init_global_custom(4*1024*1024,GS_RENDER_QUEUE_PER_POOLSIZE);
+ g->Mode=GS_MODE_NTSC;g->Width=640;g->Height=448;
  gsKit_init_screen(g);gsKit_mode_switch(g,GS_ONESHOT);
  gsKit_clear(g,col(30,100,170));gsKit_queue_exec(g);gsKit_sync_flip(g);
- SifInitRpc(0);SifLoadModule("rom0:SIO2MAN",0,NULL);SifLoadModule("rom0:PADMAN",0,NULL);
+ return g;
+}
+int main(void){
+ GSGLOBAL *g=video_init();
+ SifInitRpc(0);
+ SifLoadModule("rom0:SIO2MAN",0,NULL);SifLoadModule("rom0:PADMAN",0,NULL);
  SifLoadModule("rom0:MCMAN",0,NULL);SifLoadModule("rom0:MCSERV",0,NULL);
- mcok=mcInit(MC_TYPE_MC)>=0;
- staff=doctors+nurses;
+ game_init();
+ save_init();
  audio_init();
- padInit(0);int ok=padPortOpen(0,0,padbuf);
+ padInit(0);
+ int pad=padPortOpen(0,0,padbuf);
  while(1){
-  struct padButtonStatus p;
-  if(ok && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&p))input(0xffff ^ p.btns);
-  if(!menu)sim();
- audio_tick();
-  if(noticeTime>0)noticeTime--;
-  gsKit_clear(g,col(26,42,54));
+  struct padButtonStatus status;
+  if(pad && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&status))ui_input(0xffff ^ status.btns);
+  if(!ui_menu_open()){
+   game_step();
+   if(!game.paused)fx_update();
+  }
+  audio_tick();
   camera_update();
-  world3d(g);
-  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-   if(tile[y][x]==1 && nurses>0)actor3d(g,x+.5f,y+.35f,2,0);
-   if(tile[y][x]==2 && doctors>0)actor3d(g,x+.21f,y+.55f,1,0);
-   if(tile[y][x]==3 && nurses>0)actor3d(g,x+.21f,y+.55f,2,0);
-  }
-  for(int i=0;i<MAX_PAT;i++)if(pat[i].active)
-   actor3d(g,pat[i].x+.5f+(i%3-1)*.2f,pat[i].y+.82f,0,(tick+i)%2);
-  u64 white=col(235,245,245);
-  rect(g,0,0,640,42,col(35,55,70));
-  label(g,12,8,"CASH",2,white);number(g,55,8,money,2,col(80,220,145));
-  label(g,155,8,"DOC",2,white);number(g,185,8,doctors,2,white);label(g,215,8,"NURSE",2,white);number(g,260,8,nurses,2,white);
-  label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
-  label(g,425,8,paused?"PAUSE":fast?"FAST":"PLAY",2,white);
-  label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
-  rect(g,0,410,640,38,col(35,55,70));
-  const char *names[4]={"RECEPTION","CLINIC","WARD","FLOOR"};
-  for(int i=0;i<4;i++){
-   int x=8+i*112;rect(g,x,416,104,25,i==mode?roomcol(i+1):col(55,75,85));
-   label(g,x+5,422,names[i],2,white);
-  }
-  number(g,465,422,cost[mode],2,white);
-
-  if(menu){
-   rect(g,175,90,290,260,col(32,49,65));label(g,195,105,"HOSPITAL MENU",3,white);
-   const char *items[5]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","RESUME"};
-   for(int i=0;i<5;i++){rect(g,190,135+i*36,260,30,i==choice?col(45,125,120):col(52,72,88));label(g,205,143+i*36,items[i],2,white);}
-  }
-  if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":"CARD ERROR",2,white);}
+  gsKit_clear(g,col(26,42,54));
+  world_draw(g);
+  fx_draw(g);
+  ui_draw(g);
   gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
  }
  return 0;
