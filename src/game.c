@@ -219,14 +219,15 @@ static void events(void){
  default:reputation_change(3);game.eventNotice=5;game.eventNoticeTime=150;audio_play(SFX_REPUTATION);break;
  }
 }
-static int older_waiting(const Patient *p,int room){
+static int older_waiting(const Patient *p,int roomType){
  for(int i=0;i<MAX_PAT;i++){const Patient *q=&game.pat[i];
   if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||q->ticket>=p->ticket)continue;
-  /* Only enforce FIFO against patients competing for this same room. A patient
-     with no route to this room must not block every later patient indefinitely. */
-  if(game_queue_room(i)==room+1||
-     (q->tx==room%W&&q->ty==room/W)||
-     (q->x>=0&&q->x<W&&q->y>=0&&q->y<H&&game.tile[q->y][q->x]==room))return 1;
+  /* Queue-room stores (tile index + 1), not a room type. Resolve it before
+     comparing, then preserve FIFO among patients heading to this service. */
+  int queued=game_queue_room(i);
+  if(queued>0){int tile=queued-1;if(tile<W*H&&game.tile[tile/W][tile%W]==roomType)return 1;}
+  if(q->tx>=0&&q->tx<W&&q->ty>=0&&q->ty<H&&game.tile[q->ty][q->tx]==roomType)return 1;
+  if(q->x>=0&&q->x<W&&q->y>=0&&q->y<H&&game.tile[q->y][q->x]==roomType)return 1;
  }return 0;
 }
 static void patience_tick(Patient *p){
