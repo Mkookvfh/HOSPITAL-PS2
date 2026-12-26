@@ -10,6 +10,7 @@ typedef struct {
  u32 magic,version,checksum;
  int money,doctors,nurses,treated,px,py,mode,spawn,fast;
  unsigned char tiles[H][W]; Patient patients[MAX_PAT]; unsigned char furniture[H][W]; int reputation,angry; unsigned char docFat[8],nurseFat[8],broken[H][W]; int levels[4],researchId,researchLeft;
+ int eventWait,outage; unsigned int eventSeed;
 } Save;
 extern char padbuf[256];
 extern unsigned char tile[H][W],furn[H][W];
