@@ -186,7 +186,7 @@ static int valid(const SaveV7 *s){
  }
  for(int i=0;i<MAX_PAT;i++){const Patient *p=&s->patients[i];if(!p->active)continue;
   if(p->x<0||p->x>=W||p->y<0||p->y>=H||p->tx<0||p->tx>=W||p->ty<0||p->ty>=H||
-   p->stage<0||p->stage>3||p->disease<0||p->disease>=DISEASES||p->severity<1||p->severity>5||
+   p->stage<0||p->stage>4||p->disease<0||p->disease>=DISEASES||p->severity<1||p->severity>5||
    p->patience<0||p->patience>100||p->satisfaction<0||p->satisfaction>100||p->mood<0||p->mood>3||p->scene<0||p->scene>24||p->wealth<0||p->wealth>1||p->vip<0||p->vip>1||p->ticket<1||p->queue<0||p->queue>1)return 0;
  }
  return 1;
