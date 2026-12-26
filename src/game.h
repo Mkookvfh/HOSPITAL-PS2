@@ -21,6 +21,7 @@ typedef enum {
 typedef struct {
  int active,x,y,stage,wait,tx,ty,disease;
  int severity,patience,wealth,vip,ticket,queue;
+ int satisfaction,mood,scene; /* 0 calm, 1 happy, 2 unhappy, 3 angry */
 } Patient;
 
 typedef enum { STAFF_IDLE=0, STAFF_TREATING=1, STAFF_RESTING=2, STAFF_TRAINING=3 } StaffState;
@@ -56,7 +57,9 @@ int game_active_patients(void);
 int game_patient_spawn_interval(void);
 int game_patient_uses(int x,int y);
 int game_queue_room(int slot); /* room tile index + 1, zero when not queued */
-int game_patient_treating(int slot); /* true only while assigned staff is treating this patient */
+int game_patient_treating(int slot);
+int game_queue_count(int roomType);
+int game_patient_happiness(int slot); /* true only while assigned staff is treating this patient */
 const char *game_disease_name(int disease);
 int game_disease_room(int disease); /* tile type: clinic=2, ward=3 */
 int game_disease_base_time(int disease);
