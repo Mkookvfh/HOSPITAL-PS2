@@ -11,6 +11,7 @@ static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 void game_init(void){
  memset(&game,0,sizeof(game));
  game.px=5;game.py=5;game.money=1500;game.doctors=1;game.nurses=1;
+ game.doctor_staff[0].active=1;game.nurse_staff[0].active=1;
  game.reputation=50;game.eventWait=180;game.eventSeed=0x51a7u;game.nextTicket=1;
 }
 int game_room_count(int type){
@@ -88,11 +89,28 @@ int game_patient_spawn_interval(void){
  if(interval<4)interval=4;
  return interval;
 }
-static int duration(int work,int level,int staff){
- work-=level;
- if(work<1)work=1;
- if(staff<1)staff=1;
- return (work+staff-1)/staff;
+static int duration(int work,int level,int fatigue){
+ work-=level;if(work<1)work=1;
+ if(fatigue<0)fatigue=0;
+ return work+fatigue/25;
+}
+static void staff_begin_tick(StaffMember *staff){
+ for(int i=0;i<MAX_STAFF;i++)if(staff[i].active){
+  if(staff[i].state==STAFF_TREATING)staff[i].state=staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;
+  if(staff[i].state==STAFF_RESTING){if(staff[i].fatigue>3)staff[i].fatigue-=3;else staff[i].fatigue=0;if(staff[i].fatigue<90)staff[i].state=STAFF_IDLE;}
+  else if(staff[i].state==STAFF_IDLE&&staff[i].fatigue>0)staff[i].fatigue--;
+ }
+}
+static int staff_assign(StaffMember *staff){
+ int best=-1,bestFatigue=101;
+ for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE&&staff[i].fatigue<bestFatigue){best=i;bestFatigue=staff[i].fatigue;}
+ if(best>=0)staff[best].state=STAFF_TREATING;return best;
+}
+static void staff_worked(StaffMember *staff,int index){if(index>=0){staff[index].fatigue+=2;if(staff[index].fatigue>100)staff[index].fatigue=100;}}
+int game_average_fatigue(int nurse){
+ StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;int total=0,count=0;
+ for(int i=0;i<MAX_STAFF;i++)if(staff[i].active){total+=staff[i].fatigue;count++;}
+ return count?(total+count/2)/count:0;
 }
 static int treatment_work(int stage,const Patient *p){
  if(stage==1)
@@ -182,6 +200,7 @@ void game_step(void){
  if(game.paused)return;
  if(++game.frame<(game.fast?6:12))return;
  game.frame=0;game.tick++;
+ staff_begin_tick(game.doctor_staff);staff_begin_tick(game.nurse_staff);
  if(++game.spawn>=game_patient_spawn_interval()){
   game.spawn=0;
   spawn_patient(0,0);
@@ -194,7 +213,6 @@ void game_step(void){
   int j=count;while(j>0&&game.pat[order[j-1]].ticket>game.pat[i].ticket){order[j]=order[j-1];j--;}
   order[j]=i;count++;
  }
- int doctorsUsed=0,nursesUsed=0;
  for(int k=0;k<count;k++){
   Patient *p=&game.pat[order[k]];if(!p->active)continue;
   if(p->stage==3){p->active=0;audio_play(SFX_LEAVE);continue;}
@@ -209,15 +227,16 @@ void game_step(void){
   if(ox!=p->x||oy!=p->y){p->wait=0;continue;}
   if(p->stage==0){p->stage=1;p->wait=0;p->ticket=ticket_next();continue;}
   if(p->stage==1){
-   if(game.doctors<=0||doctorsUsed>=game.doctors){patience_tick(p);continue;}
-   doctorsUsed++;
-   if(++p->wait>=duration(treatment_work(1,p),game.level[1],game.doctors)){
-    p->stage=2;p->wait=0;p->ticket=ticket_next();audio_play(SFX_TREAT);
-   }
+   int si=staff_assign(game.doctor_staff);if(si<0){patience_tick(p);continue;}
+   StaffMember *worker=&game.doctor_staff[si];int target=duration(treatment_work(1,p),game.level[1],worker->fatigue);
+   staff_worked(game.doctor_staff,si);
+   if(++p->wait>=target){if(worker->fatigue>=75&&(random_next()%100u)<3u){p->wait=target-1;reputation_change(-1);}
+    else{p->stage=2;p->wait=0;p->ticket=ticket_next();audio_play(SFX_TREAT);}}
   }else if(p->stage==2){
-   if(game.nurses<=0||nursesUsed>=game.nurses){patience_tick(p);continue;}
-   nursesUsed++;
-   if(++p->wait>=duration(treatment_work(2,p),game.level[2],game.nurses))cure(p);
+   int si=staff_assign(game.nurse_staff);if(si<0){patience_tick(p);continue;}
+   StaffMember *worker=&game.nurse_staff[si];int target=duration(treatment_work(2,p),game.level[2],worker->fatigue);
+   staff_worked(game.nurse_staff,si);
+   if(++p->wait>=target){if(worker->fatigue>=75&&(random_next()%100u)<3u){p->wait=target-1;reputation_change(-1);}else cure(p);}
   }
  }
 }
@@ -239,10 +258,16 @@ ActionResult game_sell(void){
  game.tile[y][x]=0;game.broken[y][x]=0;game.money+=build_cost[t-1]/2;audio_play(SFX_SELL);return ACT_OK;
 }
 ActionResult game_hire(int nurse){
- int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;
- if(*count>=MAX_STAFF)return ACT_MAX;
- if(game.money<price)return ACT_NO_MONEY;
+ int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
+ if(*count>=MAX_STAFF)return ACT_MAX;if(game.money<price)return ACT_NO_MONEY;
+ for(int i=0;i<MAX_STAFF;i++)if(!staff[i].active){staff[i].active=1;staff[i].fatigue=0;staff[i].state=STAFF_IDLE;break;}
  game.money-=price;(*count)++;audio_play(SFX_HIRE);return ACT_OK;
+}
+ActionResult game_fire(int nurse){
+ int *count=nurse?&game.nurses:&game.doctors,refund=nurse?75:100;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
+ if(*count<=0)return ACT_MAX;
+ for(int i=MAX_STAFF-1;i>=0;i--)if(staff[i].active){memset(&staff[i],0,sizeof(staff[i]));(*count)--;game.money+=refund;audio_play(SFX_SELL);return ACT_OK;}
+ *count=0;return ACT_MAX;
 }
 int game_upgrade_money(int room){return 400*(game.level[room]+1);}
 int game_upgrade_research(int room){return 10*(game.level[room]+1);}
