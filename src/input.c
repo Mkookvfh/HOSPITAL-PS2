@@ -34,6 +34,7 @@ void input_handle(u32 b){
  if(hit & PAD_L1){if(b & PAD_R2)viewRot=(viewRot+3)%4;else mode=(mode+6)%7;}
  if(hit & PAD_R1){if(b & PAD_R2)viewRot=(viewRot+1)%4;else mode=(mode+1)%7;}
  if(hit & PAD_CROSS){
+  if(!heldFurniture && repairroom(px,py))return;
   if(heldFurniture){
    if(tile[py][px]==4 && !furn[py][px] && !patient_uses(px,py)){
     furn[py][px]=heldFurniture;heldFurniture=0;heldX=-1;heldY=-1;msg(9);
@@ -70,7 +71,7 @@ void input_handle(u32 b){
     }
    }
    if(affected){reputation-=15;if(reputation<0)reputation=0;msg(10);}
-   tile[py][px]=0;money+=cost[t-1]/2;
+   broken[py][px]=0;tile[py][px]=0;money+=cost[t-1]/2;
   }
  }
 
