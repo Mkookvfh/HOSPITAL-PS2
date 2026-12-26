@@ -121,7 +121,7 @@ static void from_v1(void){
  init_staff(s->doctor_staff,s->doctors,0);init_staff(s->nurse_staff,s->nurses,1);
 }
 static void from_v2(void){
- SaveV2 old=data.v2;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;
+ SaveV2 old=data.v2;memset(&data,0,sizeof(data));SaveV6 *s=&data.v6;
  s->magic=MAGIC;s->version=6;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
  s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
  s->research=old.research;s->music=old.music;memcpy(s->level,old.level,sizeof(old.level));
@@ -130,19 +130,19 @@ static void from_v2(void){
   p->active=a->active;p->x=a->x;p->y=a->y;p->stage=a->stage;p->wait=a->wait;p->tx=a->tx;p->ty=a->ty;
   p->disease=a->disease;p->severity=1;p->patience=100;p->ticket=i+1;
  }
- init_staff(s->doctor_staff,s->doctors);init_staff(s->nurse_staff,s->nurses);
+ init_staff(s->doctor_staff,s->doctors,0);init_staff(s->nurse_staff,s->nurses,1);
 }
 static void init_staff(StaffMember *staff,int count,int nurse){
  memset(staff,0,sizeof(StaffMember)*MAX_STAFF);if(count>MAX_STAFF)count=MAX_STAFF;
  for(int i=0;i<count;i++){staff[i].active=1;staff[i].state=STAFF_IDLE;staff[i].skill=50;staff[i].salary=nurse?60:80;staff[i].happiness=100;}
 }
 static void from_v3(void){
- SaveV3 old=data.v3;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;memcpy(s,&old,sizeof(old));s->version=5;
- init_staff(s->doctor_staff,s->doctors);init_staff(s->nurse_staff,s->nurses);
+ SaveV3 old=data.v3;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;memcpy(s,&old,sizeof(old));s->version=6;
+ init_staff(s->doctor_staff,s->doctors,0);init_staff(s->nurse_staff,s->nurses,1);
 }
 static void from_v4(void){
  SaveV4 old=data.v4;memset(&data,0,sizeof(data));SaveV6 *s=&data.v6;
- memcpy(s,&old,offsetof(SaveV4,doctor_staff));s->version=5;
+ memcpy(s,&old,offsetof(SaveV4,doctor_staff));s->version=6;
  for(int i=0;i<MAX_STAFF;i++){
   s->doctor_staff[i].active=old.doctor_staff[i].active;
   s->doctor_staff[i].fatigue=old.doctor_staff[i].fatigue;
