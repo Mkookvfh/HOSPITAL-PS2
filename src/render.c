@@ -164,7 +164,8 @@ void render_frame(GSGLOBAL *g){
   label(g,155,8,"DOC",2,white);number(g,185,8,doctors,2,white);label(g,215,8,"NURSE",2,white);number(g,260,8,nurses,2,white);
   label(g,300,8,"CURED",2,white);number(g,350,8,treated,2,white);
   label(g,425,8,heldFurniture?"MOVE ITEM":paused?"PAUSE":fast?"FAST":"PLAY",2,white);
-  label(g,505,8,roomcount(2)>0?"WARD OPEN":"BUILD CLINIC",2,white);
+  
+  label(g,480,28,"DFAT",1,white);number(g,500,28,avgfat(docFat,doctors),1,white);label(g,535,28,"NFAT",1,white);number(g,555,28,avgfat(nurseFat,nurses),1,white);
   label(g,12,28,"L2 R2 ZOOM",1,white);label(g,72,28,"R2 L1 R1 ROT",1,white);label(g,145,28,"ZOOM",1,white);number(g,170,28,(int)(zoomScale[zoomLevel]*100),1,white);number(g,195,28,viewRot*90,1,white);
   rect(g,0,386,300,24,col(35,55,70));
   if(paused || menu)label(g,8,393,"SIM PAUSED",2,white);
@@ -183,9 +184,10 @@ void render_frame(GSGLOBAL *g){
   number(g,583,422,cost[mode],2,white);
 
   if(menu){
-   rect(g,175,90,290,260,col(32,49,65));label(g,195,105,"HOSPITAL MENU",3,white);
-   const char *items[5]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","RESUME"};
-   for(int i=0;i<5;i++){rect(g,190,135+i*36,260,30,i==choice?col(45,125,120):col(52,72,88));label(g,205,143+i*36,items[i],2,white);}
+   rect(g,175,90,290,260,col(32,49,65));label(g,195,95,"HOSPITAL MENU",3,white);
+   const char *items[7]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR 100","FIRE NURSE 75","RESUME"};
+   for(int i=0;i<7;i++){rect(g,190,120+i*27,260,24,i==choice?col(45,125,120):col(52,72,88));label(g,205,126+i*27,items[i],2,white);}
+   label(g,195,320,"DOC FAT",1,white);number(g,235,320,avgfat(docFat,doctors),1,white);label(g,300,320,"NURSE FAT",1,white);number(g,355,320,avgfat(nurseFat,nurses),1,white);
   }
   if(noticeTime>0){rect(g,160,365,320,30,col(35,55,70));label(g,205,373,notice==1?"SAVED":notice==2?"LOADED":notice==4?"HIRED":notice==5?"BUILD CLINIC FIRST":notice==6?"PLACE ITEM FIRST":notice==7?"ITEM PICKED UP":notice==8?"SPACE UNAVAILABLE":notice==9?"ITEM PLACED":notice==10?"ROOM PENALTY":"CARD ERROR",2,white);}
     gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
