@@ -107,9 +107,9 @@ int save_game(int music_on){
  if(ok)audio_play(SFX_SAVE);else audio_play(SFX_ERROR);
  return ok;
 }
-static void init_staff(StaffMember *staff,int count);
+static void init_staff(StaffMember *staff,int count,int nurse);
 static void from_v1(void){
- SaveV1 old=data.v1;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;
+ SaveV1 old=data.v1;memset(&data,0,sizeof(data));SaveV6 *s=&data.v6;
  s->magic=MAGIC;s->version=6;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
  s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
  s->music=1;s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=MAX_PAT+1;
@@ -118,11 +118,11 @@ static void from_v1(void){
   p->active=a->active;p->x=a->x;p->y=a->y;p->stage=a->stage;p->wait=a->wait;p->tx=a->tx;p->ty=a->ty;
   p->disease=i%4;p->severity=1;p->patience=100;p->ticket=i+1;
  }
- init_staff(s->doctor_staff,s->doctors);init_staff(s->nurse_staff,s->nurses);
+ init_staff(s->doctor_staff,s->doctors,0);init_staff(s->nurse_staff,s->nurses,1);
 }
 static void from_v2(void){
  SaveV2 old=data.v2;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;
- s->magic=MAGIC;s->version=5;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
+ s->magic=MAGIC;s->version=6;s->money=old.money;s->doctors=old.doctors;s->nurses=old.nurses;
  s->treated=old.treated;s->px=old.px;s->py=old.py;s->mode=old.mode;s->spawn=old.spawn;s->fast=old.fast;
  s->research=old.research;s->music=old.music;memcpy(s->level,old.level,sizeof(old.level));
  s->reputation=50;s->eventWait=180;s->eventSeed=0x51a7u;s->nextTicket=MAX_PAT+1;memcpy(s->tiles,old.tiles,sizeof(old.tiles));
@@ -132,9 +132,9 @@ static void from_v2(void){
  }
  init_staff(s->doctor_staff,s->doctors);init_staff(s->nurse_staff,s->nurses);
 }
-static void init_staff(StaffMember *staff,int count){
+static void init_staff(StaffMember *staff,int count,int nurse){
  memset(staff,0,sizeof(StaffMember)*MAX_STAFF);if(count>MAX_STAFF)count=MAX_STAFF;
- for(int i=0;i<count;i++){staff[i].active=1;staff[i].state=STAFF_IDLE;staff[i].skill=50;staff[i].salary=80;staff[i].happiness=100;}
+ for(int i=0;i<count;i++){staff[i].active=1;staff[i].state=STAFF_IDLE;staff[i].skill=50;staff[i].salary=nurse?60:80;staff[i].happiness=100;}
 }
 static void from_v3(void){
  SaveV3 old=data.v3;memset(&data,0,sizeof(data));SaveV5 *s=&data.v5;memcpy(s,&old,sizeof(old));s->version=5;
