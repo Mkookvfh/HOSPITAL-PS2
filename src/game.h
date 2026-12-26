@@ -1,26 +1,32 @@
 /* Game state and rules. No drawing or platform code here. */
 #ifndef GAME_H
 #define GAME_H
-
 #define W 16
 #define H 12
 #define MAX_PAT 12
-#define DISEASES 3
-#define ROOM_TYPES 3 /* reception, clinic, ward; tile value 4 is plain floor */
-#define MAX_LEVEL 2  /* shown to the player as LV1..LV3 */
+#define DISEASES 4
+#define ROOM_TYPES 3
+#define MAX_LEVEL 2
 #define MAX_STAFF 8
 
-typedef struct { int active,x,y,stage,wait,tx,ty,disease; } Patient;
+typedef struct {
+ int active,x,y,stage,wait,tx,ty,disease;
+ int severity,patience,wealth,vip,ticket,queue;
+} Patient;
 
 typedef struct {
  unsigned char tile[H][W];
+ unsigned char broken[H][W];
  Patient pat[MAX_PAT];
  int money,doctors,nurses,treated;
- int research;            /* research points earned by curing */
- int level[ROOM_TYPES];   /* upgrade level per room type */
- int px,py,mode;          /* cursor and selected build type */
+ int research;
+ int level[ROOM_TYPES];
+ int px,py,mode;
  int spawn,fast,paused;
  int frame,tick;
+ int reputation,angry;
+ int eventWait,outage,eventNotice,eventNoticeTime;
+ unsigned int eventSeed,nextTicket;
 } Game;
 
 typedef enum {
@@ -30,15 +36,16 @@ typedef enum {
 
 extern Game game;
 extern const int build_cost[4];
-
 void game_init(void);
-void game_step(void); /* call once per video frame */
+void game_step(void);
 int game_room_count(int type);
+int game_active_patients(void);
+int game_patient_uses(int x,int y);
 ActionResult game_build(void);
 ActionResult game_sell(void);
 ActionResult game_hire(int nurse);
-ActionResult game_upgrade(int room); /* 0..ROOM_TYPES-1 */
+ActionResult game_upgrade(int room);
 int game_upgrade_money(int room);
 int game_upgrade_research(int room);
-
+int game_repair(void);
 #endif
