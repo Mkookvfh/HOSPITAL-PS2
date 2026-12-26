@@ -18,13 +18,28 @@ void game_queue_reset(void){
  memset(patientQueueRoom,0,sizeof(patientQueueRoom));
  for(int i=0;i<MAX_STAFF;i++){doctorPatient[i]=-1;nursePatient[i]=-1;}
 }
+typedef struct {const char *name;int room,baseTime,reward,contagious;} DiseaseDef;
+static const DiseaseDef diseaseDefs[DISEASES]={
+ {"Routine",2,5,120,0},
+ {"Moderate",2,8,220,0},
+ {"Complex",3,12,420,0},
+ {"Critical Case",3,17,760,1},
+ {"Bouncy Brain Syndrome",2,7,190,0},
+ {"Moonlight Fever",3,10,360,0}
+};
+const char *game_disease_name(int d){return d>=0&&d<DISEASES?diseaseDefs[d].name:"Unknown";}
+int game_disease_room(int d){return d>=0&&d<DISEASES?diseaseDefs[d].room:2;}
+int game_disease_base_time(int d){return d>=0&&d<DISEASES?diseaseDefs[d].baseTime:5;}
+int game_disease_reward(int d){return d>=0&&d<DISEASES?diseaseDefs[d].reward:100;}
+int game_disease_contagious(int d){return d>=0&&d<DISEASES?diseaseDefs[d].contagious:0;}
 const int build_cost[4]={100,250,350,25};
 static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
  memset(&game,0,sizeof(game));game_queue_reset();
  game.px=5;game.py=5;game.money=1500;game.doctors=1;game.nurses=1;
- game.doctor_staff[0].active=1;game.nurse_staff[0].active=1;
+ game.doctor_staff[0].active=1;game.doctor_staff[0].skill=50;
+ game.nurse_staff[0].active=1;game.nurse_staff[0].skill=50;
  game.reputation=50;game.eventWait=180;game.eventSeed=0x51a7u;game.nextTicket=1;
 }
 int game_room_count(int type){
@@ -123,10 +138,19 @@ int game_patient_spawn_interval(void){
  if(interval<4)interval=4;
  return interval;
 }
-static int duration(int work,int level,int fatigue){
- work-=level;if(work<1)work=1;
- if(fatigue<0)fatigue=0;
- return work+fatigue/25;
+static int duration(const Patient *p,int roomLevel,int fatigue,int skill){
+ int work=game_disease_base_time(p->disease)+(p->severity-1)*2;
+ if(fatigue<0)fatigue=0;if(skill<0)skill=0;if(skill>100)skill=100;
+ work-=roomLevel+skill/25;
+ work+=fatigue/30;
+ return work<2?2:work;
+}
+static int treatment_failure_chance(int fatigue,int skill){
+ int chance=2+fatigue/18-skill/20;
+ if(chance<0)chance=0;if(chance>10)chance=10;return chance;
+}
+static void staff_skill_up(StaffMember *staff,int index){
+ if(index>=0&&staff[index].skill<100)staff[index].skill++;
 }
 static void staff_begin_tick(StaffMember *staff,int nurse){
  int *assignment=nurse?nursePatient:doctorPatient;
@@ -166,19 +190,20 @@ int game_average_fatigue(int nurse){
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active){total+=staff[i].fatigue;count++;}
  return count?(total+count/2)/count:0;
 }
-static int treatment_work(int stage,const Patient *p){
- if(stage==1)
-  return 4+p->disease*2+(p->severity-1)*2;
- return 5+p->disease*3+(p->severity-1)*3;
+int game_average_skill(int nurse){
+ StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;int total=0,count=0;
+ for(int i=0;i<MAX_STAFF;i++)if(staff[i].active){total+=staff[i].skill;count++;}
+ return count?(total+count/2)/count:0;
 }
-static void cure(Patient *p){
- int pay=150+p->disease*60+(p->severity-1)*30;
+static void cure(Patient *p,const StaffMember *worker,int roomType){
+ int skill=worker?worker->skill:50,level=game.level[roomType-1];
+ int pay=game_disease_reward(p->disease)+(p->severity-1)*25;
  pay+=(p->wealth?100:0)+(p->vip?500:0);
- pay+=pay*game.level[2]*10/100;
+ pay=pay*(100+skill/4+level*12)/100;
  game.money+=pay;
  game.treated++;
  game.research+=1+p->disease;
- reputation_change(1+p->disease*2+p->severity/2+(p->vip?3:0));
+ reputation_change(1+p->disease+(p->severity/2)+(p->vip?3:0));
  p->stage=3;p->wait=0;p->queue=0;
  fx_money(p->x+.5f,p->y+.5f,pay);
  fx_cure(p->x+.5f,p->y+.5f,p->disease);
@@ -191,14 +216,15 @@ static unsigned int random_next(void){
 static int roll_disease(void){
  int reputation=clamp_reputation(game.reputation);
  int roll=(int)(random_next()%100u);
- int critical=4+(reputation*16)/100;
- int complex=13+(reputation*10)/100;
- int moderate=28+(reputation*2)/100;
- if(roll<critical)return DISEASE_CRITICAL;
- roll-=critical;
- if(roll<complex)return DISEASE_COMPLEX;
- roll-=complex;
- if(roll<moderate)return DISEASE_MODERATE;
+ int critical=3+(reputation*9)/100;
+ int complex=8+(reputation*7)/100;
+ int moderate=18+(reputation*8)/100;
+ int bouncy=9,wardOnly=7;
+ if(roll<critical)return DISEASE_CRITICAL;roll-=critical;
+ if(roll<complex)return DISEASE_COMPLEX;roll-=complex;
+ if(roll<moderate)return DISEASE_MODERATE;roll-=moderate;
+ if(roll<bouncy)return DISEASE_BOUNCY;roll-=bouncy;
+ if(roll<wardOnly)return DISEASE_WARD_ONLY;
  return DISEASE_ROUTINE;
 }
 static void spawn_patient(int vip,int eventSpawn){
@@ -288,18 +314,23 @@ void game_step(void){
   if(p->x!=p->tx||p->y!=p->ty){patience_tick(p);continue;}
   if(p->queue){patience_tick(p);continue;}
   if(ox!=p->x||oy!=p->y){p->wait=0;continue;}
-  if(p->stage==0){p->stage=1;p->wait=0;p->ticket=ticket_next();continue;}
-  if(p->stage==1){
-   int si=staff_assign(game.doctor_staff,0,p);if(si<0){patience_tick(p);continue;}
-   StaffMember *worker=&game.doctor_staff[si];int target=duration(treatment_work(1,p),game.level[1],worker->fatigue);
-   staff_worked(game.doctor_staff,si);
-   if(++p->wait>=target){if(worker->fatigue>=75&&(random_next()%100u)<3u){p->wait=target-1;reputation_change(-1);}
-    else{staff_release_patient(p);p->stage=2;p->wait=0;p->ticket=ticket_next();audio_play(SFX_TREAT);}}
-  }else if(p->stage==2){
-   int si=staff_assign(game.nurse_staff,1,p);if(si<0){patience_tick(p);continue;}
-   StaffMember *worker=&game.nurse_staff[si];int target=duration(treatment_work(2,p),game.level[2],worker->fatigue);
-   staff_worked(game.nurse_staff,si);
-   if(++p->wait>=target){if(worker->fatigue>=75&&(random_next()%100u)<3u){p->wait=target-1;reputation_change(-1);}else{staff_release_patient(p);cure(p);}}
+  if(p->stage==0){p->stage=game_disease_room(p->disease)-1;p->wait=0;p->ticket=ticket_next();continue;}
+  if(p->stage==1||p->stage==2){
+   int nurse=p->stage==2,roomType=p->stage+1;
+   StaffMember *team=nurse?game.nurse_staff:game.doctor_staff;
+   int si=staff_assign(team,nurse,p);if(si<0){patience_tick(p);continue;}
+   StaffMember *worker=&team[si];
+   int target=duration(p,game.level[roomType-1],worker->fatigue,worker->skill);
+   staff_worked(team,si);
+   if(++p->wait>=target){
+    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill)){
+     p->wait=target-1;reputation_change(-1);
+    }else{
+     staff_skill_up(team,si);
+     staff_release_patient(p);
+     cure(p,worker,roomType);
+    }
+   }
   }
  }
 }
