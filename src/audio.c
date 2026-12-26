@@ -89,9 +89,11 @@ static int voice_sample(Voice *v){
  return square(v->phase)*amp;
 }
 void audio_mix(short *out,int n){
+ int patients=game_active_patients();if(patients>8)patients=8;
+ u32 hum_inc=increment(48u+(unsigned int)patients*2u);
  for(int i=0;i<n;i++){
   int s=music?music_sample():0;
-  hum_phase+=increment(48u+(unsigned int)(game_active_patients()>8?8:game_active_patients())*2u);
+  hum_phase+=hum_inc;
   s+=square(hum_phase)*45;
   for(int k=0;k<VOICES;k++)s+=voice_sample(&voice[k]);
   if(s>32767)s=32767;
