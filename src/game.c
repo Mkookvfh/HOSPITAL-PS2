@@ -297,7 +297,7 @@ static int older_waiting(const Patient *p,int roomType){
 }
 static void patience_tick(Patient *p){
  if(p->patience>0)p->patience--;
- if((p->wait%3)==0&&p->satisfaction>0)p->satisfaction--;
+ if((p->wait%2)==0&&p->satisfaction>0)p->satisfaction--;
  if(p->patience<=0){
   staff_release_patient(p);game.angry++;reputation_change(-3);
   if((random_next()%100u)<35u){p->scene=24;p->mood=3;p->stage=4;p->queue=0;audio_play(SFX_LEAVE);}
