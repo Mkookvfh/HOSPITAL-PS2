@@ -52,9 +52,9 @@ The output is `HOSPITAL.ELF`. Run it from a homebrew launcher, OPL-compatible se
 - **Cure effects:** successful treatment creates a bounded six-particle sparkle burst alongside the existing rising cash popup. Effects use simple GS sprites and a fixed small pool to keep PS2 rendering cost predictable.
 - **Research and upgrades:** curing patients awards research points. Spend cash and research in the Start menu to improve reception, clinic and ward performance, up to level 3.
 - **Procedural audio:** the game synthesises music, ambient hospital hum and distinct cues for building, demolition, hiring, arrival, treatment, curing, leaving, repair, save/load, upgrades and errors. No external WAV/ADP files are required.
-- **Individual staff:** up to 8 doctors and 8 nurses are stored separately. Each has 0–100 fatigue and an idle, treating or resting state. The least-fatigued available worker is assigned first; fatigue rises during treatment, recovers while idle, and high fatigue slows care and adds a small treatment setback/reputation risk. Staff at 90 fatigue automatically rest and recover faster.
-- **Staff management:** hire doctors for 200 and nurses for 150; firing returns 50% (100/75). The Start menu displays average doctor and nurse fatigue.
-- **Memory-card saves:** version 4 stores individual staff fatigue/state alongside all existing game data. Existing version 1, 2 and 3 saves are migrated when loaded.
+- **Individual staff:** up to 8 doctors and 8 nurses are stored separately. Each has fatigue, skill, salary, happiness and idle/treating/resting/training states. The least-fatigued available worker is assigned first; fatigue rises during treatment, recovers while idle, and staff at 90 fatigue automatically rest and recover faster.
+- **Staff management and training:** hire doctors for 200 and nurses for 150; firing returns 50% (100/75). Doctors earn 80 and nurses 60 per payroll cycle (60 simulation ticks). If payroll cannot be paid, happiness and reputation decrease. Train the lowest-skilled idle worker for 250 (doctor) or 200 (nurse); training takes 30 simulation ticks and adds 5 skill. Skill improves treatment speed, success chance and rewards. The menu shows fatigue/skill/happiness averages and total payroll. Room-specific staff assignment remains a future feature.
+- **Memory-card saves:** version 6 stores staff fatigue, skill, salary, happiness and training state, and migrates versions 1–5 alongside all existing game data. Existing version 1, 2 and 3 saves are migrated when loaded.
 
 ## Source layout
 
