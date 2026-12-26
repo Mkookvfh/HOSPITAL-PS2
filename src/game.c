@@ -213,6 +213,7 @@ static void patient_mood(Patient *p){
 static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
  int quality=skill/8+level*7-(worker?worker->fatigue/20:0)-(p->severity-1)*2;
+ quality+=(game_cleanliness()-70)/10;
  p->satisfaction+=quality;
  if(p->satisfaction>100)p->satisfaction=100;
  if(p->satisfaction<0)p->satisfaction=0;
