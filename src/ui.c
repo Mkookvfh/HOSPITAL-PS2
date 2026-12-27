@@ -67,8 +67,8 @@ static void move_cursor(u32 hit){
  static const int dir[4][2]={{0,-1},{1,0},{0,1},{-1,0}}; /* up,right,down,left */
  const u32 key[4]={PAD_UP,PAD_RIGHT,PAD_DOWN,PAD_LEFT};
  for(int i=0;i<4;i++)if(hit & key[i]){
-  int d=(i+4-camturn)%4,nx=game.px+dir[d][0],ny=game.py+dir[d][1];
-  if(nx>=0&&nx<W&&ny>=0&&ny<H){game.px=nx;game.py=ny;audio_play(SFX_MOVE);}
+  int d=(i+4-camera_cursor_turn())%4,nx=game.px+dir[d][0],ny=game.py+dir[d][1];
+  if(nx>=0&&nx<W&&ny>=0&&ny<H){game.px=nx;game.py=ny;camera_cursor_moved();audio_play(SFX_MOVE);}
  }
 }
 void ui_input(u32 buttons){
