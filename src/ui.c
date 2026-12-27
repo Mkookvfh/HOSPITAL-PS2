@@ -2,6 +2,7 @@
 #include "gfx.h"
 #include "ui.h"
 #include "game.h"
+#include "map.h"
 #include "save.h"
 #include "audio.h"
 #include "fx.h"
