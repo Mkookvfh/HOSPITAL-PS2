@@ -255,8 +255,8 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   if(diagFill>0)gsKit_prim_sprite(g,s.x-17,s.y-38,s.x-17+diagFill,s.y-36,Z_OVERLAY+4,dxColor);
  }
  if(p->stage==2){
-  const char *status=p->diagnosisForced?(p->diagnosisConfidence<game_disease_diagnosis_threshold(p->disease)?"RISK":"FORCE"):"READY";
-  u64 statusColor=p->diagnosisForced?col(255,175,65):col(95,230,155);
+  const char *status=game_patient_retry_ticks(slot)>0?"RETRY":p->diagnosisForced?(p->diagnosisConfidence<game_disease_diagnosis_threshold(p->disease)?"RISK":"FORCE"):"READY";
+  u64 statusColor=(game_patient_retry_ticks(slot)>0||p->diagnosisForced)?col(255,175,65):col(95,230,155);
   label(g,s.x-18,s.y-49,status,1,Z_OVERLAY+4,statusColor);
   world_number(g,s.x+20,s.y-49,p->diagnosisConfidence,1,Z_OVERLAY+4,col(245,250,255));
  }
