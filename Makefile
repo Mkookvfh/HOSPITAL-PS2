@@ -10,6 +10,8 @@ all: $(EE_BIN)
 test:
 	gcc -std=c99 -Wall -Wextra -Isrc tests/test_map.c src/map.c -o /tmp/hospital-map-tests
 	/tmp/hospital-map-tests
+	gcc -std=c99 -Wall -Wextra -Isrc tests/test_construction.c src/construction.c src/map.c -o /tmp/hospital-room-tests
+	/tmp/hospital-room-tests
 	python3 tests/test_contracts.py
 
 $(EE_OBJS): $(wildcard src/*.h) Makefile

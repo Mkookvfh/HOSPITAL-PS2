@@ -19,11 +19,16 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v4
-      - name: Run portable regression tests
+      - name: Run Map Query unit tests
         run: |
           gcc -std=c99 -Wall -Wextra -Isrc tests/test_map.c src/map.c -o /tmp/hospital-map-tests
           /tmp/hospital-map-tests
-          python3 tests/test_contracts.py
+      - name: Run Room Validation unit tests
+        run: |
+          gcc -std=c99 -Wall -Wextra -Isrc tests/test_construction.c src/construction.c src/map.c -o /tmp/hospital-room-tests
+          /tmp/hospital-room-tests
+      - name: Run FIFO, Tick and Save regression contracts
+        run: python3 tests/test_contracts.py
       - name: Compile
         run: |
           export PS2DEV=/usr/local/ps2dev

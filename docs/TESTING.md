@@ -11,6 +11,7 @@ make test
 - `tests/test_map.c` compiles the production `src/map.c` and tests room anchors,
   large-room geometry, room counts, service/floor queries, direction helpers,
   door traversal, and out-of-bounds floor queries.
+- `tests/test_construction.c` exercises the production room-edit validator and verifies invalid edits are rolled back.
 - `tests/test_contracts.py` checks production source contracts for FIFO ticket
   ordering, simulation tick order and pause/outage gates, legacy save migration
   branches v1-v16, and binary layout assertions.
