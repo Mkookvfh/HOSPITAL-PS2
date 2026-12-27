@@ -347,9 +347,19 @@ void ui_draw(GSGLOBAL *g){
  if(layoutMode&&!menu){
   static const char *tools[6]={"ลบ","เตียงบริการ","ต้นไม้","ม้านั่ง","โคมไฟ","ประตู"};
   static const char *dirs[4]={"N","E","S","W"};
-  rect(g,70,72,500,40,col(35,55,70));
-  text(g,82,77,"จัดห้อง",2,col(100,220,170));text(g,205,77,tools[layoutTool],2,white);text(g,385,77,dirs[layoutRot],2,white);
-  text(g,82,96,"L1/R1 เลือก  L2/R2 หมุน  X วาง  O ออก",1,white);
+  u64 gold=col(255,205,85),teal=col(95,210,220);
+  hud_panel(g,70,70,500,78,teal);
+  text(g,82,77,"จัดห้อง",1,teal);
+  text(g,190,77,tools[layoutTool],1,gold);
+  text(g,355,77,"ทิศ",1,white);
+  text(g,395,77,dirs[layoutRot],1,gold);
+  for(int i=0;i<6;i++){
+   int x=82+i*80;
+   rect(g,x,96,76,23,i==layoutTool?gold:col(75,125,140));
+   rect(g,x+2,98,72,19,i==layoutTool?col(80,100,90):col(35,65,78));
+   text(g,x+5,103,tools[i],1,white);
+  }
+  text(g,82,130,"L1/R1 เลือก   L2/R2 หมุน   X วาง   O ออก",1,white);
  }
  if(!menu && game.emergencyResult==1){
   rect(g,8,68,150,20,col(75,55,45));
