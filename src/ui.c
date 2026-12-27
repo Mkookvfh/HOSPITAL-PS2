@@ -143,7 +143,7 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR 250","TRAIN NURSE 200","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","RESUME"};
- rect(g,105,45,430,360,col(32,49,65));text(g,125,51,"STAFF ROSTER / HOSPITAL MENU",2,white);
+ rect(g,105,45,430,360,col(32,49,65));text(g,125,51,"STAFF ROSTER / HOSPITAL MENU",2,white);text(g,345,51,"COMFORT",1,white);number(g,398,51,game_room_comfort(),1,col(100,220,170));
  text(g,125,68,"DOCTORS",1,col(100,210,255));text(g,335,68,"NURSES",1,col(100,230,170));
  if(choice==ITEM_RESEARCH){
   rect(g,120,65,400,92,col(38,60,76));
