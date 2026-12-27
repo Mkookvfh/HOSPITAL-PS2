@@ -53,7 +53,7 @@ typedef struct {
 
 typedef enum {
  ACT_OK, ACT_NO_MONEY, ACT_NO_RESEARCH, ACT_MAX, ACT_PATIENT_HERE,
- ACT_NEED_CLINIC, ACT_BLOCKED
+ ACT_NEED_CLINIC, ACT_BLOCKED, ACT_ENTRANCE
 } ActionResult;
 
 extern Game game;

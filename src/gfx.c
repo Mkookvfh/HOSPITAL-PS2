@@ -5,11 +5,21 @@ static const unsigned short font[]={
  0x2bed,0x6bae,0x7927,0x6b6e,0x79e7,0x79e4,0x796f,0x5bed,0x7497,0x124e,
  0x5bad,0x4927,0x5fed,0x6b6d,0x7b6f,0x7be4,0x7b7b,0x7bad,0x79cf,0x7492,
  0x5b6f,0x5b6a,0x5bfd,0x5aad,0x5a92,0x72a7,
- 0x05d0 /* + */};
+ 0x05d0, /* + */
+ 0x0002,0x12a4,0x0410,0x01c0,0x3c9e,0x0014 /* . / : - $ , */};
+
+static int glyph(char c){
+ static const char marks[]="+./:-$,";
+ if(c>='0'&&c<='9')return c-'0';
+ if(c>='a'&&c<='z')c-='a'-'A';
+ if(c>='A'&&c<='Z')return c-'A'+10;
+ for(int i=0;marks[i];i++)if(marks[i]==c)return 36+i;
+ return -1;
+}
 
 void label(GSGLOBAL *g,int x,int y,const char *s,int scale,int z,u64 c){
  for(;*s;s++,x+=4*scale){
-  int n=*s>='0'&&*s<='9'?*s-'0':*s>='A'&&*s<='Z'?*s-'A'+10:*s=='+'?36:-1;
+  int n=glyph(*s);
   if(n<0)continue;
   unsigned short bits=font[n];
   for(int r=0;r<5;r++)for(int k=0;k<3;k++)

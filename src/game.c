@@ -111,14 +111,15 @@ static int floor_tile(int x,int y){return game.tile[y][x]==0||game.tile[y][x]==4
    on top of one another when several arrivals happen close together. */
 static int spawn_position(int *sx,int *sy){
  int q[W*H],seen[W*H]={0},head=0,tail=0,start=(H-1)*W;
- if(!floor_tile(0,H-1))return 0;
+ /* Older saves may have a room on the entrance: arrive at the nearest corridor. */
+ int blocked=!floor_tile(0,H-1);
  q[tail++]=start;seen[start]=1;
  while(head<tail){
   int v=q[head++],x=v%W,y=v/W;
-  if(!occupied(x,y,0)){*sx=x;*sy=y;return 1;}
+  if(floor_tile(x,y)&&!occupied(x,y,0)){*sx=x;*sy=y;return 1;}
   for(int k=0;k<4;k++){
    int nx=x+dx[k],ny=y+dy[k];
-   if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny))continue;
+   if(nx<0||nx>=W||ny<0||ny>=H||(!blocked&&!floor_tile(nx,ny)))continue;
    int n=ny*W+nx;if(seen[n])continue;
    seen[n]=1;q[tail++]=n;
   }
@@ -354,15 +355,14 @@ static void events(void){
  default:reputation_change(3);game.eventNotice=5;game.eventNoticeTime=150;audio_play(SFX_REPUTATION);break;
  }
 }
+/* FIFO only holds back younger patients while an older one is still queueing.
+   Someone who already holds a room must not block the other rooms. */
 static int older_waiting(const Patient *p,int roomType){
  for(int i=0;i<MAX_PAT;i++){const Patient *q=&game.pat[i];
-  if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||q->ticket>=p->ticket)continue;
-  /* Queue-room stores (tile index + 1), not a room type. Resolve it before
-     comparing, then preserve FIFO among patients heading to this service. */
-  int queued=game_queue_room(i);
-  if(queued>0){int tile=queued-1;if(tile<W*H&&game.tile[tile/W][tile%W]==roomType)return 1;}
-  if(q->tx>=0&&q->tx<W&&q->ty>=0&&q->ty<H&&game.tile[q->ty][q->tx]==roomType)return 1;
-  if(q->x>=0&&q->x<W&&q->y>=0&&q->y<H&&game.tile[q->y][q->x]==roomType)return 1;
+  if(q==p||!q->active||!q->queue||q->stage!=p->stage||q->ticket<=0||q->ticket>=p->ticket)continue;
+  /* Queue-room stores (tile index + 1), not a room type. */
+  int tile=game_queue_room(i)-1;
+  if(tile>=0&&tile<W*H&&game.tile[tile/W][tile%W]==roomType)return 1;
  }return 0;
 }
 static void janitor_step(void){
@@ -465,6 +465,7 @@ ActionResult game_build(void){
  if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
  if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
  if(game.tile[y][x])return ACT_BLOCKED;
+ if(m!=3&&x==0&&y==H-1)return ACT_ENTRANCE;
  if(patient_on(x,y))return ACT_PATIENT_HERE;
  if(game.money<build_cost[m])return ACT_NO_MONEY;
  game.tile[y][x]=m+1;game.money-=build_cost[m];audio_play(SFX_BUILD);return ACT_OK;
