@@ -50,7 +50,7 @@ static int layout_valid(int ax,int ay){
 }
 /* tool: 0 remove, 1 service station, 2 plant, 3 bench, 4 lamp, 5 door.
    Rotation is clockwise: north, east, south, west. */
-ActionResult game_layout_edit(int tool,int rot){
+static ActionResult layout_apply(int tool,int rot,int commit){
  int x=game.px,y=game.py,ax,ay;
  game_room_anchor(x,y,&ax,&ay);
  if(!game_layout_big(x,y)||tool<0||tool>5||rot<0||rot>3)return ACT_BLOCKED;
@@ -61,12 +61,15 @@ ActionResult game_layout_edit(int tool,int rot){
   for(int j=0;j<2;j++)for(int k=0;k<2;k++)game.door[ay+j][ax+k]=0;
   game.door[y][x]=rot+1;
  }else{game.furniture[y][x]=tool;game.rotation[y][x]=rot;}
- if(!layout_valid(ax,ay)){
+ int valid=layout_valid(ax,ay);
+ if(!valid || !commit){
   for(int j=0;j<2;j++)for(int k=0;k<2;k++){game.furniture[ay+j][ax+k]=f[j][k];game.rotation[ay+j][ax+k]=r[j][k];game.door[ay+j][ax+k]=d[j][k];}
-  return ACT_BLOCKED;
+  return valid?ACT_OK:ACT_BLOCKED;
  }
  audio_play(SFX_BUILD);return ACT_OK;
 }
+ActionResult game_layout_preview(int tool,int rot){return layout_apply(tool,rot,0);}
+ActionResult game_layout_edit(int tool,int rot){return layout_apply(tool,rot,1);}
 ActionResult game_build(void){return game_build_size(1);}
 ActionResult game_build_preview(int size,int *cost){
  int x=game.px,y=game.py,m=game.mode;
