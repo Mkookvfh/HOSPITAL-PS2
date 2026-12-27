@@ -13,6 +13,7 @@
 #include "render3d.h"
 #include "fx.h"
 #include "ui.h"
+#include "frame_diag.h"
 
 static char padbuf[256] __attribute__((aligned(64)));
 
@@ -46,10 +47,17 @@ int main(void){
  save_init();
  audio_init();
  padInit(0);
+ frame_diag_init();
  int pad=padPortOpen(0,0,padbuf);
  while(1){
+  frame_diag_begin_frame();
+  frame_diag_stage_begin(FRAME_DIAG_SIMULATION);
   struct padButtonStatus status;
-  if(pad && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&status))ui_input(0xffff ^ status.btns);
+  if(pad && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&status)){
+   u32 buttons=0xffff ^ status.btns;
+   frame_diag_input(buttons);
+   ui_input(buttons);
+  }
   if(!ui_menu_open()){
    game_step();
    if(!game.paused)fx_update();
@@ -57,9 +65,18 @@ int main(void){
   patient_visual_update();
   audio_tick();
   camera_update();
+  frame_diag_stage_end(FRAME_DIAG_SIMULATION);
+
+  frame_diag_stage_begin(FRAME_DIAG_WORLD);
   gsKit_clear(g,col(26,42,54));
   world_draw(g);
+  frame_diag_stage_end(FRAME_DIAG_WORLD);
+
+  frame_diag_stage_begin(FRAME_DIAG_EFFECTS);
   fx_draw(g);
+  frame_diag_stage_end(FRAME_DIAG_EFFECTS);
+
+  frame_diag_stage_begin(FRAME_DIAG_UI);
   ui_draw(g);
   /* Current and peak queue occupancy help identify GS drawbuffer exhaustion.
      The read happens after all scene/UI commands and before queue execution. */
@@ -72,7 +89,19 @@ int main(void){
    label(g,53,68,"MAX",1,Z_HUD,col(190,205,215));number(g,83,68,gs_queue_peak,1,col(190,205,215));
    label(g,97,68,"%",1,Z_HUD,col(190,205,215));
   }
-  gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
+  /* The profiler overlay is emitted after ui_draw so it remains on top. */
+  frame_diag_draw(g);
+  frame_diag_stage_end(FRAME_DIAG_UI);
+
+  frame_diag_stage_begin(FRAME_DIAG_GS_QUEUE);
+  gsKit_queue_exec(g);
+  frame_diag_stage_end(FRAME_DIAG_GS_QUEUE);
+
+  frame_diag_stage_begin(FRAME_DIAG_VSYNC);
+  gsKit_sync_flip(g);
+  gsKit_TexManager_nextFrame(g);
+  frame_diag_stage_end(FRAME_DIAG_VSYNC);
+  frame_diag_end_frame();
  }
  return 0;
 }
