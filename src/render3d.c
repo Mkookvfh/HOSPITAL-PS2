@@ -323,6 +323,36 @@ static void room(GSGLOBAL *g,int x,int y,int t){
    box(g,x+.82f,y+.13f,x+.88f,y+.23f,.39f,.49f,100,215,160);
    box(g,x+.84f,y+.15f,x+.86f,y+.21f,.49f,.55f,245,250,220);
   }
+  /* Four short, deterministic visual beats per machine. Only active during
+     treatment; no RNG, allocations, timers or gameplay state are modified. */
+  int beat=(game.tick/3+i)%4;
+  float rise=(float)(beat==0?0:beat==1?1:beat==2?2:1)*.035f;
+  if(d==DISEASE_ROUTINE){
+   /* A little green scan wand and rising check lights. */
+   box(g,x+.77f,y+.33f,x+.93f,y+.37f,.36f+rise,.40f+rise,80,225,145);
+   box(g,x+.80f,y+.33f,x+.84f,y+.37f,.42f+rise,.46f+rise,220,255,175);
+  }else if(d==DISEASE_MODERATE){
+   /* Fish-head rinse: alternating bubbles above the nozzle. */
+   box(g,x+.76f,y+.32f,x+.82f,y+.38f,.43f+rise,.49f+rise,90,225,250);
+   box(g,x+.88f,y+.32f,x+.93f,y+.37f,.50f-rise,.55f-rise,205,250,255);
+  }else if(d==DISEASE_COMPLEX){
+   /* Two pixel blocks trade places on the calibrator. */
+   float shift=(beat&1)?.035f:0;
+   box(g,x+.77f+shift,y+.33f,x+.82f+shift,y+.38f,.44f,.50f,180,120,245);
+   box(g,x+.88f-shift,y+.33f,x+.93f-shift,y+.38f,.52f,.58f,90,230,245);
+  }else if(d==DISEASE_CRITICAL){
+   /* Warning beacon settles into a warm green pulse. */
+   box(g,x+.80f,y+.32f,x+.90f,y+.38f,.50f,.58f+rise,
+       beat<2?255:100,beat<2?95:225,beat<2?85:155);
+  }else if(d==DISEASE_BOUNCY){
+   /* Spring piston and a little bouncing orange cap. */
+   box(g,x+.79f,y+.33f,x+.91f,y+.37f,.40f+rise,.44f+rise,255,180,65);
+   box(g,x+.82f,y+.33f,x+.88f,y+.38f,.48f+rise,.53f+rise,255,235,130);
+  }else if(d==DISEASE_WARD_ONLY){
+   /* Bulb machine spins its two colored indicator paddles. */
+   box(g,x+.77f,y+.33f,x+.82f,y+.38f,.43f+rise,.49f+rise,255,215,85);
+   box(g,x+.88f,y+.33f,x+.93f,y+.38f,.50f-rise,.56f-rise,95,220,225);
+  }
   break;
  }
  /* Distinctive wall accents for each room. */
@@ -624,7 +654,25 @@ static void staff_and_patients(GSGLOBAL *g){
    * face and a short arms-up celebration within the existing cure timer. */
   int reveal=cured&&game.pat[i].wait>=6;
   int stride=cured?0:patient_walk_phase(i);
-  actor(g,x,y,0,stride,game.pat[i].disease,reveal?4:game.pat[i].mood,i);
+  int disease=game.pat[i].disease;
+  /* Visual-only reactions: never change the simulation or queue positions. */
+  if(game.pat[i].stage==2 && game_patient_treating(i)){
+   int phase=(game.tick/4+i)%4;
+   switch(disease){
+    case DISEASE_ROUTINE: x+=(phase==1?.025f:phase==3?-.025f:0); break;
+    case DISEASE_MODERATE: y+=(phase==1?.045f:phase==3?-.025f:0); break;
+    case DISEASE_COMPLEX: x+=(phase<2?.035f:-.035f); break;
+    case DISEASE_CRITICAL: y+=(phase==0?-.045f:phase==2?.045f:0); break;
+    case DISEASE_BOUNCY: y+=(phase==1?.075f:phase==3?-.035f:0); break;
+    case DISEASE_WARD_ONLY: x+=(phase==1?-.045f:phase==3?.045f:0); break;
+   }
+  }
+  if(reveal){
+   int phase=(game.pat[i].wait-6)/3;
+   if(disease==DISEASE_BOUNCY && phase<2)y+=phase==0?.07f:.035f;
+   if(disease==DISEASE_COMPLEX && phase==0)x+=.035f;
+  }
+  actor(g,x,y,0,stride,disease,reveal?4:game.pat[i].mood,i);
   patient_feedback(g,i,x,y);
   if(game.pat[i].queue)box(g,game.pat[i].x+.38f,game.pat[i].y+.38f,game.pat[i].x+.62f,game.pat[i].y+.62f,.02f,.10f,255,190,55);
   if(game.pat[i].vip)box(g,x-.06f,y-.05f,x+.06f,y+.05f,.70f,.78f,255,205,55);
