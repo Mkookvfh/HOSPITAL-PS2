@@ -63,7 +63,7 @@ typedef struct {
  int research,level[ROOM_TYPES],music;
  int reputation,angry,eventWait,outage,eventNotice,eventNoticeTime;
  unsigned int eventSeed,nextTicket;
- unsigned char tiles[H][W],broken[H][W];PatientLegacy patients[MAX_PAT];
+ unsigned char tiles[H][W],broken[H][W];PatientV8 patients[MAX_PAT];
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
 } SaveV6;
 typedef struct {
@@ -81,7 +81,7 @@ typedef struct {
  int research,level[ROOM_TYPES],music;
  int reputation,angry,eventWait,outage,eventNotice,eventNoticeTime;
  unsigned int eventSeed,nextTicket;
- unsigned char tiles[H][W],broken[H][W];Patient patients[MAX_PAT];
+ unsigned char tiles[H][W],broken[H][W];PatientV8 patients[MAX_PAT];
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
  int janitors;Janitor janitor[MAX_JANITORS];unsigned char dirt[H][W];
 } SaveV8;
@@ -253,7 +253,7 @@ int load_game(int *music_on){
  }else if(n==SAVE_V7_SIZE&&data.v6.magic==MAGIC&&data.v6.version==6){
   if(data.v6.checksum!=checksum(&data,SAVE_V7_SIZE))return 0;
   SaveV6 old=data.v6;memset(&data,0,sizeof(data));SaveV8 *v=&data.v8;
-  memcpy(v,&old,offsetof(SaveV6,patients));for(int i=0;i<MAX_PAT;i++)copy_patient(&v->patients[i],&old.patients[i]);
+  memcpy(v,&old,offsetof(SaveV6,patients));memcpy(v->patients,old.patients,sizeof(old.patients));
   memcpy(v->doctor_staff,old.doctor_staff,sizeof(old.doctor_staff));memcpy(v->nurse_staff,old.nurse_staff,sizeof(old.nurse_staff));v->version=8;
  }else if(n==SAVE_V7_SIZE&&data.v7.magic==MAGIC&&data.v7.version==7){
   if(data.v7.checksum!=checksum(&data,SAVE_V7_SIZE))return 0;
