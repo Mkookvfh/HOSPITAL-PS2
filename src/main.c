@@ -16,6 +16,17 @@
 
 static char padbuf[256] __attribute__((aligned(64)));
 
+/* Read the active gsKit oneshot queue before submitting the frame.
+   This is a runtime diagnostic: it does not alter the draw queue. */
+static int gs_queue_percent(GSGLOBAL *g){
+ if(!g||!g->Os_Queue||g->Os_AllocSize<=0)return -1;
+ GSQUEUE *q=g->Os_Queue;
+ if(q->dbuf<0||q->dbuf>1||!q->pool[q->dbuf]||!q->pool_cur)return -1;
+ unsigned int used=(unsigned int)((unsigned char*)q->pool_cur-(unsigned char*)q->pool[q->dbuf]);
+ if(used>(unsigned int)g->Os_AllocSize)return 100;
+ return (int)(used*100u/(unsigned int)g->Os_AllocSize);
+}
+
 static GSGLOBAL *video_init(void){
  dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,0);
  dmaKit_chan_init(DMA_CHANNEL_GIF);
@@ -50,6 +61,17 @@ int main(void){
   world_draw(g);
   fx_draw(g);
   ui_draw(g);
+  /* Current and peak queue occupancy help identify GS drawbuffer exhaustion.
+     The read happens after all scene/UI commands and before queue execution. */
+  static int gs_queue_peak=0;
+  int gs_queue_now=gs_queue_percent(g);
+  if(gs_queue_now>=0){
+   if(gs_queue_now>gs_queue_peak)gs_queue_peak=gs_queue_now;
+   u64 qc=gs_queue_now>=90?col(255,85,75):gs_queue_now>=70?col(255,205,80):col(120,220,190);
+   label(g,8,68,"GS",1,Z_HUD,qc);number(g,25,68,gs_queue_now,1,qc);label(g,39,68,"%",1,Z_HUD,qc);
+   label(g,53,68,"MAX",1,Z_HUD,col(190,205,215));number(g,83,68,gs_queue_peak,1,Z_HUD,col(190,205,215));
+   label(g,97,68,"%",1,Z_HUD,col(190,205,215));
+  }
   gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
  }
  return 0;
