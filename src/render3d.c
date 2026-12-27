@@ -383,9 +383,14 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  gsKit_prim_sprite(g,s.x-4,s.y-21,s.x+5,s.y-12,Z_OVERLAY,col(colors[d][0],colors[d][1],colors[d][2]));
  label(g,s.x-2,s.y-20,marks[d],1,Z_OVERLAY+1,col(25,35,45));
  if(game.tick%45<22){const char *bark=game_patient_bark(slot);if(bark&&*bark){gsKit_prim_sprite(g,s.x-17,s.y-34,s.x+20,s.y-25,Z_OVERLAY+3,col(245,248,235));label(g,s.x-13,s.y-32,bark,1,Z_OVERLAY+4,col(35,55,68));}}
- if(p->mood){u64 moodColor=p->mood==1?col(90,235,130):p->mood==2?col(255,175,55):col(245,65,65);
+ if(p->stage==3){
+  gsKit_prim_sprite(g,s.x-13,s.y-25,s.x-5,s.y-17,Z_OVERLAY+2,col(255,220,95));
+  gsKit_prim_sprite(g,s.x+8,s.y-28,s.x+17,s.y-19,Z_OVERLAY+2,col(125,235,175));
+  label(g,s.x-13,s.y-39,"CURED",1,Z_OVERLAY+4,col(255,245,170));
+ }else if(p->mood){
+  u64 moodColor=p->mood==1?col(90,235,130):p->mood==2?col(255,175,55):col(245,65,65);
   gsKit_prim_sprite(g,s.x+8,s.y-23,s.x+19,s.y-12,Z_OVERLAY+2,moodColor);
-  label(g,s.x+11,s.y-22,p->mood==1?"H":"!",1,Z_OVERLAY+3,col(30,35,40));
+  label(g,s.x+11,s.y-22,p->mood==1?"H":p->mood==2?"?":"!",1,Z_OVERLAY+3,col(30,35,40));
  }
  if(p->stage==1){
   u64 dxColor=p->diagnosisConfidence>=game_disease_diagnosis_threshold(p->disease)?col(115,225,245):col(90,175,245);
