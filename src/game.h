@@ -127,7 +127,7 @@ ActionResult game_build(void);
 ActionResult game_layout_edit(int tool,int rotation);
 void game_layout_defaults(void);
 ActionResult game_build_size(int size);
-undefinedActionResult game_sell(void);
+ActionResult game_sell(void);
 ActionResult game_hire(int nurse);
 ActionResult game_fire(int nurse);
 int game_average_fatigue(int nurse);
