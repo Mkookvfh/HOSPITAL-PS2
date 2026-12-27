@@ -283,7 +283,7 @@ int load_game(int *music_on){
   PatientDiagnosisV12 *d=&data.v12.diagnosis[i];
   if(d->confidence<0||d->confidence>100||d->steps<0||d->steps>2||d->progress<0||d->progress>16||d->forced<0||d->forced>1)return 0;
  }
- game.seenTips=s->version==11?data.v11.seenTips:31;
+ game.seenTips=(s->version==11||s->version==12)?data.v11.seenTips:31;
  game.tech=data.v9.tech;game.researchTime=data.v9.researchTime;game.researchMask=data.v10.researchMask;game.researchProject=data.v10.researchProject;
  game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;game.treated=s->treated;
  game.px=s->px;game.py=s->py;game.mode=s->mode;game.spawn=s->spawn;game.fast=!!s->fast;
