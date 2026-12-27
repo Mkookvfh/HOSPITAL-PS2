@@ -62,6 +62,7 @@ static void select_item(void){
  }
 }
 /* D-pad follows the screen: rotate the step with the camera. */
+static int cursor_repeat=0;
 static void move_cursor(u32 hit){
  static const int dir[4][2]={{0,-1},{1,0},{0,1},{-1,0}}; /* up,right,down,left */
  const u32 key[4]={PAD_UP,PAD_RIGHT,PAD_DOWN,PAD_LEFT};
@@ -72,6 +73,7 @@ static void move_cursor(u32 hit){
 }
 void ui_input(u32 buttons){
  u32 hit=buttons & ~prev;prev=buttons;
+ camera_pan(0,0); /* release pan even when a menu or dialog opens */
  if(hit & PAD_START){menu=!menu;choice=0;bulldozePending=0;helpPage=0;audio_play(SFX_MOVE);return;}
  if(menu){
   if(helpPage){if(hit & (PAD_CIRCLE|PAD_CROSS))helpPage=0;return;}
@@ -94,10 +96,14 @@ void ui_input(u32 buttons){
   int sy=((buttons&PAD_DOWN)?1:0)-((buttons&PAD_UP)?1:0);
   camera_pan(sx,sy);return;
  }
- move_cursor(hit);
- if((hit & PAD_L2) && !(buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT))){camturn=(camturn+1)%4;audio_play(SFX_MOVE);}
- if(hit & PAD_R2){camturn=(camturn+3)%4;audio_play(SFX_MOVE);}
- if(hit & PAD_SQUARE){camzoom=(camzoom+1)%ZOOM_LEVELS;audio_play(SFX_MOVE);}
+ if(buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT)){
+  if(hit & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT)){move_cursor(hit);cursor_repeat=10;}
+  else if(cursor_repeat>0)cursor_repeat--;
+  else{move_cursor(buttons);cursor_repeat=5;}
+ }else cursor_repeat=0;
+ if((hit & PAD_L2) && !(buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT))){camera_rotate(1);audio_play(SFX_MOVE);}
+ if(hit & PAD_R2){camera_rotate(-1);audio_play(SFX_MOVE);}
+ if(hit & PAD_SQUARE){camera_zoom();audio_play(SFX_MOVE);}
  if(hit & PAD_L1){game.mode=(game.mode+3)%4;audio_play(SFX_MOVE);}
  if(hit & PAD_R1){game.mode=(game.mode+1)%4;audio_play(SFX_MOVE);}
  if(hit & PAD_CROSS){
