@@ -663,11 +663,7 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   else if(variant==2)box(g,x-.045f+sway,y-.085f,x+.045f+sway,y-.045f,.635f+bob,.675f+bob,hairR,hairG,hairB);
   else box(g,x-.085f+sway,y-.035f,x+.085f+sway,y+.015f,.635f+bob,.675f+bob,hairR,hairG,hairB);
  }
- /* Gentle idle breathing makes waiting characters feel alive. */
- if(!walking&&!celebrate){
-  float breath=((game.tick/18+identity*3)&1)?.012f:0.0f;
-  box(g,x-.045f+sway,y-.045f,x+.045f+sway,y+.045f,.405f+bob,.415f+bob+breath,r,gr,b);
- }
+
 }void patient_pos(int slot,float *x,float *y){
  if(slot<0||slot>=MAX_PAT){*x=0.0f;*y=0.0f;return;}
  if(patientVisualActive[slot]){*x=patientVisualX[slot];*y=patientVisualY[slot];}
