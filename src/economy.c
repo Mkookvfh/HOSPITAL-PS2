@@ -117,7 +117,7 @@ void economy_progression_tick(void){
  while(game.earnedStars<eligible && game.earnedStars<3){
   int tier=game.earnedStars++;
   game.money+=rewards[tier];
-  game.eventNotice=16+tier;game.eventNoticeTime=180;
+  game.eventNotice=16+tier;game.eventNoticeTime=150;
   audio_play(SFX_UPGRADE);
  }
 }
