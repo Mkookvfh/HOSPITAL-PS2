@@ -849,7 +849,19 @@ void world_draw(GSGLOBAL *g){
  int cr=game.mode==0?70:game.mode==1?80:game.mode==2?245:145;
  int cg=game.mode==0?225:game.mode==1?165:game.mode==2?190:175;
  int cb=game.mode==0?175:game.mode==1?245:game.mode==2?85:185;
+ int preview_cost=0;
+ ActionResult placement=game_build_preview(1,&preview_cost);
+ /* The UI owns the selected size; see ui_build_size(). */
+ placement=game_build_preview(ui_build_size(),&preview_cost);
+ if(placement==ACT_OK){cr=65;cg=235;cb=135;}else{cr=255;cg=80;cb=65;}
  cr=cr*pulse/100;cg=cg*pulse/100;cb=cb*pulse/100;
+ int footprint=ui_build_size()==2&&(game.mode==1||game.mode==2)?2:1;
+ for(int yy=py;yy<py+footprint&&yy<H;yy++)for(int xx=px;xx<px+footprint&&xx<W;xx++){
+  box(g,xx,yy,xx+1,yy+.045f,0,.09f,cr,cg,cb);
+  box(g,xx,yy+.955f,xx+1,yy+1,0,.09f,cr,cg,cb);
+  box(g,xx,yy+.045f,xx+.045f,yy+.955f,0,.09f,cr,cg,cb);
+  box(g,xx+.955f,yy+.045f,xx+1,yy+.955f,0,.09f,cr,cg,cb);
+ }
  box(g,px,py,px+1,py+.055f,0,.09f,cr,cg,cb);box(g,px,py+.945f,px+1,py+1,0,.09f,cr,cg,cb);
  box(g,px,py+.055f,px+.055f,py+.945f,0,.09f,cr,cg,cb);box(g,px+.945f,py+.055f,px+1,py+.945f,0,.09f,cr,cg,cb);
  staff_and_patients(g);
