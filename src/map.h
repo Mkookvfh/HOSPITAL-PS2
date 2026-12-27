@@ -3,7 +3,8 @@
 #define MAP_H
 #include "game.h"
 /* Grid direction order: east, west, south, north. */
-extern const int dx[4],dy[4];
+int map_direction_x(int index);
+int map_direction_y(int index);
 int game_room_anchor(int x,int y,int *ax,int *ay);
 int game_room_count(int type);
 int game_layout_big(int x,int y);
