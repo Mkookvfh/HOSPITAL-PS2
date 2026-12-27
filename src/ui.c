@@ -20,6 +20,8 @@ static int menu=0,choice=0,note=0,note_time=0,bulldozePending=0,helpPage=0;
 static int tip=-1,tipFrames=0;
 static u32 prev=0;
 static int researchChoice=0,lastTech=-1,trainingSpecialty[2]={0,0};
+/* Specialty colors: general gray, diagnosis/ward green, research/support blue. */
+static unsigned int specialty_color(int spec){return spec==1?col(100,220,170):spec==2?col(110,185,255):col(205,210,220);}
 
 int ui_menu_open(void){return menu;}
 static void notify(Note n){note=n;note_time=150;}
@@ -188,14 +190,14 @@ static void menu_panel(GSGLOBAL *g,u64 white){
   }
  }else for(int i=0;i<MAX_STAFF;i++){
   StaffMember *d=&game.doctor_staff[i],*n=&game.nurse_staff[i];int y=80+i*9;
-  if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,col(255,205,80));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,col(100,220,170));text(g,205,y,"$",1,white);number(g,213,y,d->salary,1,col(255,205,80));text(g,230,y,game_staff_action(d->state),1,white);text(g,270,y,game_specialty_name(0,game.doctor_extra[i].specialty),1,col(100,220,170));}
-  if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,col(255,205,80));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,col(100,220,170));text(g,415,y,"$",1,white);number(g,423,y,n->salary,1,col(255,205,80));text(g,440,y,game_staff_action(n->state),1,white);text(g,480,y,game_specialty_name(1,game.nurse_extra[i].specialty),1,col(100,220,170));}
+  if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,col(255,205,80));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,col(100,220,170));text(g,205,y,"$",1,white);number(g,213,y,d->salary,1,col(255,205,80));text(g,230,y,game_staff_action(d->state),1,white);text(g,270,y,game_specialty_name(0,game.doctor_extra[i].specialty),1,specialty_color(game.doctor_extra[i].specialty));}
+  if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,col(255,205,80));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,col(100,220,170));text(g,415,y,"$",1,white);number(g,423,y,n->salary,1,col(255,205,80));text(g,440,y,game_staff_action(n->state),1,white);text(g,480,y,game_specialty_name(1,game.nurse_extra[i].specialty),1,specialty_color(game.nurse_extra[i].specialty));}
  }
  text(g,125,155,"F/S/H/ACTION - LEFT RIGHT: TRAIN SPECIALTY",1,white);
  for(int i=0;i<ITEMS;i++){
   int y=166+i*14;rect(g,120,y,400,14,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+3,items[i],1,white);
   if(i>=ITEM_UP_RECEPTION&&i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;if(game.level[room]>=MAX_LEVEL)text(g,330,y+4,"MAX",1,white);else{number(g,310,y+4,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+4,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+4,"RESEARCH",1,white);}}
-  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE){int n=i==ITEM_TRAIN_NURSE;text(g,350,y+3,game_specialty_name(n,trainingSpecialty[n]),1,col(100,220,170));}
+  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE){int n=i==ITEM_TRAIN_NURSE;text(g,350,y+3,game_specialty_name(n,trainingSpecialty[n]),1,specialty_color(trainingSpecialty[n]));}
   if(i==ITEM_RESEARCH){if(game.researchTime>0){text(g,390,y+4,"LEFT",1,white);number(g,425,y+4,game.researchTime,1,col(255,205,80));}else if(game.tech>=TECH_COUNT)text(g,390,y+4,"COMPLETE",1,white);else text(g,390,y+4,"SELECT",1,white);}
   if(i==ITEM_MUSIC)text(g,330,y+4,audio_music()?"ON":"OFF",1,white);if(i==ITEM_JANITOR)number(g,390,y+4,game.janitors,1,col(100,220,170));
  }
