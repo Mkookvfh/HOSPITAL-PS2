@@ -31,14 +31,14 @@ ActionResult game_upgrade(int room){
 }
 /* One project at a time. Research points earned from treatment still fund room upgrades. */
 static const char *project_names[TECH_COUNT]={
- "DIAGNOSTICS","TRIAGE LAB","PATIENT CARE","WARD MEDICINE","WARD SYSTEMS","CARE NETWORK",
- "MACHINE OPTICS","EFFICIENT MACHINES","SERVICE SYSTEMS","STAFF ACADEMY","STAFF WELLNESS","EXPERT TRAINING"};
+ "ระบบวินิจฉัย","ห้องคัดกรอง","การดูแลผู้ป่วย","เวชศาสตร์ผู้ป่วยใน","ระบบห้องรักษา","เครือข่ายการดูแล",
+ "ระบบเครื่องมือ","เครื่องมือประสิทธิภาพสูง","ระบบบริการ","สถาบันฝึกอบรม","สุขภาพบุคลากร","การฝึกขั้นสูง"};
 static const char *project_unlocks[TECH_COUNT]={
- "BROWS + BOUNCY DISEASES","MODERATE CARE FASTER","ROUTINE CARE FASTER",
- "PIXEL + MOON / ROOM UPGRADES","WARD CARE FASTER","WARD CARE FASTER",
- "CRITICAL / FASTER MACHINES","DIAGNOSIS FASTER","ALL CARE FASTER",
- "TRAINING +10 SKILL","STAFF FATIGUE REDUCED","TRAINING +15 SKILL"};
-const char *game_research_name(int t){return t>=0&&t<TECH_COUNT?project_names[t]:"INVALID PROJECT";}
+ "ปลดล็อกโรคคิ้วดกและสมองเด้ง","รักษาโรคระดับกลางได้เร็วขึ้น","รักษาโรคทั่วไปได้เร็วขึ้น",
+ "ปลดล็อกโรคพิกเซลและแสงจันทร์ / อัปเกรดห้อง","เพิ่มความเร็วการรักษา","เพิ่มความเร็วการรักษา",
+ "ปลดล็อกโรควิกฤต / เครื่องมือเร็วขึ้น","วินิจฉัยได้เร็วขึ้น","เพิ่มประสิทธิภาพการดูแลทั้งหมด",
+ "ฝึกทักษะเพิ่ม 10 คะแนน","บุคลากรเหนื่อยช้าลง","ฝึกทักษะเพิ่ม 15 คะแนน"};
+const char *game_research_name(int t){return t>=0&&t<TECH_COUNT?project_names[t]:"ไม่พบโครงการ";}
 const char *game_research_unlock(int t){return t>=0&&t<TECH_COUNT?project_unlocks[t]:"";}
 int game_research_cost(int t){static const int v[TECH_COUNT]={200,300,400,350,450,550,500,600,700,650,750,850};return t>=0&&t<TECH_COUNT?v[t]:0;}
 int game_research_duration(int t){static const int v[TECH_COUNT]={30,40,50,45,55,65,60,70,80,75,85,95};return t>=0&&t<TECH_COUNT?v[t]:0;}
@@ -81,9 +81,9 @@ void economy_payroll_tick(void){
 /* Hospital progression: three cumulative tiers, three goals per tier.
    Ratings reflect current hospital performance; no new save fields required. */
 static const char *goal_names[9]={
- "BUILD RECEPTION","CURE PATIENTS","REPUTATION",
- "CURE PATIENTS","RESEARCH PROJECTS","REPUTATION",
- "CURE PATIENTS","RESEARCH PROJECTS","REPUTATION"
+ "สร้างจุดต้อนรับ","รักษาผู้ป่วยให้หาย","เพิ่มชื่อเสียง",
+ "รักษาผู้ป่วยให้หาย","ทำโครงการวิจัย","เพิ่มชื่อเสียง",
+ "รักษาผู้ป่วยให้หาย","ทำโครงการวิจัย","เพิ่มชื่อเสียง"
 };
 static const int goal_targets[9]={1,5,60,20,3,75,50,6,90};
 const char *game_goal_name(int g){return g>=0&&g<9?goal_names[g]:"";}
