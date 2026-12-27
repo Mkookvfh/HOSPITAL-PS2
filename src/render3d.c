@@ -245,6 +245,12 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   world_number(g,s.x-3,s.y-49,p->diagnosisConfidence,1,Z_OVERLAY+4,col(245,250,255));
   label(g,s.x+18,s.y-49,"%",1,Z_OVERLAY+4,dxColor);
   gsKit_prim_sprite(g,s.x-18,s.y-39,s.x+18,s.y-35,Z_OVERLAY+3,col(25,40,55));
+  /* Completed diagnostic steps, shown separately from confidence. */
+  int steps=game_disease_diagnosis_steps(p->disease);
+  for(int k=0;k<steps&&k<4;k++){
+   u64 c=k<p->diagnosisSteps?col(95,230,155):col(65,85,105);
+   gsKit_prim_sprite(g,s.x-17+k*9,s.y-34,s.x-10+k*9,s.y-31,Z_OVERLAY+4,c);
+  }
   int diagFill=p->diagnosisConfidence*34/100;if(diagFill>34)diagFill=34;
   if(diagFill>0)gsKit_prim_sprite(g,s.x-17,s.y-38,s.x-17+diagFill,s.y-36,Z_OVERLAY+4,dxColor);
  }
