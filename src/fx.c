@@ -21,7 +21,13 @@ static Particle *spawn(float x,float y,float h,int life,int ambient){
  return 0;
 }
 void fx_money(float x,float y,int amount){
- Particle *p=spawn(x,y,.9f,75,0);if(p)p->amount=amount;
+ /* Reward text has priority over decorative particles, even at the cap. */
+ Particle *p=spawn(x,y,.9f,75,0);
+ if(!p){int victim=-1;for(int i=0;i<MAX_FX;i++)
+  if(!fx[i].amount&&(victim<0||fx[i].life<fx[victim].life))victim=i;
+  if(victim>=0){p=&fx[victim];memset(p,0,sizeof(*p));p->x=x;p->y=y;p->h=.9f;p->life=75;}
+ }
+ if(p)p->amount=amount;
 }
 void fx_cure(float x,float y,int disease){
  static const float vx[6]={-.035f,.035f,-.025f,.025f,0.0f,0.0f};
