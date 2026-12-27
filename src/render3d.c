@@ -213,50 +213,50 @@ static void interior_object(GSGLOBAL *g,int x,int y,int type,int rot,int roomTyp
  }
  #undef OBJ
 }
-static void floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
+static void render_floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
  slab(g,x,y,x+1,y+1,0,shade(r,gr,b,(x+y)&1?92:100));
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
  if(game_layout_big(x,y)){
   int ax,ay,base=game_room_anchor(x,y,&ax,&ay);
-  floor_tile(g,x,y,base==2?185:255,base==2?240:211,base==2?222:218);
+  render_floor_tile(g,x,y,base==2?185:255,base==2?240:211,base==2?222:218);
   room_walls(g,x,y,base==2?105:250,base==2?204:158,base==2?184:165);
   interior_object(g,x,y,game.furniture[y][x],game.rotation[y][x],base);
   return;
  }
 
  if(t==1){ /* reception: desk and monitor */
-  floor_tile(g,x,y,255,225,170);
+  render_floor_tile(g,x,y,255,225,170);
   room_walls(g,x,y,255,174,118);
   box(g,x+.22f,y+.48f,x+.78f,y+.68f,0,.28f,170,112,72);
   box(g,x+.40f,y+.52f,x+.60f,y+.58f,.28f,.48f,55,80,95);
  }else if(t==2){ /* clinic: exam table and cabinet */
-  floor_tile(g,x,y,185,240,222);
+  render_floor_tile(g,x,y,185,240,222);
   room_walls(g,x,y,105,204,184);
   box(g,x+.34f,y+.26f,x+.66f,y+.76f,0,.22f,95,130,145);
   box(g,x+.32f,y+.24f,x+.68f,y+.78f,.22f,.29f,225,240,235);
   box(g,x+.36f,y+.27f,x+.64f,y+.40f,.29f,.35f,130,205,200);
   box(g,x+.72f,y+.14f,x+.88f,y+.34f,0,.55f,235,235,225);
  }else if(t==3){ /* ward: bed, blanket, pillow, headboard */
-  floor_tile(g,x,y,255,211,218);
+  render_floor_tile(g,x,y,255,211,218);
   room_walls(g,x,y,250,158,165);
   box(g,x+.28f,y+.20f,x+.72f,y+.80f,0,.20f,110,125,140);
   box(g,x+.30f,y+.40f,x+.70f,y+.79f,.20f,.28f,100,165,225);
   box(g,x+.33f,y+.23f,x+.67f,y+.37f,.20f,.29f,245,245,225);
   box(g,x+.28f,y+.15f,x+.72f,y+.20f,0,.45f,140,95,65);
  }else if(t==4){ /* Staff lounge: passable, with sofa and coffee table */
-  floor_tile(g,x,y,255,231,177);
+  render_floor_tile(g,x,y,255,231,177);
   box(g,x+.12f,y+.12f,x+.85f,y+.38f,0,.18f,170,105,175);
   box(g,x+.12f,y+.12f,x+.85f,y+.20f,.18f,.38f,205,140,200);
   box(g,x+.32f,y+.56f,x+.68f,y+.78f,0,.16f,230,175,115);
  }else if(t==5){ /* Decorative planter, passable floor tile */
-  floor_tile(g,x,y,247,225,190);
+  render_floor_tile(g,x,y,247,225,190);
   box(g,x+.28f,y+.20f,x+.62f,y+.48f,0,.18f,180,110,75);
   box(g,x+.40f,y+.30f,x+.49f,y+.39f,.18f,.42f,115,85,55);
   box(g,x+.22f,y+.16f,x+.69f,y+.53f,.34f,.58f,70,170,100);
   return;
  }else if(t==9||t==10){
-  floor_tile(g,x,y,247,225,190);
+  render_floor_tile(g,x,y,247,225,190);
   if(t==9){
    box(g,x+.18f,y+.25f,x+.82f,y+.65f,.14f,.24f,175,115,75);
    box(g,x+.18f,y+.23f,x+.82f,y+.32f,.24f,.48f,195,140,95);
@@ -274,7 +274,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   if(game_room_anchor(x,y,&ax,&ay)&&x==ax+1&&y==ay+1&&(base==2||base==3)){
    room(g,x,y,base);return; /* second service station */
   }
-  floor_tile(g,x,y,base==1?255:base==2?190:255,base==1?225:base==2?240:211,base==1?178:base==2?222:218);
+  render_floor_tile(g,x,y,base==1?255:base==2?190:255,base==1?225:base==2?240:211,base==1?178:base==2?222:218);
   /* Additional furnishing on the extension tile. */
   game_room_anchor(x,y,&ax,&ay);
   if(x==ax+1&&y==ay){
@@ -286,7 +286,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   }
   return;
  }else{ /* corridor floor */
-  floor_tile(g,x,y,247,225,190);
+  render_floor_tile(g,x,y,247,225,190);
   if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
   return;
  }
@@ -811,7 +811,7 @@ void world_draw(GSGLOBAL *g){
     box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
     box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
    }
-  }else{floor_tile(g,x,y,255,232,193);
+  }else{render_floor_tile(g,x,y,255,232,193);
    if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
    else if(game.tile[y][x]==0&&((x*7+y*13)%31==6)&&!game_patient_uses(x,y)&&!(x==game.px&&y==game.py))corridor_decoration(g,x,y);
   }
