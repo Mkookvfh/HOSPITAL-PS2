@@ -118,6 +118,7 @@ void game_queue_reset(void);
 ActionResult game_build(void);
 ActionResult game_layout_edit(int tool,int rotation);
 int game_layout_big(int x,int y);
+void game_layout_defaults(void);
 ActionResult game_build_size(int size);
 int game_room_anchor(int x,int y,int *ax,int *ay);
 ActionResult game_sell(void);
