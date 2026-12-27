@@ -135,6 +135,15 @@ static int ticket_next(void){
 static void queue_room_set(Patient *p,int room){for(int i=0;i<MAX_PAT;i++)if(p==&game.pat[i]){patientQueueRoom[i]=room;return;}}
 static int route(Patient *p,int type,int move,int staffAvailable){
  queue_room_set(p,0);
+ /* Snapshot reservations for this route only. Rebuild for each patient so
+    earlier FIFO moves are visible to the next patient in the same tick. */
+ unsigned short occupiedMask[H][W]={0};
+ for(int i=0;i<MAX_PAT;i++){
+  Patient *other=&game.pat[i];if(!other->active||other==p)continue;
+  unsigned short bit=(unsigned short)(1u<<i);
+  if(other->x>=0&&other->x<W&&other->y>=0&&other->y<H)occupiedMask[other->y][other->x]|=bit;
+  if(other->tx>=0&&other->tx<W&&other->ty>=0&&other->ty<H)occupiedMask[other->ty][other->tx]|=bit;
+ }
  int q[W*H],first[W*H],dist[W*H],head=0,tail=0;
  int start=p->y*W+p->x;
  for(int i=0;i<W*H;i++){first[i]=-1;dist[i]=-1;}
@@ -146,11 +155,11 @@ static int route(Patient *p,int type,int move,int staffAvailable){
    int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H)continue;
    int n=ny*W+nx;
    if(game.tile[ny][nx]==type&&!game.broken[ny][nx]){
-    int roomBusy=occupied(nx,ny,p);
+    int roomBusy=occupiedMask[ny][nx]!=0;
     if(!roomBusy&&staffAvailable){
      int score=dist[v]*10;
      if(score<bestScore){bestScore=score;best=v;bestRoom=n;bestQueue=0;}
-    }else if(floor_tile(x,y)&&!occupied(x,y,p)){
+    }else if(floor_tile(x,y)&&!occupiedMask[y][x]){
      int score=1000+dist[v]*10;
      if(score<bestScore){bestScore=score;best=v;bestRoom=n;bestQueue=1;}
     }
