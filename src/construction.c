@@ -2,13 +2,10 @@
 #include <string.h>
 #include "game.h"
 #include "construction.h"
+#include "map.h"
 #include "patient.h"
 #include "audio.h"
 
-int game_layout_big(int x,int y){
- int ax,ay,t=game_room_anchor(x,y,&ax,&ay);
- return (t==2||t==3)&&ax+1<W&&game.tile[ay][ax+1]==t+5;
-}
 static void layout_default(int x,int y){
  game.furniture[y][x]=1;game.rotation[y][x]=0;
  game.furniture[y+1][x+1]=1;game.rotation[y+1][x+1]=0;
@@ -21,27 +18,6 @@ void game_layout_defaults(void){
   if(x==ax&&y==ay)layout_default(x,y);
  }
 }
-int service_type(int x,int y){
- int ax,ay,t=game_room_anchor(x,y,&ax,&ay);
- if(!t)return 0;
- if(game_layout_big(x,y))return game.furniture[y][x]==1?t:0;
- return x==ax&&y==ay?t:0;
-}
-int floor_tile(int x,int y){
- int t=game.tile[y][x];
- return t==0||t==4||(game_layout_big(x,y)&&game.furniture[y][x]==0);
-}
-int can_cross(int x,int y,int nx,int ny){
- int ax,ay,bx,by;
- int a=game_room_anchor(x,y,&ax,&ay),b=game_room_anchor(nx,ny,&bx,&by);
- int bigA=game_layout_big(x,y),bigB=game_layout_big(nx,ny);
- if(bigA&&bigB&&ax==bx&&ay==by)return 1;
- int dir=nx>x?2:nx<x?4:ny>y?3:1;
- if(bigA&&game.door[y][x]!=dir)return 0;
- if(bigB&&game.door[ny][nx]!=((dir+1)%4+1))return 0;
- return 1;
-}
-
 const int build_cost[7]={100,250,350,25,40,55,65};
 static int layout_valid(int ax,int ay){
  int dx4[4]={0,1,0,-1},dy4[4]={-1,0,1,0};
