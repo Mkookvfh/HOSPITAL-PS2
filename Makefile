@@ -1,12 +1,18 @@
 EE_BIN = HOSPITAL.ELF
-EE_OBJS = src/main.o src/game.o src/balance_telemetry.o src/map.o src/construction.o src/environment.o src/patient.o src/patient_queue.o src/staff.o src/events.o src/economy.o src/save.o src/audio.o src/gfx.o src/render3d.o src/fx.o src/ui.o
-EE_CFLAGS += -Wall -Wextra
+FRAME_DIAG_ENABLED ?= 1
+EE_OBJS = src/main.o src/frame_diag.o src/game.o src/balance_telemetry.o src/map.o src/construction.o src/environment.o src/patient.o src/patient_queue.o src/staff.o src/events.o src/economy.o src/save.o src/audio.o src/gfx.o src/render3d.o src/fx.o src/ui.o
+EE_CFLAGS += -Wall -Wextra -DFRAME_DIAG_ENABLED=$(FRAME_DIAG_ENABLED)
 EE_INCS += -I$(GSKIT)/include
 EE_LDFLAGS += -L$(GSKIT)/lib
 EE_LIBS += -lgskit -ldmakit -lpad -lmc -laudsrv -lpatches -lm
 all: $(EE_BIN)
 
-.PHONY: test
+.PHONY: test release
+release:
+\t$(MAKE) clean
+\t$(MAKE) FRAME_DIAG_ENABLED=0
+
+test:
 test:
 	gcc -std=c99 -Wall -Wextra -Isrc tests/test_map.c src/map.c -o /tmp/hospital-map-tests
 	/tmp/hospital-map-tests
