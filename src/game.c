@@ -5,6 +5,8 @@
 #include "audio.h"
 
 Game game;
+static int retryTicks[MAX_PAT];
+int game_patient_retry_ticks(int slot){return slot>=0&&slot<MAX_PAT?retryTicks[slot]:0;}
 static int patientQueueRoom[MAX_PAT]; /* transient room grouping for 3D queue labels */
 static int doctorPatient[MAX_STAFF]; /* transient staff-to-patient assignments; not part of Save v4 */
 static int nursePatient[MAX_STAFF];
@@ -19,6 +21,7 @@ int game_patient_treating(int slot){
 }
 void game_queue_reset(void){
  memset(patientQueueRoom,0,sizeof(patientQueueRoom));
+ memset(retryTicks,0,sizeof(retryTicks));
  for(int i=0;i<MAX_STAFF;i++){doctorPatient[i]=-1;nursePatient[i]=-1;}
 }
 /* Disease data schema: id is the stable enum index; diagnosticRooms is a
@@ -414,6 +417,7 @@ static void patience_tick(Patient *p){
  }else patient_mood(p);
 }
 void game_step(void){
+ for(int i=0;i<MAX_PAT;i++)if(retryTicks[i]>0)retryTicks[i]--;
  if(game.paused)return;
  if(++game.frame<(game.fast?6:12))return;
  game.frame=0;game.tick++;
@@ -491,8 +495,9 @@ void game_step(void){
    staff_worked(game.nurse_staff,si);
    if(++p->wait>=target){
     if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence)){
-     p->wait=target-1;reputation_change(-1);if(p->satisfaction>8)p->satisfaction-=8;patient_mood(p);
+     retryTicks[slot]=18;p->wait=0;reputation_change(-1);if(p->satisfaction>8)p->satisfaction-=8;patient_mood(p);
     }else{
+     retryTicks[slot]=0;
      staff_skill_up(game.nurse_staff,si);
      staff_release_patient(p);
      cure(p,worker,roomType);
