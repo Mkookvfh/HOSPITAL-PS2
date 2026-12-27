@@ -1,5 +1,5 @@
 EE_BIN = HOSPITAL.ELF
-EE_OBJS = src/main.o src/game.o src/map.o src/construction.o src/environment.o src/patient.o src/staff.o src/events.o src/economy.o src/save.o src/audio.o src/gfx.o src/render3d.o src/fx.o src/ui.o
+EE_OBJS = src/main.o src/game.o src/map.o src/construction.o src/environment.o src/patient.o src/patient_queue.o src/staff.o src/events.o src/economy.o src/save.o src/audio.o src/gfx.o src/render3d.o src/fx.o src/ui.o
 EE_CFLAGS += -Wall -Wextra
 EE_INCS += -I$(GSKIT)/include
 EE_LDFLAGS += -L$(GSKIT)/lib
@@ -12,6 +12,8 @@ test:
 	/tmp/hospital-map-tests
 	gcc -std=c99 -Wall -Wextra -Isrc tests/test_construction.c src/construction.c src/map.c -o /tmp/hospital-room-tests
 	/tmp/hospital-room-tests
+	gcc -std=c99 -Wall -Wextra -Isrc tests/test_fifo.c src/patient_queue.c -o /tmp/hospital-fifo-tests
+	/tmp/hospital-fifo-tests
 	python3 tests/test_contracts.py
 
 $(EE_OBJS): $(wildcard src/*.h) Makefile

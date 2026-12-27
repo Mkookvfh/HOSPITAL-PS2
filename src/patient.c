@@ -2,6 +2,7 @@
 #include <string.h>
 #include "game.h"
 #include "patient.h"
+#include "patient_queue.h"
 #include "construction.h"
 #include "environment.h"
 #include "staff.h"
@@ -298,16 +299,7 @@ void spawn_patient(int vip,int eventSpawn){
 /* FIFO is per service stage. A patient already receiving service no
    longer blocks the next ticket. Reservations in tx/ty prevent two
    patients from claiming the same service tile while walking. */
-static int older_waiting(const Patient *p,int roomType){
- (void)roomType;
- for(int i=0;i<MAX_PAT;i++){
-  const Patient *q=&game.pat[i];
-  if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||
-     q->ticket>=p->ticket||game_patient_treating(i))continue;
-  return 1;
- }
- return 0;
-}
+
 static void patience_tick(Patient *p){
  int drain=game_disease_patience_drain(p->disease);if(drain<1)drain=1;
  if(p->patience>0){p->patience-=drain;if(p->patience<0)p->patience=0;}
@@ -339,7 +331,7 @@ void patient_step(void){
   int type=p->stage+1,available=1,slot=order[k];
   if(p->stage==1)available=staff_idle_count(game.doctor_staff)>0||game_patient_treating(slot);
   if(p->stage==2)available=staff_idle_count(game.nurse_staff)>0||game_patient_treating(slot);
-  if(!game_patient_treating(slot)&&older_waiting(p,type))available=0;
+  if(!game_patient_treating(slot)&&patient_has_older_waiter(p,type))available=0;
   int ox=p->x,oy=p->y;
   /* Periodic comfort only while inside a service room, not in queues. */
   if((p->stage==1||p->stage==2)&&p->x>=0&&p->x<W&&p->y>=0&&p->y<H&&
