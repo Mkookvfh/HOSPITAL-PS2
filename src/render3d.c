@@ -503,7 +503,8 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  float bob=walking&&(stride==2||stride==4)?.028f:0.0f;
  if(role==0&&!curedLook&&disease==DISEASE_BOUNCY)bob+=((game.tick/3)&1)?.045f:0.0f;
  if(celebrate)bob+=((game.tick/3)&1)?.065f:0.0f;
- bob+=((game.tick/10+(int)(x*3)+(int)(y*5))&1)?.014f:0.0f;
+ bob+=!walking&&!celebrate&&((game.tick/18+identity*3)&1)?.018f:0.0f;
+ bob+=((game.tick/10+(int)(x*3)+(int)(y*5))&1)?.010f:0.0f;
  int variant=(identity*3+role)&3; /* stable while walking */
  /* Legs alternate; illness changes gait without changing movement rules. */
  box(g,x-.075f+sway,y-.04f+step,x-.012f+sway,y+.04f+step,.02f,.20f,47,61,76);
