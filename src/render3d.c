@@ -177,6 +177,12 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   box(g,x+.12f,y+.12f,x+.85f,y+.38f,0,.18f,170,105,175);
   box(g,x+.12f,y+.12f,x+.85f,y+.20f,.18f,.38f,205,140,200);
   box(g,x+.32f,y+.56f,x+.68f,y+.78f,0,.16f,230,175,115);
+ }else if(t==5){ /* Decorative planter, passable floor tile */
+  floor_tile(g,x,y,247,225,190);
+  box(g,x+.28f,y+.20f,x+.62f,y+.48f,0,.18f,180,110,75);
+  box(g,x+.40f,y+.30f,x+.49f,y+.39f,.18f,.42f,115,85,55);
+  box(g,x+.22f,y+.16f,x+.69f,y+.53f,.34f,.58f,70,170,100);
+  return;
  }else{ /* corridor floor */
   floor_tile(g,x,y,247,225,190);
   if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
