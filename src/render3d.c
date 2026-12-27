@@ -53,6 +53,19 @@ void camera_rotate(int direction){
  if(orbit_target>=405.0f){orbit_target-=360.0f;angle-=360.0f;}
  if(orbit_target< -315.0f){orbit_target+=360.0f;angle+=360.0f;}
 }
+int camera_cursor_turn(void){
+ int turn=(int)floorf((angle-45.0f)/90.0f+0.5f);
+ return (turn%4+4)%4;
+}
+void camera_cursor_moved(void){
+ Point p=project(game.px+0.5f,game.py+0.5f,0);
+ if(p.x<55||p.x>585||p.y<65||p.y>385){
+  float ax=camzoom?game.px+0.5f:W*0.5f;
+  float ay=camzoom?game.py+0.5f:H*0.5f;
+  pan_x=game.px+0.5f-ax;pan_y=game.py+0.5f-ay;
+  pan_vx=pan_vy=0;
+ }
+}
 void camera_zoom(void){
  camzoom=(camzoom+1)%ZOOM_LEVELS;
  /* Return to the overview without carrying an old pan offset. */
