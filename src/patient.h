@@ -1,7 +1,6 @@
 #ifndef PATIENT_H
 #define PATIENT_H
-#include "game.h"
-extern const int dx[4],dy[4];
+#include "map.h"
 int patient_slot(const Patient *p);
 int ticket_next(void);
 void patient_mood(Patient *p);
