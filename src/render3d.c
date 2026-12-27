@@ -636,12 +636,20 @@ void world_draw(GSGLOBAL *g){
  staff_and_patients(g);
  int gx,gy,life=game_ghost(&gx,&gy);
  if(life>0){
-  Point q=project(gx+.5f,gy+.5f,.65f+(45-life)*.014f);
+  float bob=(float)((game.tick/2)%8);
+  bob=(bob<4?bob:8-bob)*.045f;
+  Point q=project(gx+.5f,gy+.5f,.70f+bob);
   if(on_screen(q)){
-   gsKit_prim_sprite(g,q.x-7,q.y-7,q.x+7,q.y+5,Z_OVERLAY,col(205,235,250));
-   gsKit_prim_sprite(g,q.x-5,q.y-10,q.x+5,q.y-6,Z_OVERLAY,col(225,245,255));
-   gsKit_prim_sprite(g,q.x-4,q.y-5,q.x-2,q.y-2,Z_OVERLAY+1,col(70,90,115));
-   gsKit_prim_sprite(g,q.x+2,q.y-5,q.x+4,q.y-2,Z_OVERLAY+1,col(70,90,115));
+   /* A soft mint jelly ghost with a tiny wavy tail and friendly eyes. */
+   u64 mist=GS_SETREG_RGBAQ(155,235,225,0x58,0);
+   u64 light=GS_SETREG_RGBAQ(220,255,245,0x68,0);
+   gsKit_prim_sprite(g,q.x-8,q.y-6,q.x+8,q.y+4,Z_OVERLAY,mist);
+   gsKit_prim_sprite(g,q.x-6,q.y-10,q.x+6,q.y-5,Z_OVERLAY,light);
+   gsKit_prim_sprite(g,q.x-7,q.y+3,q.x-3,q.y+7,Z_OVERLAY,mist);
+   gsKit_prim_sprite(g,q.x+2,q.y+3,q.x+6,q.y+7,Z_OVERLAY,mist);
+   gsKit_prim_sprite(g,q.x-4,q.y-4,q.x-2,q.y-1,Z_OVERLAY+1,col(70,105,120));
+   gsKit_prim_sprite(g,q.x+2,q.y-4,q.x+4,q.y-1,Z_OVERLAY+1,col(70,105,120));
+   gsKit_prim_sprite(g,q.x-1,q.y+1,q.x+2,q.y+2,Z_OVERLAY+1,col(90,130,140));
   }
  }
 }
