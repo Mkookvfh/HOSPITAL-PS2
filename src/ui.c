@@ -215,7 +215,7 @@ static void disease_legend(GSGLOBAL *g){
 }
 void ui_draw(GSGLOBAL *g){
  if(lastTech>=0 && game.tech>lastTech)notify(NOTE_RESEARCH_DONE);lastTech=game.tech;
- static const char *events[]={"","POWER OUTAGE","PATIENT INFLUX","VIP ARRIVED","EQUIPMENT FAILURE","REPUTATION UP","POWER RESTORED","HOSPITAL FULL","","","","","","","FUNDING RECEIVED / PAYROLL PAID","PAYROLL SHORTFALL"};
+ static const char *events[]={"","POWER OUTAGE","PATIENT INFLUX","VIP ARRIVED","EQUIPMENT FAILURE","REPUTATION UP","POWER RESTORED","HOSPITAL FULL","","","","","","","FUNDING RECEIVED / PAYROLL PAID","PAYROLL SHORTFALL","STAR 1 EARNED: +300","STAR 2 EARNED: +600","STAR 3 EARNED: +1000"};
  u64 white=col(235,245,245);
  top_bar(g,white);
  disease_legend(g);
@@ -260,7 +260,7 @@ void ui_draw(GSGLOBAL *g){
   }
   text(g,130,370,"CROSS / CIRCLE: BACK",2,green);
  }
- if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,65,46,510,24,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,78,53,game_disease_announcement(game.eventNotice-8),2,white);else if(game.eventNotice<8)text(g,78,53,events[game.eventNotice],2,white);else if(game.eventNotice==14||game.eventNotice==15)text(g,78,53,events[game.eventNotice],2,white);}
+ if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,65,46,510,24,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,78,53,game_disease_announcement(game.eventNotice-8),2,white);else if(game.eventNotice<8)text(g,78,53,events[game.eventNotice],2,white);else if(game.eventNotice>=14&&game.eventNotice<=18)text(g,78,53,events[game.eventNotice],2,white);}
   if(!menu && (game_queue_count(2)>=4||game_queue_count(3)>=4)){rect(g,145,72,495,22,col(105,55,35));text(g,158,79,game_queue_count(2)>=4?"QUEUE: DIAGNOSIS BUSY - ADD ROOM OR STAFF":"QUEUE: TREATMENT BUSY - ADD ROOM OR STAFF",2,col(255,225,170));}
   else if(!menu && game_cleanliness()<55){rect(g,190,72,450,22,col(95,65,35));text(g,205,79,"DIRTY HOSPITAL: HIRE / CHECK JANITOR",2,col(255,225,170));}
  /* Non-blocking, one-shot tips. Timers use frames, not simulation speed. */
