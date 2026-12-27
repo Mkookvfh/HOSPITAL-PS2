@@ -23,13 +23,14 @@ class RegressionContracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.patient = (ROOT / "src/patient.c").read_text()
+        cls.queue = (ROOT / "src/patient_queue.c").read_text()
         cls.game = (ROOT / "src/game.c").read_text()
         cls.save = (ROOT / "src/save.c").read_text()
 
     def test_fifo_processes_lowest_ticket_first(self):
         step = function_body(self.patient, "void patient_step(void)")
         self.assertRegex(step, r"game\.pat\[order\[j-1\]\]\.ticket\s*>\s*game\.pat\[i\]\.ticket")
-        waiting = function_body(self.patient, "static int older_waiting")
+        waiting = function_body(self.queue, "int patient_has_older_waiter")
         self.assertIn("q->ticket>=p->ticket", waiting.replace(" ", ""))
         self.assertIn("game_patient_treating(i)", waiting)
 
