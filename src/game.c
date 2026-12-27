@@ -153,7 +153,19 @@ int game_patient_uses(int x,int y){
  for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];if(p->active&&((p->x==x&&p->y==y)||(p->tx==x&&p->ty==y)))return 1;}
  return 0;
 }
-static int floor_tile(int x,int y){return game.tile[y][x]==0||game.tile[y][x]==4||decor_tile(game.tile[y][x]);}
+/* A 2x2 room has two diagonal service stations and two walkable
+   interior tiles. The anchor and opposite corner are the stations. */
+static int service_type(int x,int y){
+ int ax,ay,t=game_room_anchor(x,y,&ax,&ay);
+ if(!t)return 0;
+ if(x==ax&&y==ay)return t;
+ if((t==2||t==3)&&x==ax+1&&y==ay+1)return t;
+ return 0;
+}
+static int floor_tile(int x,int y){
+ int t=game.tile[y][x];
+ return t==0||t==4||((t>=7&&t<=8)&&!service_type(x,y));
+}
 /* Find the nearest unoccupied entry/corridor tile. Patients must not spawn
    on top of one another when several arrivals happen close together. */
 static int spawn_position(int *sx,int *sy){
@@ -201,7 +213,9 @@ static int route(Patient *p,int type,int move,int staffAvailable){
   for(int k=0;k<4;k++){
    int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H)continue;
    int n=ny*W+nx;
-   if(game.tile[ny][nx]==type&&!game.broken[ny][nx]){
+   if(service_type(nx,ny)==type){
+    int ax,ay;game_room_anchor(nx,ny,&ax,&ay);
+    if(game.broken[ay][ax])continue;
     int roomBusy=occupiedMask[ny][nx]!=0;
     if(!roomBusy&&staffAvailable){
      int score=dist[v]*10;
@@ -216,8 +230,11 @@ static int route(Patient *p,int type,int move,int staffAvailable){
   }
  }
  /* A patient already inside the requested room keeps the room while waiting. */
- if(game.tile[p->y][p->x]==type&&!game.broken[p->y][p->x]){
+ if(service_type(p->x,p->y)==type){
+  int ax,ay;game_room_anchor(p->x,p->y,&ax,&ay);
+  if(!game.broken[ay][ax]){
   p->tx=p->x;p->ty=p->y;p->queue=0;return 1;
+  }
  }
  if(best<0)return 0;
  int tx=best%W,ty=best/W;
@@ -477,15 +494,14 @@ static void events(void){
  }
 }
 static int older_waiting(const Patient *p,int roomType){
+ /* Patients already receiving service do not block the next free station. */
  for(int i=0;i<MAX_PAT;i++){const Patient *q=&game.pat[i];
-  if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||q->ticket>=p->ticket)continue;
-  /* Queue-room stores (tile index + 1), not a room type. Resolve it before
-     comparing, then preserve FIFO among patients heading to this service. */
+  if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||q->ticket>=p->ticket||game_patient_treating(i))continue;
   int queued=game_queue_room(i);
-  if(queued>0){int tile=queued-1;if(tile<W*H&&game.tile[tile/W][tile%W]==roomType)return 1;}
-  if(q->tx>=0&&q->tx<W&&q->ty>=0&&q->ty<H&&game.tile[q->ty][q->tx]==roomType)return 1;
-  if(q->x>=0&&q->x<W&&q->y>=0&&q->y<H&&game.tile[q->y][q->x]==roomType)return 1;
- }return 0;
+  if(queued>0&&queued<=W*H&&service_type((queued-1)%W,(queued-1)/W)==roomType)return 1;
+  if(q->tx>=0&&q->tx<W&&q->ty>=0&&q->ty<H&&service_type(q->tx,q->ty)==roomType)return 1;
+ }
+ return 0;
 }
 static void janitor_step(void){
  int q[W*H],first[W*H],dist[W*H],seen[W*H];
@@ -556,11 +572,11 @@ void game_step(void){
   int type=p->stage+1,available=1,slot=order[k];
   if(p->stage==1)available=staff_idle_count(game.doctor_staff)>0||game_patient_treating(slot);
   if(p->stage==2)available=staff_idle_count(game.nurse_staff)>0||game_patient_treating(slot);
-  if(older_waiting(p,type))available=0;
+  if(!game_patient_treating(slot)&&older_waiting(p,type))available=0;
   int ox=p->x,oy=p->y;
   /* Periodic comfort only while inside a service room, not in queues. */
   if((p->stage==1||p->stage==2)&&p->x>=0&&p->x<W&&p->y>=0&&p->y<H&&
-     game.tile[p->y][p->x]==type&&!p->queue&&!game.broken[p->y][p->x]&&game.tick%4==0){
+     service_type(p->x,p->y)==type&&!p->queue&&game.tick%4==0){
    int comfort=game_room_prestige(p->x,p->y);
    if(comfort>=3&&p->satisfaction<100)p->satisfaction++;
    if(comfort<=1&&p->satisfaction>0)p->satisfaction--;
@@ -616,23 +632,6 @@ void game_step(void){
  }
 }
 static int patient_on(int x,int y){return game_patient_uses(x,y);}
-ActionResult game_build(void){return game_build_size(1);}
-ActionResult game_build_size(int size){
- int x=game.px,y=game.py,m=game.mode;
- if(m<0||m>4)return ACT_BLOCKED;
- if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
- if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
- if(game.tile[y][x])return ACT_BLOCKED;
- if(patient_on(x,y))return ACT_PATIENT_HERE;
- if(game.money<build_cost[m])return ACT_NO_MONEY;
- game.tile[y][x]=m+1;game.money-=build_cost[m];audio_play(SFX_BUILD);return ACT_OK;
-}
-ActionResult game_sell(void){
- int x=game.px,y=game.py,t=game.tile[y][x];if(!t)return ACT_BLOCKED;
- if(patient_on(x,y))return ACT_PATIENT_HERE;
- if(t==1&&game_room_count(1)==1&&(game_room_count(2)>0||game_room_count(3)>0))return ACT_NEED_CLINIC;
- game.tile[y][x]=0;game.broken[y][x]=0;game.money+=build_cost[t-1]/2;audio_play(SFX_SELL);return ACT_OK;
-}
 ActionResult game_hire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
  if(*count>=MAX_STAFF)return ACT_MAX;
@@ -694,7 +693,11 @@ ActionResult game_start_project(int t){
 ActionResult game_buy_research(void){
  for(int t=0;t<TECH_COUNT;t++)if(game_research_available(t))return game_start_project(t);
  return ACT_MAX;
-} if(m<0||m>6)return ACT_BLOCKED;
+}
+
+ActionResult game_build(void){return game_build_size(1);}
+ActionResult game_build_size(int size){
+if(m<0||m>6)return ACT_BLOCKED;
  if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
  if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
  int n=(size==2&&(m==1||m==2))?2:1;
