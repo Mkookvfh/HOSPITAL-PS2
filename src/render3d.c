@@ -347,7 +347,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   int beat=finished?(scene<6?2:scene<12?1:0):starting?0:(game.tick/3+i)%4;
   if(starting||retry){
    Point q=project(x+.85f,y+.20f,.88f);
-   gsKit_prim_sprite(g,q.x-12,q.y-8,q.x+13,q.y+1,Z_OVERLAY+2,col(35,55,68));
+   gsKit_prim_sprite(g,q.x-20,q.y-8,q.x+20,q.y+1,Z_OVERLAY+2,col(35,55,68));
    label(g,q.x-10,q.y-7,retry?"RETRY":"ON!",1,Z_OVERLAY+3,retry?col(255,165,75):col(125,245,165));
   }
   float rise=(float)(beat==0?0:beat==1?1:beat==2?2:1)*.035f;
@@ -403,7 +403,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   box(g,x+.46f,y+.16f,x+.58f,y+.18f,.44f,.57f,235,145,85);
  }
  /* Simple readable room signs. */
- {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"TRIAGE":t==2?"DIAG":t==3?"TREAT":"LOUNGE";
+ {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"รับ":t==2?"ตรวจ":t==3?"รักษา":"พัก";
   gsKit_prim_sprite(g,sign.x-16,sign.y-16,sign.x+17,sign.y-5,Z_OVERLAY+2,t==1?col(45,145,110):t==2?col(55,120,185):col(190,125,45));
   label(g,sign.x-12,sign.y-13,roomSign,1,Z_OVERLAY+3,col(255,250,225));}
  /* Extra equipment makes upgraded diagnosis and treatment rooms distinct. */
@@ -692,15 +692,15 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  if(p->stage==3){
   /* Five beats: machine winding down, reveal, then celebration. */
   if(p->wait<6){
-   label(g,s.x-12,s.y-39,"DONE!",1,Z_OVERLAY+4,col(255,225,120));
+   label(g,s.x-12,s.y-39,"หายแล้ว",1,Z_OVERLAY+4,col(255,225,120));
   }else if(p->wait<18){
-   static const char *revealText[DISEASES]={"NICE!","BROWS!","SYNC!","SAFE!","BOING!","GLOW!"};
+   static const char *revealText[DISEASES]={"เยี่ยม!","คิ้วดี!","เข้าที่!","ปลอดภัย!","เด้งดึ๋ง!","เรืองแสง!"};
    int d=p->disease>=0&&p->disease<DISEASES?p->disease:0;
    label(g,s.x-16,s.y-39,revealText[d],1,Z_OVERLAY+4,col(255,245,170));
   }
   gsKit_prim_sprite(g,s.x-13,s.y-25,s.x-5,s.y-17,Z_OVERLAY+2,col(255,220,95));
   gsKit_prim_sprite(g,s.x+8,s.y-28,s.x+17,s.y-19,Z_OVERLAY+2,col(125,235,175));
-  label(g,s.x-13,s.y-39,"CURED",1,Z_OVERLAY+4,col(255,245,170));
+  label(g,s.x-13,s.y-39,"รักษาหาย",1,Z_OVERLAY+4,col(255,245,170));
  }else if(p->mood){
   u64 moodColor=p->mood==1?col(90,235,130):p->mood==2?col(255,175,55):col(245,65,65);
   gsKit_prim_sprite(g,s.x+8,s.y-23,s.x+19,s.y-12,Z_OVERLAY+2,moodColor);
@@ -713,7 +713,7 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   label(g,s.x+18,s.y-49,"%",1,Z_OVERLAY+4,dxColor);
    int need=game_disease_diagnosis_threshold(p->disease);
    int ready=p->diagnosisSteps>=game_disease_diagnosis_steps(p->disease)&&p->diagnosisConfidence>=need;
-   label(g,s.x-16,s.y-28,ready?"READY":"DIAG",1,Z_OVERLAY+4,ready?col(95,235,155):col(255,205,95));
+   label(g,s.x-16,s.y-28,ready?"พร้อม":"ตรวจ",1,Z_OVERLAY+4,ready?col(95,235,155):col(255,205,95));
    if(p->diagnosisConfidence<need){world_number(g,s.x+12,s.y-28,need,1,Z_OVERLAY+4,col(255,225,155));label(g,s.x+21,s.y-28,"%",1,Z_OVERLAY+4,col(255,225,155));}
   gsKit_prim_sprite(g,s.x-18,s.y-39,s.x+18,s.y-35,Z_OVERLAY+3,col(25,40,55));
   /* Completed diagnostic steps, shown separately from confidence. */
@@ -726,7 +726,7 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   if(diagFill>0)gsKit_prim_sprite(g,s.x-17,s.y-38,s.x-17+diagFill,s.y-36,Z_OVERLAY+4,dxColor);
  }
  if(p->stage==2){
-  const char *status=game_patient_retry_ticks(slot)>0?"RETRY":p->diagnosisForced?"RISK":game_patient_treating(slot)?"TREAT":"READY";
+  const char *status=game_patient_retry_ticks(slot)>0?"ซ้ำ":p->diagnosisForced?"เสี่ยง":game_patient_treating(slot)?"รักษา":"พร้อม";
   u64 statusColor=(game_patient_retry_ticks(slot)>0||p->diagnosisForced)?col(255,175,65):game_patient_treating(slot)?col(115,205,245):col(95,230,155);
   gsKit_prim_sprite(g,s.x-22,s.y-51,s.x+22,s.y-40,Z_OVERLAY+3,col(25,40,55));
   label(g,s.x-17,s.y-49,status,1,Z_OVERLAY+4,statusColor);
