@@ -69,7 +69,7 @@ int game_disease_unlocked(int d){
  if((d==DISEASE_COMPLEX||d==DISEASE_WARD_ONLY)&&!(game.researchMask & (1<<3)))return 0;
  if(d==DISEASE_CRITICAL&&!(game.researchMask & (1<<6)))return 0;
  const DiseaseDef *def=&diseaseDefs[d];int upgrades=game.level[0]+game.level[1]+game.level[2];
- if(game.reputation<def->minReputation&&upgrades<def->minUpgradePoints)return 0;
+ if(game.reputation<def->minReputation||upgrades<def->minUpgradePoints)return 0;
  if((def->diagnosticRooms&DIAG_RECEPTION)&&game_room_count(1)<1)return 0;
  if((def->diagnosticRooms&DIAG_CLINIC)&&game_room_count(2)<1)return 0;
  if((def->diagnosticRooms&DIAG_WARD)&&game_room_count(3)<1)return 0;
