@@ -8,7 +8,7 @@
 #include "render3d.h"
 
 enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_FIRE_DOCTOR, ITEM_FIRE_NURSE,
-       ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_FORCE_TREAT, ITEM_JANITOR, ITEM_RESEARCH, ITEM_MUSIC, ITEM_HELP, ITEM_RESUME, ITEMS };
+       ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_FORCE_TREAT, ITEM_JANITOR, ITEM_RESEARCH, ITEM_MUSIC, ITEM_HELP, ITEM_GOALS, ITEM_RESUME, ITEMS };
 typedef enum { NOTE_SAVED, NOTE_LOADED, NOTE_CARD, NOTE_HIRED, NOTE_CLINIC, NOTE_PATIENT,
                NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED, NOTE_BLOCKED, NOTE_FIRED, NOTE_RESEARCH_STARTED, NOTE_RESEARCH_DONE, NOTE_FORCED, NOTE_NO_DIAGNOSIS } Note;
 static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC FIRST",
@@ -60,6 +60,7 @@ static void select_item(void){
   r=game_force_treatment();report(r,SFX_UPGRADE);if(r==ACT_OK){notify(NOTE_FORCED);audio_play(SFX_UPGRADE);}break;
  case ITEM_RESEARCH:r=game_start_project(researchChoice);report(r,SFX_UPGRADE);if(r==ACT_OK)notify(NOTE_RESEARCH_STARTED);break;
  case ITEM_HELP: helpPage=1;break;
+ case ITEM_GOALS: helpPage=2;break;
  case ITEM_MUSIC: audio_set_music(!audio_music());break;
  default: menu=0;
  }
@@ -168,7 +169,7 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
  text(g,580,433,buildSize==2?"2X2":"1X1",1,white);
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
- static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR 250","TRAIN NURSE 200","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","RESUME"};
+ static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR 250","TRAIN NURSE 200","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","HOSPITAL GOALS","RESUME"};
  rect(g,105,45,430,360,col(32,49,65));text(g,125,51,"STAFF ROSTER / HOSPITAL MENU",2,white);text(g,345,51,"COMFORT",1,white);number(g,398,51,game_room_comfort(),1,col(100,220,170));
  text(g,125,68,"DOCTORS",1,col(100,210,255));text(g,335,68,"NURSES",1,col(100,230,170));
  if(choice==ITEM_RESEARCH){
@@ -227,7 +228,7 @@ void ui_draw(GSGLOBAL *g){
   text(g,82,96,"L1/R1 TOOL  L2/R2 ROTATE  X PLACE  O EXIT",1,white);
  }
  if(menu)menu_panel(g,white);
- if(menu && helpPage){
+ if(menu && helpPage==1){
   rect(g,105,45,430,360,col(32,49,65));
   text(g,130,65,"HELP / CORE LOOP",2,white);
   text(g,130,105,"1. Build Reception to register patients.",2,white);
@@ -236,6 +237,28 @@ void ui_draw(GSGLOBAL *g){
   text(g,130,225,"4. Force next diagnosis to treatment in menu.",2,white);
   text(g,130,265,"5. Research, upgrade and expand.",2,white);
   text(g,130,360,"CROSS / CIRCLE: BACK",2,col(100,220,170));
+ }
+ if(menu && helpPage==2){
+  int stars=game_star_count();
+  u64 gold=col(255,205,80),green=col(100,220,170);
+  rect(g,105,45,430,360,col(32,49,65));
+  text(g,130,62,"HOSPITAL GOALS",2,white);
+  text(g,365,62,"STARS",2,white);number(g,430,62,stars,2,gold);
+  for(int tier=0;tier<3;tier++){
+   int y=96+tier*88;
+   text(g,130,y,tier<stars?"COMPLETE":tier==stars?"CURRENT TIER":"LOCKED",2,tier<stars?green:tier==stars?gold:white);
+   number(g,320,y,tier+1,2,gold);
+   for(int j=0;j<3;j++){
+    int goal=tier*3+j, v=game_goal_progress(goal), target=game_goal_target(goal);
+    int yy=y+20+j*18;
+    text(g,140,yy,game_goal_name(goal),1,white);
+    number(g,320,yy,v,1,v>=target?green:gold);
+    text(g,355,yy,"/",1,white);number(g,370,yy,target,1,white);
+    rect(g,405,yy,90,8,col(55,75,85));
+    if(v>0)rect(g,405,yy,90*(v>target?target:v)/target,8,v>=target?green:gold);
+   }
+  }
+  text(g,130,370,"CROSS / CIRCLE: BACK",2,green);
  }
  if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,65,46,510,24,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,78,53,game_disease_announcement(game.eventNotice-8),2,white);else if(game.eventNotice<8)text(g,78,53,events[game.eventNotice],2,white);else if(game.eventNotice==14||game.eventNotice==15)text(g,78,53,events[game.eventNotice],2,white);}
   if(!menu && (game_queue_count(2)>=4||game_queue_count(3)>=4)){rect(g,145,72,495,22,col(105,55,35));text(g,158,79,game_queue_count(2)>=4?"QUEUE: DIAGNOSIS BUSY - ADD ROOM OR STAFF":"QUEUE: TREATMENT BUSY - ADD ROOM OR STAFF",2,col(255,225,170));}
