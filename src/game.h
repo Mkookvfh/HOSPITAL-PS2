@@ -126,6 +126,7 @@ const char *game_staff_action(int state);
 void game_queue_reset(void);
 ActionResult game_build(void);
 ActionResult game_layout_edit(int tool,int rotation);
+ActionResult game_layout_preview(int tool,int rotation);
 void game_layout_defaults(void);
 ActionResult game_build_size(int size);
 /* Read-only placement check; cost is set even when placement is blocked. */
