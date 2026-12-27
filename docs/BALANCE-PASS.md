@@ -80,3 +80,24 @@ tables, existing event timing, FIFO routing, and save format remain data-compati
 - Test late-game maximum room levels and trained staff to ensure treatment does
   not collapse to zero-time or guaranteed success.
 - Confirm old save files load unchanged.
+
+
+## Live session telemetry
+
+The game now records lightweight RAM-only session metrics while the real simulation runs. Open **Start → HOSPITAL GOALS → Right** to view the report. Press Left to return to goals; Cross/Circle closes the report.
+
+The report tracks successful admissions, cures, patients who leave after losing patience, peak simultaneous patients, peak Clinic and Ward queues, peak average staff fatigue, payroll shortfalls, low-cash ticks (cash below 100), ghost-active ticks, completed research projects and stars earned. Queue and patient peaks are sampled after each simulation tick. Metrics reset on a fresh game initialization and are not written into the memory-card save structure.
+
+These counters are evidence, not automatic balance verdicts. For example, a peak queue of 3 is a warning to inspect but does not by itself prove the game is unfair. Check it alongside arrivals, cures, departures, room capacity and staffing.
+
+## Full-session validation protocol
+
+No new balance constants should be changed solely from theory. Use the telemetry report after actual early-, mid- and late-game play:
+
+- **Early:** observe the first 10–15 admissions and the first two payroll cycles. Note whether the starter doctor/nurse can keep queues moving, whether training is affordable, and whether cash recovers after building the required rooms.
+- **Mid:** continue through the second star and several research completions. Compare Clinic and Ward peak queues, departures, fatigue, payroll shortfalls and low-cash ticks. Check whether harder diseases arrive after the player has access to the required rooms and research.
+- **Late:** continue toward the third star and late research. Check whether trained staff and upgraded rooms make care efficient without removing all pressure, and whether income, wages and upgrade costs remain meaningful.
+
+Record the values at each checkpoint before changing anything. Tune one area at a time, preferably through `src/balance.h`; disease weights/unlock gates and research/star tables are currently in `src/patient.c` and `src/economy.c`. After each tuning change, run the host tests and GitHub Actions build, then repeat the same checkpoint. A successful compile confirms technical validity only; it does not prove a satisfying play session.
+
+**Important:** the telemetry and automated tests are not a substitute for playing the ELF in PCSX2 or on PS2 hardware. The current branch has instrumentation ready, but this commit does not claim a new manual full-session playtest or a new feel-based balance adjustment.
