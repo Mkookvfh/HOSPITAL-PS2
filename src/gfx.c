@@ -9,7 +9,7 @@ static unsigned int utf8_next(const unsigned char **p){
  if((c&0xf8)==0xf0){unsigned int a=*(*p)++,b=*(*p)++,d=*(*p)++;return ((c&7)<<18)|((a&0x3f)<<12)|((b&0x3f)<<6)|(d&0x3f);}
  return '?';
 }
-static int thai_mark(unsigned int cp){return (cp>=0x0e31&&cp<=0x0e3a)||(cp>=0x0e47&&cp<=0x0e4e);}
+static int thai_mark(unsigned int cp){return cp==0x0e31||(cp>=0x0e34&&cp<=0x0e3a)||(cp>=0x0e47&&cp<=0x0e4e);}
 static void draw_glyph(GSGLOBAL *g,int x,int y,unsigned int cp,int scale,int z,u64 color){
  if(cp<THAI_FONT_FIRST||cp>THAI_FONT_LAST)cp='?';
  const unsigned short *rows=thai_glyphs[cp-THAI_FONT_FIRST];
