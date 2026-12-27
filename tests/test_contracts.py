@@ -23,6 +23,8 @@ class RegressionContracts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.patient = (ROOT / "src/patient.c").read_text()
+        cls.ui = (ROOT / "src/ui.c").read_text()
+        cls.staff = (ROOT / "src/staff.c").read_text()
         cls.queue = (ROOT / "src/patient_queue.c").read_text()
         cls.game = (ROOT / "src/game.c").read_text()
         cls.save = (ROOT / "src/save.c").read_text()
@@ -46,6 +48,16 @@ class RegressionContracts(unittest.TestCase):
         self.assertEqual(offsets, sorted(offsets))
         self.assertIn("if(game.paused)return;", step)
         self.assertIn("if(game.outage>0)return;", step)
+
+    def test_training_menu_prices_match_simulation_costs(self):
+        self.assertIn("BALANCE_DOCTOR_TRAINING_COST", self.ui)
+        self.assertIn("BALANCE_NURSE_TRAINING_COST", self.ui)
+        self.assertIn("nurse?BALANCE_NURSE_TRAINING_COST:BALANCE_DOCTOR_TRAINING_COST", self.staff.replace(" ", ""))
+
+    def test_research_doctor_generates_research_on_completed_diagnosis(self):
+        step = function_body(self.patient, "void patient_step(void)")
+        self.assertIn("game.doctor_extra[si].specialty==2", step)
+        self.assertIn("game.research++", step)
 
     def test_all_legacy_save_versions_are_recognized(self):
         for version in range(1, 17):
