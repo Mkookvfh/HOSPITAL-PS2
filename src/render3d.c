@@ -149,25 +149,38 @@ static void walls(GSGLOBAL *g,float x,float y,int r,int gr,int b){
  box(g,x+a,y+a+t,x+a+t,y+z-t,0,west,r,gr,b);
  box(g,x+z-t,y+a+t,x+z,y+z-t,0,east,r,gr,b);
 }
+static void room_walls(GSGLOBAL *g,int x,int y,int r,int gr,int b){
+ int ax,ay,t=game_room_anchor(x,y,&ax,&ay);
+ if((t==2||t==3)&&ax+1<W&&game.tile[ay][ax+1]==t+5){
+  if(x!=ax||y!=ay)return;
+  /* Open doorway on the west edge of the lower-left tile. */
+  float north=cam_c>0?.75f:.14f,south=cam_c>0?.14f:.75f;
+  float west=cam_s>0?.75f:.14f,east=cam_s>0?.14f:.75f;
+  box(g,ax+.04f,ay+.04f,ax+1.96f,ay+.11f,0,north,r,gr,b);
+  box(g,ax+.04f,ay+1.89f,ax+1.96f,ay+1.96f,0,south,r,gr,b);
+  box(g,ax+.04f,ay+.11f,ax+.11f,ay+.95f,0,west,r,gr,b);
+  box(g,ax+1.89f,ay+.11f,ax+1.96f,ay+1.89f,0,east,r,gr,b);
+ }else walls(g,x,y,r,gr,b);
+}
 static void floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
  slab(g,x,y,x+1,y+1,0,shade(r,gr,b,(x+y)&1?92:100));
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
  if(t==1){ /* reception: desk and monitor */
   floor_tile(g,x,y,255,224,178);
-  walls(g,x,y,255,174,118);
+  room_walls(g,x,y,255,174,118);
   box(g,x+.22f,y+.48f,x+.78f,y+.68f,0,.28f,170,112,72);
   box(g,x+.40f,y+.52f,x+.60f,y+.58f,.28f,.48f,55,80,95);
  }else if(t==2){ /* clinic: exam table and cabinet */
   floor_tile(g,x,y,190,239,235);
-  walls(g,x,y,111,204,206);
+  room_walls(g,x,y,111,204,206);
   box(g,x+.34f,y+.26f,x+.66f,y+.76f,0,.22f,95,130,145);
   box(g,x+.32f,y+.24f,x+.68f,y+.78f,.22f,.29f,225,240,235);
   box(g,x+.36f,y+.27f,x+.64f,y+.40f,.29f,.35f,130,205,200);
   box(g,x+.72f,y+.14f,x+.88f,y+.34f,0,.55f,235,235,225);
  }else if(t==3){ /* ward: bed, blanket, pillow, headboard */
   floor_tile(g,x,y,255,214,222);
-  walls(g,x,y,247,155,177);
+  room_walls(g,x,y,247,155,177);
   box(g,x+.28f,y+.20f,x+.72f,y+.80f,0,.20f,110,125,140);
   box(g,x+.30f,y+.40f,x+.70f,y+.79f,.20f,.28f,100,165,225);
   box(g,x+.33f,y+.23f,x+.67f,y+.37f,.20f,.29f,245,245,225);
