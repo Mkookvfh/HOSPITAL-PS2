@@ -75,3 +75,34 @@ void economy_payroll_tick(void){
   game.eventNoticeTime=150;
  }
 }
+
+/* Hospital progression: three cumulative tiers, three goals per tier.
+   Ratings reflect current hospital performance; no new save fields required. */
+static const char *goal_names[9]={
+ "BUILD RECEPTION","CURE PATIENTS","REPUTATION",
+ "CURE PATIENTS","RESEARCH PROJECTS","REPUTATION",
+ "CURE PATIENTS","RESEARCH PROJECTS","REPUTATION"
+};
+static const int goal_targets[9]={1,5,60,20,3,75,50,6,90};
+const char *game_goal_name(int g){return g>=0&&g<9?goal_names[g]:"";}
+int game_goal_target(int g){return g>=0&&g<9?goal_targets[g]:0;}
+int game_goal_progress(int g){
+ switch(g){
+ case 0:return game_room_count(1)>0;
+ case 1:case 3:case 6:return game.treated;
+ case 2:case 5:case 8:return game.reputation;
+ case 4:case 7:return game.tech;
+ default:return 0;
+ }
+}
+int game_star_count(void){
+ int stars=0;
+ for(int tier=0;tier<3;tier++){
+  for(int j=0;j<3;j++){
+   int g=tier*3+j;
+   if(game_goal_progress(g)<game_goal_target(g))return stars;
+  }
+  stars++;
+ }
+ return stars;
+}
