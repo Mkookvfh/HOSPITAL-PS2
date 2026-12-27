@@ -43,9 +43,12 @@ void patient_visual_update(void){
 }
 int patient_walk_phase(int slot){return slot>=0&&slot<MAX_PAT?patientStride[slot]:0;}
 void camera_pan(int sx,int sy){
- float x=(float)sx,y=(float)sy,wx=x,wy=y;
- switch(camturn){case 1:wx=-y;wy=x;break;case 2:wx=-x;wy=-y;break;case 3:wx=y;wy=-x;break;default:break;}
- pan_x+=wx*.045f;pan_y+=wy*.045f;
+ /* Invert the current camera rotation so pan follows screen directions,
+  * including while the camera is easing between orientations. */
+ float x=(float)sx,y=(float)sy;
+ float speed=(sx && sy)?.0318f:.045f;
+ float wx=x*cam_c+y*cam_s,wy=-x*cam_s+y*cam_c;
+ pan_x+=wx*speed;pan_y+=wy*speed;
  if(pan_x>7.0f)pan_x=7.0f;if(pan_x< -7.0f)pan_x=-7.0f;
  if(pan_y>5.0f)pan_y=5.0f;if(pan_y< -5.0f)pan_y=-5.0f;
 }
