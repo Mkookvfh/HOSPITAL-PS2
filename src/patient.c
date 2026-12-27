@@ -161,11 +161,17 @@ static int route(Patient *p,int type,int move,int staffAvailable){
  /* A patient already inside the requested room keeps the room while waiting. */
  if(service_type(p->x,p->y)==type){
   int ax,ay;game_room_anchor(p->x,p->y,&ax,&ay);
-  if(!game.broken[ay][ax]&&staffAvailable){
+  if(!game.broken[ay][ax]&&staffAvailable&&!occupiedMask[p->y][p->x]){
   p->tx=p->x;p->ty=p->y;p->queue=0;return 1;
   }
  }
- if(best<0)return 0;
+ /* A failed route must release the old destination. Otherwise a patient
+    can indefinitely reserve a station or queue tile they can no longer reach. */
+ if(best<0){
+  p->tx=p->x;p->ty=p->y;p->queue=1;
+  queue_room_set(p,0);
+  return 0;
+ }
  int tx=best%W,ty=best/W;
  queue_room_set(p,bestQueue?bestRoom+1:0);
  if(!move){p->tx=bestQueue?tx:bestRoom%W;p->ty=bestQueue?ty:bestRoom/W;p->queue=bestQueue;return 1;}
