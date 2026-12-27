@@ -8,6 +8,7 @@
 #include "fx.h"
 #include "audio.h"
 #include "balance.h"
+#include "balance_telemetry.h"
 int clamp_reputation(int value){
  if(value<0)return 0;
  if(value>100)return 100;
@@ -58,7 +59,7 @@ ActionResult game_buy_research(void){
 }
 
 void economy_research_tick(void){
- if(game.researchTime>0&&--game.researchTime==0){if(game.researchProject>=0&&game.researchProject<TECH_COUNT){game.researchMask|=1<<game.researchProject;game.tech++;}game.researchProject=-1;audio_play(SFX_UPGRADE);}
+ if(game.researchTime>0&&--game.researchTime==0){if(game.researchProject>=0&&game.researchProject<TECH_COUNT){game.researchMask|=1<<game.researchProject;game.tech++;balance_telemetry_research_complete();}game.researchProject=-1;audio_play(SFX_UPGRADE);}
 }
 void economy_payroll_tick(void){
  if(game.tick>0&&game.tick%60==0){
@@ -66,7 +67,7 @@ void economy_payroll_tick(void){
   game.money+=funding;
   if(game.money>=wages){game.money-=wages;game.eventNotice=14;}
   else{
-   game.money=0;game.eventNotice=15;
+   balance_telemetry_payroll_shortfall();game.money=0;game.eventNotice=15;
    for(int i=0;i<MAX_STAFF;i++){
     if(game.doctor_staff[i].active){game.doctor_staff[i].happiness-=2;if(game.doctor_staff[i].happiness<0)game.doctor_staff[i].happiness=0;}
     if(game.nurse_staff[i].active){game.nurse_staff[i].happiness-=2;if(game.nurse_staff[i].happiness<0)game.nurse_staff[i].happiness=0;}
@@ -123,6 +124,7 @@ void economy_progression_tick(void){
  int eligible=current_goal_stars();
  while(game.earnedStars<eligible && game.earnedStars<3){
   int tier=game.earnedStars++;
+  balance_telemetry_star();
   game.money+=rewards[tier];
   game.eventNotice=16+tier;game.eventNoticeTime=150;
   audio_play(SFX_UPGRADE);
