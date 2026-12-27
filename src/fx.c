@@ -4,14 +4,16 @@
 #include "game.h"
 #include "render3d.h"
 
-#define MAX_FX 48
+#define MAX_FX 24 /* total visible/live effects */
+#define AMBIENT_FX_LIMIT 12 /* reserve capacity for cure and money feedback */
 typedef struct { float x,y,h,vx,vy; int life,amount,disease,kind; } Particle;
 static Particle fx[MAX_FX];
 static int clock_=0;
 
-void fx_reset(void){memset(fx,0,sizeof(fx));}
-static Particle *spawn(float x,float y,float h,int life){
- for(int i=0;i<MAX_FX;i++)if(fx[i].life<=0){
+void fx_reset(void){memset(fx,0,sizeof(fx));clock_=0;}
+static Particle *spawn(float x,float y,float h,int life,int ambient){
+ int limit=ambient?AMBIENT_FX_LIMIT:MAX_FX;
+ for(int i=0;i<limit;i++)if(fx[i].life<=0){
   Particle p={x,y,h,0.0f,0.0f,life,0,0,0};
   fx[i]=p;
   return &fx[i];
@@ -19,12 +21,12 @@ static Particle *spawn(float x,float y,float h,int life){
  return 0;
 }
 void fx_money(float x,float y,int amount){
- Particle *p=spawn(x,y,.9f,75);if(p)p->amount=amount;
+ Particle *p=spawn(x,y,.9f,75,0);if(p)p->amount=amount;
 }
 void fx_cure(float x,float y,int disease){
  static const float vx[6]={-.035f,.035f,-.025f,.025f,0.0f,0.0f};
  static const float vy[6]={-.025f,-.025f,.035f,.035f,-.045f,.045f};
- for(int i=0;i<6;i++){Particle *p=spawn(x,y,.72f,24+(i&1)*8);if(!p)break;p->vx=vx[i];p->vy=vy[i];p->kind=1;p->disease=disease;}
+ for(int i=0;i<6;i++){Particle *p=spawn(x,y,.72f,24+(i&1)*8,0);if(!p)break;p->vx=vx[i];p->vy=vy[i];p->kind=1;p->disease=disease;}
 }
 void fx_update(void){
  clock_++;
@@ -34,7 +36,7 @@ void fx_update(void){
   if(!s->active || s->stage==3 || (clock_+i*11)%32)continue;
   float x,y;
   patient_pos(i,&x,&y);
-  Particle *p=spawn(x+((clock_/32)&1?.06f:-.06f),y,.72f,36);
+  Particle *p=spawn(x+((clock_/32)&1?.06f:-.06f),y,.72f,36,1);
   if(p)p->disease=s->disease;
  }
  for(int i=0;i<MAX_FX;i++)if(fx[i].life>0){
