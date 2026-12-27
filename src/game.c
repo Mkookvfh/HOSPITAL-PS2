@@ -13,6 +13,23 @@ int game_room_comfort(void){
  int v=game_cleanliness()/2+up*8+(lounge>3?3:lounge)*5;
  return v>100?100:v;
 }
+/* Local room prestige: upgrades, nearby lounge decor and cleanliness.
+   Rooms are single tiles; adjacent lounge furniture acts as decoration. */
+int game_room_prestige(int x,int y){
+ if(x<0||x>=W||y<0||y>=H)return 0;
+ int t=game.tile[y][x],score=1;
+ if(t<1||t>4)return 0;
+ if(t<=ROOM_TYPES)score+=game.level[t-1];
+ else score++;
+ static const int ox[4]={1,-1,0,0},oy[4]={0,0,1,-1};
+ for(int k=0;k<4;k++){
+  int nx=x+ox[k],ny=y+oy[k];
+  if(nx>=0&&nx<W&&ny>=0&&ny<H&&game.tile[ny][nx]==4){score++;break;}
+ }
+ if(game.dirt[y][x]>=35)score--;
+ if(game.broken[y][x])score--;
+ return score<1?1:score>5?5:score;
+}
 int game_patient_retry_ticks(int slot){return slot>=0&&slot<MAX_PAT?retryTicks[slot]:0;}
 static int patientQueueRoom[MAX_PAT]; /* transient room grouping for 3D queue labels */
 static int doctorPatient[MAX_STAFF]; /* transient staff-to-patient assignments; not part of Save v4 */
@@ -287,7 +304,9 @@ static void staff_begin_tick(StaffMember *staff,int nurse){
   else if(staff[i].state==STAFF_RESTING){
    int arrived=lounge_step(&extra[i],nurse,i);
    int recovery=arrived==1?5:(arrived<0?1:0);
-   if(arrived==1){staff[i].happiness+=2;if(staff[i].happiness>100)staff[i].happiness=100;}
+   if(arrived==1){int bonus=game_room_prestige(extra[i].x,extra[i].y)/2;
+   staff[i].fatigue-=bonus;if(staff[i].fatigue<0)staff[i].fatigue=0;
+   staff[i].happiness+=2+bonus;if(staff[i].happiness>100)staff[i].happiness=100;}
    else if(arrived<0&&game.tick%8==0&&staff[i].happiness>0)staff[i].happiness--;
    staff[i].fatigue-=recovery;if(staff[i].fatigue<0)staff[i].fatigue=0;
    if(staff[i].fatigue<=30){staff[i].state=STAFF_IDLE;extra[i].restingAtLounge=0;}
@@ -360,6 +379,7 @@ static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
  int quality=skill/8+level*7+game_room_comfort()/25-(worker?worker->fatigue/20:0)-(p->severity-1)*2;
  quality+=(game_cleanliness()-70)/10;
+ quality+=game_room_prestige(p->x,p->y)/2;
  p->satisfaction+=quality;
  if(p->satisfaction>100)p->satisfaction=100;
  if(p->satisfaction<0)p->satisfaction=0;
