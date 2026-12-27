@@ -237,6 +237,21 @@ static void room(GSGLOBAL *g,int x,int y,int t){
  {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"TRIAGE":t==2?"DIAG":t==3?"TREAT":"LOUNGE";
   gsKit_prim_sprite(g,sign.x-16,sign.y-16,sign.x+17,sign.y-5,Z_OVERLAY+2,t==1?col(45,145,110):t==2?col(55,120,185):col(190,125,45));
   label(g,sign.x-12,sign.y-13,roomSign,1,Z_OVERLAY+3,col(255,250,225));}
+ /* Extra equipment makes upgraded diagnosis and treatment rooms distinct. */
+ if(t==2||t==3){
+  int lv=game.level[t-1];
+  if(lv>=1){ /* monitor on a stand */
+   box(g,x+.74f,y+.38f,x+.80f,y+.44f,0,.42f,110,130,145);
+   box(g,x+.68f,y+.34f,x+.88f,y+.42f,.42f,.62f,55,80,100);
+   box(g,x+.70f,y+.33f,x+.86f,y+.35f,.45f,.59f,85,230,185);
+  }
+  if(lv>=2){ /* overhead scanner arch */
+   box(g,x+.20f,y+.48f,x+.27f,y+.57f,0,.75f,105,150,180);
+   box(g,x+.73f,y+.48f,x+.80f,y+.57f,0,.75f,105,150,180);
+   box(g,x+.20f,y+.48f,x+.80f,y+.57f,.70f,.80f,175,205,225);
+   box(g,x+.38f,y+.48f,x+.62f,y+.57f,.67f,.70f,100,245,205);
+  }
+ }
  /* one gold marker per upgrade, on the corner posts */
  static const float corner[MAX_LEVEL][2]={{.02f,.02f},{.86f,.02f}};
  if(t<=ROOM_TYPES)for(int i=0;i<game.level[t-1];i++)
