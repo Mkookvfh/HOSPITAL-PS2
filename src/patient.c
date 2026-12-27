@@ -285,13 +285,16 @@ void spawn_patient(int vip,int eventSpawn){
  }
  (void)eventSpawn;
 }
+/* FIFO is per service stage. A patient already receiving service no
+   longer blocks the next ticket. Reservations in tx/ty prevent two
+   patients from claiming the same service tile while walking. */
 static int older_waiting(const Patient *p,int roomType){
- /* Patients already receiving service do not block the next free station. */
- for(int i=0;i<MAX_PAT;i++){const Patient *q=&game.pat[i];
-  if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||q->ticket>=p->ticket||game_patient_treating(i))continue;
-  int queued=game_queue_room(i);
-  if(queued>0&&queued<=W*H&&service_type((queued-1)%W,(queued-1)/W)==roomType)return 1;
-  if(q->tx>=0&&q->tx<W&&q->ty>=0&&q->ty<H&&service_type(q->tx,q->ty)==roomType)return 1;
+ (void)roomType;
+ for(int i=0;i<MAX_PAT;i++){
+  const Patient *q=&game.pat[i];
+  if(q==p||!q->active||q->stage!=p->stage||q->ticket<=0||
+     q->ticket>=p->ticket||game_patient_treating(i))continue;
+  return 1;
  }
  return 0;
 }
