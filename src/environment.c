@@ -52,7 +52,7 @@ void environment_janitor_step(void){
   q[tail++]=start;seen[start]=1;first[start]=start;dist[start]=0;
   while(head<tail){int v=q[head++],x=v%W,y=v/W;
    if(game.dirt[y][x]>0 || (ghostLife>0&&x==ghostX&&y==ghostY)){int score=dist[v]*20+((ghostLife>0&&x==ghostX&&y==ghostY)?-20:(100-game.dirt[y][x]));if(score<bestScore){bestScore=score;best=v;}}
-   for(int k=0;k<4;k++){int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny)||!can_cross(x,y,nx,ny))continue;int n=ny*W+nx;if(seen[n])continue;seen[n]=1;first[n]=v==start?n:first[v];dist[n]=dist[v]+1;q[tail++]=n;}
+   for(int k=0;k<4;k++){int nx=x+map_direction_x(k),ny=y+map_direction_y(k);if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny)||!can_cross(x,y,nx,ny))continue;int n=ny*W+nx;if(seen[n])continue;seen[n]=1;first[n]=v==start?n:first[v];dist[n]=dist[v]+1;q[tail++]=n;}
   }
   if(best>=0){int bx=best%W,by=best/W;if(best==start){if(ghostLife>0&&bx==ghostX&&by==ghostY)ghostLife=0;int clean=game.dirt[by][bx]>18?18:game.dirt[by][bx];game.dirt[by][bx]-=clean;}else{int step=first[best];if(step>=0){a->x=step%W;a->y=step/W;}}}
   if(a->fatigue<100)a->fatigue++;if(a->fatigue>0&&game.tick%6==0)a->fatigue--;
@@ -63,7 +63,7 @@ void environment_ghost_tick(void){
  if(ghostLife<=0)return;
  ghostLife--;
  if(ghostLife>0 && game.tick%3==0){
-  int k=(game.tick/3)%4,nx=ghostX+dx[k],ny=ghostY+dy[k];
+  int k=(game.tick/3)%4,nx=ghostX+map_direction_x(k),ny=ghostY+map_direction_y(k);
   if(nx>=0&&nx<W&&ny>=0&&ny<H){ghostX=nx;ghostY=ny;}
  }
  if(ghostLife>0 && game.tick%BALANCE_GHOST_EFFECT_INTERVAL==0){
