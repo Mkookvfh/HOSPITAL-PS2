@@ -42,6 +42,7 @@ typedef struct {
  int research;
  int tech, researchTime, researchMask, researchProject; /* completed projects and remaining simulation ticks */
  int level[ROOM_TYPES];
+ int seenTips; /* onboarding messages already shown */
  int px,py,mode;
  int spawn,fast,paused;
  int frame,tick;
