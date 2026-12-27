@@ -4,7 +4,7 @@
 #include <gsKit.h>
 #include "game.h"
 
-#define ZOOM_LEVELS 3
+#define ZOOM_LEVELS 4
 
 typedef struct { float x,y; int z; } Point;
 
@@ -12,6 +12,8 @@ extern int camturn; /* 0..3 quarter turns */
 extern int camzoom; /* 0..ZOOM_LEVELS-1; zoomed views follow the cursor */
 
 void camera_update(void);
+void camera_rotate(int direction);
+void camera_zoom(void);
 void camera_pan(int screen_dx,int screen_dy); /* once per frame, eases towards the target */
 Point project(float x,float y,float h); /* world tile units to screen */
 int on_screen(Point p);
