@@ -7,6 +7,7 @@
 #include "economy.h"
 #include "fx.h"
 #include "audio.h"
+#include "balance.h"
 static int doctorPatient[MAX_STAFF]; /* transient staff-to-patient assignments; not part of Save v4 */
 static int nursePatient[MAX_STAFF];
 int game_patient_treating(int slot){
@@ -67,7 +68,7 @@ void staff_begin_tick(StaffMember *staff,int nurse){
     assignment[i]=-1;staff[i].state=staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;
    }
   }
-  if(staff[i].state==STAFF_TRAINING){if(staff[i].training>0)staff[i].training--;if(staff[i].training<=0){staff[i].skill+=((game.researchMask&(1<<11))?15:((game.researchMask&(1<<9))?10:5));if(staff[i].skill>100)staff[i].skill=100;staff[i].state=STAFF_IDLE;staff[i].happiness+=3;if(staff[i].happiness>100)staff[i].happiness=100;}}
+  if(staff[i].state==STAFF_TRAINING){if(staff[i].training>0)staff[i].training--;if(staff[i].training<=0){staff[i].skill+=((game.researchMask&(1<<11))?15:((game.researchMask&(1<<9))?10:BALANCE_TRAINING_BASE_SKILL));if(staff[i].skill>100)staff[i].skill=100;staff[i].state=STAFF_IDLE;staff[i].happiness+=3;if(staff[i].happiness>100)staff[i].happiness=100;}}
   else if(staff[i].state==STAFF_RESTING){
    int arrived=lounge_step(&extra[i],nurse,i);
    int recovery=arrived==1?5:(arrived<0?1:0);
@@ -98,7 +99,7 @@ int staff_assign(StaffMember *staff,int nurse,Patient *p){
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE){
   int spec=staff_extra(nurse)[i].specialty;
   int match=(spec==1); /* diagnosis for doctors, ward for nurses */
-  int score=staff[i].skill-staff[i].fatigue*2+(match?25:0);
+  int score=staff[i].skill-staff[i].fatigue*2+staff[i].happiness/BALANCE_STAFF_HAPPINESS_SCORE_DIVISOR+(match?25:0);
   if(score>bestScore){best=i;bestScore=score;}
  }
  if(best>=0){staff[best].state=STAFF_TREATING;assignment[best]=slot;StaffExtra *e=staff_extra(nurse);e[best].x=p->x;e[best].y=p->y;e[best].restingAtLounge=0;}
@@ -119,7 +120,7 @@ int game_average_happiness(int nurse){StaffMember *s=nurse?game.nurse_staff:game
 int game_total_salary(void){int t=game.janitors*50;for(int i=0;i<MAX_STAFF;i++){if(game.doctor_staff[i].active)t+=game.doctor_staff[i].salary;if(game.nurse_staff[i].active)t+=game.nurse_staff[i].salary;}return t;}
 int game_janitor_hire(void){if(game.janitors>=MAX_JANITORS)return ACT_MAX;if(game.money<250)return ACT_NO_MONEY;for(int i=0;i<MAX_JANITORS;i++)if(!game.janitor[i].active){game.janitor[i].active=1;game.janitor[i].x=0;game.janitor[i].y=H-1;game.janitor[i].fatigue=0;game.janitors++;game.money-=250;audio_play(SFX_HIRE);return ACT_OK;}return ACT_MAX;}
 const char *game_staff_action(int s){switch(s){case STAFF_TREATING:return "TREAT";case STAFF_RESTING:return "REST";case STAFF_TRAINING:return "TRAIN";default:return "IDLE";}}
-ActionResult game_staff_train(int nurse,int specialty){StaffMember *s=nurse?game.nurse_staff:game.doctor_staff;int cost=nurse?200:250,best=-1;if(specialty<0||specialty>=SPECIALTIES)return ACT_BLOCKED;if(game.money<cost)return ACT_NO_MONEY;for(int i=0;i<MAX_STAFF;i++)if(s[i].active&&s[i].state==STAFF_IDLE&&(best<0||s[i].skill<s[best].skill))best=i;if(best<0)return ACT_BLOCKED;if(s[best].skill>=100)return ACT_MAX;game.money-=cost;staff_extra(nurse)[best].specialty=specialty;s[best].state=STAFF_TRAINING;s[best].training=30;return ACT_OK;}
+ActionResult game_staff_train(int nurse,int specialty){StaffMember *s=nurse?game.nurse_staff:game.doctor_staff;int cost=nurse?BALANCE_NURSE_TRAINING_COST:BALANCE_DOCTOR_TRAINING_COST,best=-1;if(specialty<0||specialty>=SPECIALTIES)return ACT_BLOCKED;if(game.money<cost)return ACT_NO_MONEY;for(int i=0;i<MAX_STAFF;i++)if(s[i].active&&s[i].state==STAFF_IDLE&&(best<0||s[i].skill<s[best].skill))best=i;if(best<0)return ACT_BLOCKED;if(s[best].skill>=100)return ACT_MAX;game.money-=cost;staff_extra(nurse)[best].specialty=specialty;s[best].state=STAFF_TRAINING;s[best].training=30;return ACT_OK;}
 ActionResult game_hire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
  if(*count>=MAX_STAFF)return ACT_MAX;
