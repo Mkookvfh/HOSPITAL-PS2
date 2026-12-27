@@ -165,7 +165,11 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,550,26,"COMF",1,white);number(g,588,26,game_room_comfort(),1,game_room_comfort()<45?col(255,190,75):col(100,220,170));
 }
 static void hospital_status_bar(GSGLOBAL *g){
+ static int ghostWasActive=0;
  int gx,gy,ghost=game_ghost(&gx,&gy);
+ u64 white=col(235,245,245);
+ if(ghost&&!ghostWasActive)audio_play(SFX_GHOST);
+ ghostWasActive=ghost>0;
  u64 green=col(100,220,170),gold=col(255,205,80),red=col(255,90,75);
  rect(g,0,44,640,20,col(28,45,59));
  text(g,8,50,"CLINIC Q",1,col(170,210,245));number(g,66,50,game_queue_count(2),1,game_queue_count(2)>=3?red:gold);
@@ -174,7 +178,7 @@ static void hospital_status_bar(GSGLOBAL *g){
  text(g,231,50,"NURSE",1,white);number(g,267,50,game.nurses,1,green);
  text(g,326,50,"COMFORT",1,white);number(g,377,50,game_room_comfort(),1,game_room_comfort()<45?gold:green);
  text(g,425,50,"GHOST",1,white);text(g,468,50,ghost?"ACTIVE":"NONE",1,ghost?col(135,245,235):green);
- if(ghost){text(g,520,50,"MOOD -",1,col(255,175,100));}
+ if(ghost){text(g,520,50,"MORALE",1,col(255,175,100));}
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
  static const char *names[7]={"TRIAGE","DIAG","TREAT","LOUNGE","PLANT","BENCH","LAMP"};
@@ -287,7 +291,7 @@ void ui_draw(GSGLOBAL *g){
   text(g,130,345,"STAFF LIMIT PER ROLE",1,white);number(g,300,345,game_staff_limit(),1,gold);
   text(g,130,370,"CROSS / CIRCLE: BACK",2,green);
  }
- if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,65,68,510,20,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,78,73,game_disease_announcement(game.eventNotice-8),1,white);else if(game.eventNotice<8)text(g,78,73,events[game.eventNotice],1,white);else if(game.eventNotice>=14&&game.eventNotice<=20)text(g,78,73,events[game.eventNotice],1,white);}
+ if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,170,68,405,20,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,180,73,game_disease_announcement(game.eventNotice-8),1,white);else if(game.eventNotice<8)text(g,180,73,events[game.eventNotice],1,white);else if(game.eventNotice>=14&&game.eventNotice<=20)text(g,180,73,events[game.eventNotice],1,white);}
   if(!menu && (game_queue_count(2)>=4||game_queue_count(3)>=4)){rect(g,145,72,495,22,col(105,55,35));text(g,158,79,game_queue_count(2)>=4?"QUEUE: DIAGNOSIS BUSY - ADD ROOM OR STAFF":"QUEUE: TREATMENT BUSY - ADD ROOM OR STAFF",2,col(255,225,170));}
   else if(!menu && game_cleanliness()<55){rect(g,190,72,450,22,col(95,65,35));text(g,205,79,"DIRTY HOSPITAL: HIRE / CHECK JANITOR",2,col(255,225,170));}
  /* Non-blocking, one-shot tips. Timers use frames, not simulation speed. */
