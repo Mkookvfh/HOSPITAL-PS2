@@ -85,6 +85,23 @@ class RegressionContracts(unittest.TestCase):
         self.assertIn("camera_cursor_moved()", self.ui)
         self.assertIn("camera_cursor_turn()", self.ui)
 
+
+    def test_visual_charm_uses_distinct_staff_silhouettes_and_friendly_ghost(self):
+        actor = function_body(self.render3d, "static void actor(")
+        self.assertIn("role==1", actor)
+        self.assertIn("role==2", actor)
+        self.assertIn("role==3", actor)
+        self.assertIn("stethoscope", actor)
+        self.assertIn("medical cross", actor)
+        self.assertIn("Stable hair silhouettes", actor)
+        self.assertIn("bob+=walking?0.0f", actor)
+        self.assertIn("DISEASE_BOUNCY", actor)
+        self.assertIn("DISEASE_MODERATE", actor)
+        ghost = self.render3d[self.render3d.index("int gx,gy,life=game_ghost"): ]
+        self.assertIn("Rounded friendly jelly ghost", ghost)
+        self.assertIn("int wink=(game.tick%47)<3", ghost)
+        self.assertIn("GS_SETREG_RGBAQ(165,240,225", ghost)
+
     def test_all_legacy_save_versions_are_recognized(self):
         for version in range(1, 17):
             self.assertRegex(self.save, rf"version\s*==\s*{version}\b")
