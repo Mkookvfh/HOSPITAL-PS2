@@ -9,7 +9,7 @@
 #define CAM_PITCH_COS 0.7660f
 #define CENTER_X 320.0f
 
-int camturn=0,camzoom=0;
+int camzoom=0;
 static float angle=45.0f,cam_s=0.7071f,cam_c=0.7071f;
 static float target_x=W*0.5f,target_y=H*0.5f,scale=1.0f,center_y=185.0f;
 static float pan_x=W*.5f,pan_y=H*.5f;
