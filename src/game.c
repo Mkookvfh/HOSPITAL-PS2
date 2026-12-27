@@ -7,17 +7,18 @@
 #include "economy.h"
 #include "fx.h"
 #include "audio.h"
+#include "balance.h"
 Game game;
 /* One friendly ghost at a time. */
 static int ghostLife,ghostX,ghostY;
 void ghost_from_angry_patient(const Patient *p){
  if(ghostLife>0 || p->x<0 || p->x>=W || p->y<0 || p->y>=H)return;
- if(random_next()%100u<20u){ghostX=p->x;ghostY=p->y;ghostLife=90;}
+ if(random_next()%100u<BALANCE_GHOST_CHANCE_PERCENT){ghostX=p->x;ghostY=p->y;ghostLife=BALANCE_GHOST_LIFETIME;}
 }
 int game_ghost(int *x,int *y){if(x)*x=ghostX;if(y)*y=ghostY;return ghostLife;}
 int game_room_comfort(void){
  int lounge=game_room_count(4),up=game.level[0]+game.level[1]+game.level[2];
- int v=game_cleanliness()/2+up*8+(lounge>3?3:lounge)*5;
+ int v=game_cleanliness()/2+up*6+(lounge>3?3:lounge)*5;
  return v>100?100:v;
 }
 /* Local prestige: upgrades, dedicated adjacent decor, cleanliness and condition. */
@@ -133,7 +134,7 @@ void game_step(void){
    int k=(game.tick/3)%4,nx=ghostX+dx[k],ny=ghostY+dy[k];
    if(nx>=0&&nx<W&&ny>=0&&ny<H){ghostX=nx;ghostY=ny;}
   }
-  if(ghostLife>0 && game.tick%12==0){
+  if(ghostLife>0 && game.tick%BALANCE_GHOST_EFFECT_INTERVAL==0){
    for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];
     if(p->active&&p->stage<3&&abs(p->x-ghostX)+abs(p->y-ghostY)<=1&&p->satisfaction>0){p->satisfaction--;patient_mood(p);}
    }
