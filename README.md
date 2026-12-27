@@ -21,52 +21,89 @@ make clean
 
 The output is `HOSPITAL.ELF`. Run it from a homebrew launcher, OPL-compatible setup, or PCSX2.
 
+Run the host-side regression tests with:
+
+```sh
+make test
+```
+
+These tests cover map traversal, construction validation, FIFO ordering, save fixtures and source contracts. They complement (but do not replace) testing the ELF on PS2 hardware or PCSX2.
+
 ## Controls
 
 | Button | Action |
 | --- | --- |
 | D-pad | Move the world cursor (screen-relative to camera rotation) |
-| L1 / R1 | Select reception, clinic, ward or corridor floor |
-| Cross | Build; repair a broken clinic/ward when selected |
-| Circle | Start demolition confirmation; Circle cancels |
+| L1 / R1 | Cycle the build selection: Reception, Clinic, Ward, Lounge, Plant, Bench or Lamp |
+| L1 + R1 | Toggle 1×1 / 2×2 room size (Clinic and Ward only) |
+| Cross | Build; repair a broken Clinic/Ward when selected |
+| Circle | Start demolition confirmation on a room; Circle cancels |
 | Cross after Circle | Confirm demolition |
 | Square | Cycle 3D camera zoom |
 | L2 + D-pad | Pan the 3D camera without moving the cursor |
 | L2 / R2 | Rotate the camera when used without the D-pad |
+| R3 | Enter / leave room-layout editing |
+| Layout mode: L1 / R1 | Select furniture or door tool |
+| Layout mode: L2 / R2 | Rotate the selected furniture or door |
+| Layout mode: Cross / Circle | Place the selected item / exit layout mode |
 | Triangle | Pause / resume simulation |
 | Select | Toggle fast simulation |
-| Start | Menu: save, load, hire, upgrade and music |
+| Start | Menu: save, load, hire/fire staff, upgrade, train, research, view goals and music |
 
 ## Hospital systems
 
-- **FIFO patient tickets:** patients receive a monotonically increasing ticket when entering each care stage. Older patients are routed and served first, even when their patient-array slots are reused.
-- **Corridor routing and queues:** BFS travels through corridor/floor tiles only. Rooms are terminal destinations, and patients wait on reserved free adjacent floor tiles when a room or staff member is unavailable. Queue tickets persist through Memory Card saves; the 3D view shows each patient's FIFO position and the total waiting for that same room.
-- **Timed events:** power outages temporarily pause care and announce when power returns; patient influxes and VIP arrivals affect demand; equipment can fail; positive reputation events can occur. Each event has a distinct procedural audio cue. If an influx or VIP cannot enter because no patient slot or reception space is available, the HUD reports `HOSPITAL FULL` instead of silently dropping the event.
-- **Equipment repair:** failed clinic and ward equipment is marked in the 3D scene, triggers a dedicated failure cue, and can be repaired for 100 cash by selecting it and pressing Cross.
-- **Build safety:** clinics and wards require a reception; wards also require a clinic. Occupied or reserved tiles cannot be demolished, and the last reception is protected while downstream rooms exist. Demolition requires confirmation.
-- **Diagnosis and treatment flow:** every patient follows Reception → Clinic diagnosis → Ward treatment. Reception only registers patients. Doctors in the Clinic build diagnosis confidence, while nurses in the Ward perform treatment. The Clinic is no longer a treatment room, and the Ward is not used for diagnosis. Disease profiles define diagnosis confidence and the number of diagnostic steps required; the player can force the oldest patient in the diagnosis queue to treatment from the Start menu. Forced low-confidence treatment has a higher failure chance. Existing room types and corridor-only BFS are reused, keeping the system lightweight for PS2.
-- **Absurd illnesses and quirky treatments:** six data-driven illnesses share the existing FIFO, diagnosis, treatment, satisfaction and reward systems. Each profile defines an ID, humorous description, visual symptom, required facility mask, treatment room, base treatment cost, cure fee, base severity, patience-drain rate, unlock thresholds, diagnosis confidence threshold and diagnostic steps. All current illnesses use the Ward as their treatment room; the Clinic is reserved for diagnosis. No extra room type or new pathfinding stage is introduced.
-  - Routine: ordinary-looking case; 60% confidence / 1 diagnosis step; Ward treatment with Polite Plaster and Tea; cost 25 / fee 120; severity 1; patience drain 1.
-  - Eyebrow Rebellion: eyebrows point in different directions; 70% / 1 step; Ward treatment with Brow Alignment Tuning Fork; cost 45 / fee 220; severity 2; drain 1.
-  - Retro Pixelitis: chunky pixel patches; 85% / 2 steps; Ward treatment with Pixel Recalibration Booth; cost 100 / fee 420; severity 3; drain 2.
-  - Critical Case: flashing warning symbol; 95% / 2 steps; Ward treatment with Emergency Bubble Wrap Stabilizer; cost 180 / fee 760; severity 4; drain 3.
-  - Bouncy Brain Syndrome: springy head and dancing walk; 75% / 1 step; Ward treatment with Cushion Helmet Spring Reset; cost 40 / fee 190; severity 2; drain 1.
-  - Moonlight Fever: floating lightbulb-like glow; 90% / 2 steps; Ward treatment with Moonbeam Rebalancer; cost 85 / fee 360; severity 3; drain 2.
-  Treatment expenses are deducted from cure revenue. Patients begin near the illness's base severity with a small random variation; patience drains at the illness-specific rate.
-- **Cleanliness and Janitors:** hire up to four Janitors for 250 cash each; they follow corridor tiles toward dirty floor areas and clean them. Patient traffic gradually creates dirt; dirty waiting areas reduce satisfaction. Cleanliness is displayed in the HUD, and dirt/Janitor positions are saved.
-- **Queue advisor:** warns when Diagnosis or Treatment queues reach four patients and recommends expanding the overloaded room.
-- **Patient satisfaction (0–100):** each patient tracks satisfaction and mood. Long queues, slow routing and unavailable staff consume patience and reduce satisfaction; treatment quality then factors staff skill, room upgrade level, staff fatigue and disease severity. High satisfaction grants a tip and extra reputation; low satisfaction costs reputation and may count as an angry departure. Cleanliness also affects treatment quality and patient satisfaction.
-- **Illness progression:** Routine is always the entry case. Eyebrow Rebellion and Bouncy Brain Syndrome unlock at reputation 20/30 or one upgrade point; Retro Pixelitis at 40 or two upgrade points; Moonlight Fever at 60 or three upgrade points; Critical Case at 75 or four upgrade points. Required existing diagnostic facilities must also be present. Better reputation slightly increases the odds of harder illnesses.
-- **Patient reactions and queue pressure:** patients show happy/unhappy/angry markers and distinct arm poses. Some patients who run out of patience stop to make an angry scene before leaving, temporarily occupying their corridor tile. The HUD shows clinic/ward queue counts and highlights queues of three or more. Build additional clinic/ward rooms and hire/train staff to increase throughput; room capacity and FIFO order remain important.
-- **Treatment and rewards:** disease class and severity both increase clinic and ward treatment time and the cash reward. Research rewards continue to scale with disease class, preserving the existing upgrade loop.
-- **Patient visuals and humor:** illnesses have distinct body tints, pixel/spring/light effects, treatment-room props and brief patient speech bubbles such as BOING, PIXEL, WAIT or HELP. Room signs and build tabs distinguish TRIAGE, DIAG and TREAT. Patients being diagnosed show a blue `DX` badge and confidence percentage/bar above them; patients sent to treatment show a green `READY` marker, while forced low-confidence cases show an amber `RISK` marker. Ward treatment shows a separate progress bar, and waiting patients show a FIFO queue number. PA announcements identify newly arrived complex/rare cases while preserving standard event notices.
-- **3D feedback:** room upgrade level (1–3) is shown above upgraded rooms; the selected build tile uses a subtle mode-colored pulsing frame. Patient and staff limbs animate with a low-cost four-phase walk cycle.
-- **Cure effects:** successful treatment creates a bounded six-particle sparkle burst alongside the existing rising cash popup. Effects use simple GS sprites and a fixed small pool to keep PS2 rendering cost predictable.
-- **Research and upgrades:** curing patients awards research points. Spend cash and research in the Start menu to improve reception, clinic and ward performance, up to level 3.
-- **Procedural audio:** the game synthesises music, ambient hospital hum and distinct cues for building, demolition, hiring, arrival, treatment, curing, leaving, repair, save/load, upgrades and errors. No external WAV/ADP files are required.
-- **Individual staff:** up to 8 doctors and 8 nurses are stored separately. Each has fatigue, skill, salary, happiness and idle/treating/resting/training states. The least-fatigued available worker is assigned first; fatigue rises during treatment, recovers while idle, and staff at 90 fatigue automatically rest and recover faster.
-- **Staff management and training:** hire doctors for 200 and nurses for 150; firing returns 50% (100/75). Doctors earn 80 and nurses 60 per payroll cycle (60 simulation ticks). If payroll cannot be paid, happiness and reputation decrease. Train the lowest-skilled idle worker for 250 (doctor) or 200 (nurse); training takes 30 simulation ticks and adds 5 skill. Skill improves treatment speed, success chance and rewards. The menu shows fatigue/skill/happiness averages and total payroll. Room-specific staff assignment remains a future feature.
-- **Memory-card saves:** version 12 stores diagnosis confidence, completed diagnosis steps, in-step progress and forced-treatment state. The older patient layout is kept separate so versions 1–11 remain loadable; older patients already in the Ward are migrated as fully diagnosed.
+### Patient journey and care
+
+- **Reception → Clinic → Ward:** Reception registers arrivals only. Patients then travel to the Clinic for diagnosis and move to the Ward for treatment. Doctors diagnose; nurses treat. The Clinic is not a treatment room, and the Ward is not used for diagnosis.
+- **Diagnosis feedback:** Doctors build a patient's diagnosis-confidence percentage over simulation ticks and complete the disease's required diagnostic steps. When both the confidence threshold and step requirement are met, the patient is marked ready and routed to the Ward. The 3D view shows a blue `DX` indicator and confidence bar/percentage during diagnosis, then a green `READY` indicator before treatment.
+- **Forced treatment:** The Start menu can send the oldest patient in the diagnosis queue to treatment before the normal confidence/step requirements are complete. This is a deliberate risk: low-confidence forced cases have a higher treatment-failure chance and show an amber `RISK` indicator.
+- **FIFO queues:** Patients receive an increasing ticket when entering each care stage. The oldest eligible patient is routed and served first; a patient already receiving service does not block the next ticket. Reservations prevent two patients from claiming the same waiting/service tile. Queue tickets are saved.
+- **Routing and capacity:** BFS pathfinding traverses corridor and passable floor tiles. Rooms are destinations rather than corridor shortcuts. Patients wait on available adjacent floor tiles when a room or qualified staff member is unavailable. The HUD shows Clinic and Ward queue counts; the 3D view shows each waiting patient's queue position.
+- **Diseases:** Six data-driven illnesses use the same diagnosis, treatment, satisfaction and reward flow: Routine, Eyebrow Rebellion, Retro Pixelitis, Critical Case, Bouncy Brain Syndrome and Moonlight Fever. Each defines symptoms, treatment text, diagnosis threshold/steps, treatment time, cost, fee, severity and patience drain. All six currently use the Ward for treatment. Research, reputation, room upgrades and the required diagnostic rooms govern which cases can appear.
+- **Patient feedback:** Patients have satisfaction and mood states, visual reactions, short speech bubbles and disease-specific visual effects. Long waits, unavailable staff and dirty floors reduce satisfaction. Some angry departures briefly create an angry-scene animation; a departure can also rarely spawn the cute roaming ghost described below.
+- **Treatment outcome:** Disease class, severity, staff skill/fatigue, room upgrade, diagnosis confidence and relevant specialty affect treatment time, reliability or reward. Failed treatment displays a retry warning/progress state; successful treatment produces a cash popup and a small bounded sparkle effect.
+
+### Rooms, construction and comfort
+
+- **Room types:** Reception, Clinic, Ward and Staff Lounge are buildable rooms. Plants, benches and lamps are separate decorative floor items.
+- **Large rooms:** After earning the first hospital star, Clinics and Wards can be built as 2×2 rooms for four times the normal 1×1 construction cost. Reception and Lounge remain 1×1. Large clinical rooms have interior service stations, a door and passable interior floor tiles.
+- **Room layout editing:** Use R3 to enter layout mode. Service stations, plants, benches, lamps and the door can be placed, removed or rotated independently inside a large Clinic/Ward. The layout validator prevents invalid door placement, blocked access and layouts without a usable service station. Occupied rooms cannot be edited or demolished.
+- **Build safety and repairs:** A Clinic or Ward requires Reception; a Ward also requires a Clinic. The last Reception is protected while downstream rooms exist. Occupied/reserved tiles cannot be demolished. Demolition requires confirmation. Broken Clinic/Ward equipment is visibly marked and costs 100 cash to repair.
+- **Cleanliness:** Patient traffic gradually adds dirt to floor tiles. Dirty waiting areas reduce patient satisfaction and care quality. Cleanliness is shown in the HUD. Hire up to four Janitors; they navigate passable floor tiles to clean dirt and can also remove the roaming ghost.
+- **Comfort and prestige:** The HUD and menu show a hospital comfort score based on cleanliness, room upgrade levels and the number of Lounges (up to three contribute). Individual rooms show a prestige score influenced by their upgrade level, nearby decorative tiles, room size, dirt and equipment condition. Prestige near a Lounge improves staff recovery and happiness while resting there.
+- **Cute ghost:** An angry patient departure has a small chance to create a friendly-looking roaming ghost. It is a temporary visual/environment event, not a playable character or a death system. While nearby, it can slightly reduce patient satisfaction and staff happiness. Janitors can chase it away.
+
+### Staff and operations
+
+- **Doctors and nurses:** Staff members are tracked individually with skill, fatigue, happiness, salary, training progress and current state (idle, treating, resting or training). The least-fatigued suitable idle worker is preferred. Treatment raises fatigue; idle time and Lounge breaks restore it. Staff at high fatigue automatically rest.
+- **Specialties:** Doctors can be assigned General, Diagnosis or Research; nurses can be assigned General, Ward or Support. Diagnosis doctors increase diagnosis-confidence gain. Ward nurses can shorten treatment time. Support nurses recover fatigue faster while idle. Research is currently a selectable doctor specialty label; it does not yet have a separate simulation bonus.
+- **Hiring limits:** Each profession starts with one staff member. The base staffing limit is four doctors and four nurses; permanent stars raise the limit to five, six and then eight per profession. Hiring costs 200 for a doctor and 150 for a nurse. Firing refunds 100 / 75 respectively.
+- **Training and payroll:** Training selects the lowest-skilled idle worker, takes 30 simulation ticks and increases skill. The simulation charges 225 to train a doctor and 180 to train a nurse (the menu's displayed training labels should be kept in sync with these balance constants). Doctors receive 80 salary and nurses 60 per payroll period. Payroll is processed every 60 simulation ticks; a shortfall reduces staff happiness and reputation.
+- **Staff Lounge:** Resting staff use corridor/floor routing to reach an available Lounge tile. They recover faster while at the Lounge; room prestige around the Lounge adds a recovery and happiness bonus. Without a reachable Lounge, staff recover more slowly.
+- **Janitors:** Janitors are separate from doctors and nurses, cost 250 to hire and are limited to four. Their movement and cleaning are part of the environment simulation.
+
+### Events, research and progression
+
+- **Timed events:** Random events include temporary power outages, patient influxes, VIP arrivals, equipment failures and positive reputation events. Outages pause patient care until power returns. Event messages and distinct procedural audio cues communicate what happened.
+- **Emergency influx challenge:** A sufficiently large influx can start a timed emergency objective. Treat three patients before the timer expires to complete it and receive 250 cash; otherwise the event expires. If patients cannot enter because the hospital has no free patient slot or reception space, the HUD reports `HOSPITAL FULL`.
+- **Research:** Cures award research points. One research project runs at a time and consumes cash and simulation time. The 12 projects unlock additional diseases, diagnosis/treatment efficiency, room upgrades, machine improvements and staff training/wellness benefits. The Start menu shows project names, costs, duration and unlock descriptions.
+- **Room upgrades:** Reception, Clinic and Ward can be upgraded to level 3. Upgrades cost cash and research; higher levels improve care performance and contribute to comfort/prestige.
+- **Star progression:** The hospital can earn up to three permanent stars by completing cumulative goals:
+  - Star 1: build a Reception, cure 5 patients and reach 60 reputation.
+  - Star 2: cure 20 patients, complete 3 research projects and reach 75 reputation.
+  - Star 3: cure 50 patients, complete 6 research projects and reach 90 reputation.
+  Each star awards a one-time cash reward (300 / 600 / 1,000). Stars unlock larger Clinic/Ward rooms after the first star and increase the hiring limit for each profession.
+- **Reputation and economy:** Reputation is bounded from 0–100. Successful cures, satisfaction and positive events can increase it; failed care, angry departures and payroll shortfalls can reduce it. Reputation affects patient arrival pressure, the chance of harder cases and funding. Every 60 simulation ticks the hospital receives funding of 80 + reputation / 2 + 15 per earned star, then pays staff wages. This is a simplified simulation period, not a calendar month. Treatment fees, supply costs, tips, construction, upgrades, hiring, training and repairs affect cash.
+- **Queue advisor:** The HUD highlights busy Clinic/Ward queues and warns when queues become overloaded. Expand the relevant room capacity and hire/train staff to improve throughput.
+
+### Audio and presentation
+
+- **Procedural audio:** Music, ambient hospital hum and cues for building, demolition, hiring, arrivals, diagnosis-ready, treatment, curing, leaving, repair, save/load, upgrades, power and events are synthesised in code. No external WAV/ADP files are required.
+- **3D presentation:** The world uses a perspective camera with smooth zoom, orbit and pan. Room upgrade levels, room prestige, broken equipment, patient queue positions, diagnosis/treatment feedback, animated patients/staff and environmental effects are rendered with low-cost gsKit primitives intended for the PS2 target.
+
+### Save compatibility
+
+Memory-card saves use a versioned format. The current patient data includes diagnosis confidence, completed diagnosis steps, in-step progress and forced-treatment state. Older patient layouts are migrated when loading supported earlier save versions. Keep serialization changes in `save.c` and update the save fixtures/tests when changing the format.
 
 ## Balance tuning
 
@@ -76,20 +113,25 @@ The current simulation balance constants are centralized in `src/balance.h`. The
 
 | File | Responsibility |
 | --- | --- |
-| `src/main.c` | PS2 startup and frame loop |
-| `src/game.c`, `src/game.h` | Simulation, FIFO patients, routing, events, individual staff and building/repair rules |
-| `src/save.c`, `src/save.h` | Versioned memory-card persistence |
-| `src/audio.c`, `src/audio.h` | Procedural music and sound effects |
-| `src/render3d.c`, `src/render3d.h` | Perspective camera, Z-buffered 3D world, queue and equipment indicators |
-| `src/fx.c`, `src/fx.h` | Particles and money popups |
-| `src/ui.c`, `src/ui.h` | HUD, menus and controller input |
-| `src/gfx.c`, `src/gfx.h` | Pixel font and drawing helpers |
+| `src/main.c` | PS2 startup, graphics/pad initialization and the main frame loop |
+| `src/game.c`, `src/game.h` | Shared `Game` state, initialization, public game API and ordered simulation tick orchestration |
+| `src/map.c`, `src/map.h` | Room-anchor queries, room counting, floor checks, doorway rules and corridor/path traversal helpers |
+| `src/construction.c`, `src/construction.h` | Build/sell/repair actions, 1×1/2×2 room footprints, furniture/door placement and layout validation |
+| `src/patient.c`, `src/patient.h` | Patient spawning, disease data, FIFO-stage routing, diagnosis, treatment, satisfaction, mood and cure rewards |
+| `src/patient_queue.c`, `src/patient_queue.h` | FIFO ordering helper for patients waiting at a service stage |
+| `src/staff.c`, `src/staff.h` | Individual staff assignment, specialties, skill, fatigue, happiness, training and Lounge routing |
+| `src/events.c`, `src/events.h` | Timed events, emergency objectives, power outages, influxes, VIP arrivals and event random sequence |
+| `src/economy.c`, `src/economy.h` | Reputation, funding, payroll, research projects, room upgrades, star goals and progression rewards |
+| `src/environment.c`, `src/environment.h` | Dirt/cleanliness, Janitor behavior, ghost lifecycle/effects, room comfort and prestige |
+| `src/save.c`, `src/save.h` | Versioned memory-card save/load and migration of older save data |
+| `src/render3d.c`, `src/render3d.h` | Perspective 3D world, camera, room/furniture geometry, characters and world-space feedback |
+| `src/ui.c`, `src/ui.h` | HUD, menus, build/layout controls, status indicators and controller input |
+| `src/audio.c`, `src/audio.h` | Procedural music, ambient audio and sound effects |
+| `src/fx.c`, `src/fx.h` | Bounded visual effects, cure sparkles and floating money feedback |
+| `src/gfx.c`, `src/gfx.h` | Shared GS drawing helpers, pixel font and UI primitives |
+| `src/balance.h` | Centralized integer balance/tuning constants shared by simulation systems |
+| `Makefile` | PS2 ELF build, source/object list and host-side `make test` targets |
+| `tests/` | Host regression tests for map, construction, FIFO, save fixtures and source contracts |
+| `docs/` | Balance notes, architecture guidance, testing notes, HUD notes and PS2 performance guidance |
 
-The 3D renderer remains the main world-rendering path. Gameplay state and rules remain separate from drawing and PS2 platform setup.
-
-### Reputation and economy loop
-- Reputation is bounded 0–100. Successful cures earn reputation based on illness and severity; fast, high-satisfaction care earns a bonus. Angry departures and failed treatment reduce reputation. Death is not implemented.
-- Reputation increases arrival frequency and wealthy-patient odds. Wealthy and VIP patients pay more.
-- Every 60 simulation ticks, funding of 20 + reputation / 2 is credited, then staff wages are charged. A shortfall drains available cash, reduces staff happiness and costs reputation. This is a simplified payroll period, not a calendar month.
-- Treatment fees, treatment supply costs, tips, construction, upgrades, hiring, training and repairs affect cash. Buy 5 research points for 200 cash in the menu; cures also generate research. Room upgrades consume cash and research points.
-- Funding and payroll notices appear in the event banner. Save V8 remains compatible; no new persistent fields.
+The simulation modules operate on the shared state in `game.h`; rendering, UI, audio and PS2 startup remain separate. `game.c` coordinates the simulation tick, while each system owns its specific rules. See [`docs/CODE-ARCHITECTURE.md`](docs/CODE-ARCHITECTURE.md) for module boundaries and dependency guidance.
