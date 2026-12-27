@@ -10,10 +10,10 @@
 enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_FIRE_DOCTOR, ITEM_FIRE_NURSE,
        ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_FORCE_TREAT, ITEM_JANITOR, ITEM_RESEARCH, ITEM_MUSIC, ITEM_HELP, ITEM_GOALS, ITEM_RESUME, ITEMS };
 typedef enum { NOTE_SAVED, NOTE_LOADED, NOTE_CARD, NOTE_HIRED, NOTE_CLINIC, NOTE_PATIENT,
-               NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED, NOTE_BLOCKED, NOTE_FIRED, NOTE_RESEARCH_STARTED, NOTE_RESEARCH_DONE, NOTE_FORCED, NOTE_NO_DIAGNOSIS } Note;
+               NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED, NOTE_BLOCKED, NOTE_FIRED, NOTE_RESEARCH_STARTED, NOTE_RESEARCH_DONE, NOTE_FORCED, NOTE_NO_DIAGNOSIS, NOTE_NEED_STAR } Note;
 static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC FIRST",
  "PATIENT IN THE WAY","NOT ENOUGH CASH","NOT ENOUGH RESEARCH","MAX LEVEL","ROOM UPGRADED",
- "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100","DEMOLISH CANCELLED","TILE NOT AVAILABLE","STAFF FIRED - 50% REFUND","RESEARCH STARTED","RESEARCH COMPLETE","FORCED TO TREATMENT","NO PATIENT IN DIAGNOSIS"};
+ "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100","DEMOLISH CANCELLED","TILE NOT AVAILABLE","STAFF FIRED - 50% REFUND","RESEARCH STARTED","RESEARCH COMPLETE","FORCED TO TREATMENT","NO PATIENT IN DIAGNOSIS","EARN MORE STARS TO HIRE"};
 
 static int buildSize=1,layoutMode=0,layoutTool=1,layoutRot=0;
 static int menu=0,choice=0,note=0,note_time=0,bulldozePending=0,helpPage=0;
@@ -29,6 +29,7 @@ static void notify(Note n){note=n;note_time=150;}
 static void report(ActionResult r,Sfx ok){
  (void)ok;
  if(r==ACT_OK)return;
+ if(r==ACT_NEED_STAR){audio_play(SFX_ERROR);notify(NOTE_NEED_STAR);return;}
  if(r==ACT_BLOCKED){audio_play(SFX_ERROR);notify(NOTE_BLOCKED);return;}
  audio_play(SFX_ERROR);
  notify(r==ACT_NO_MONEY?NOTE_MONEY:r==ACT_NO_RESEARCH?NOTE_RESEARCH:r==ACT_MAX?NOTE_MAX:
@@ -264,6 +265,7 @@ void ui_draw(GSGLOBAL *g){
     if(v>0)rect(g,405,yy,90*(v>target?target:v)/target,8,v>=target?green:gold);
    }
   }
+  text(g,130,345,"STAFF LIMIT PER ROLE",1,white);number(g,300,345,game_staff_limit(),1,gold);
   text(g,130,370,"CROSS / CIRCLE: BACK",2,green);
  }
  if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,65,46,510,24,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,78,53,game_disease_announcement(game.eventNotice-8),2,white);else if(game.eventNotice<8)text(g,78,53,events[game.eventNotice],2,white);else if(game.eventNotice>=14&&game.eventNotice<=20)text(g,78,53,events[game.eventNotice],2,white);}
