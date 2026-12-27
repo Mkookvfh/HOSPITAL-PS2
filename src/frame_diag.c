@@ -19,6 +19,8 @@ static u32 frame_start_ticks;
 static u32 frame_average_us;
 static u32 previous_buttons;
 static int overlay_enabled = 1;
+static int frame_active;
+static int stage_active[FRAME_DIAG_STAGE_COUNT];
 
 /* Standard EE COP0 Count runs at 294.912 MHz.
    1,000,000 / 294,912,000 = 125 / 36,864.
@@ -43,9 +45,11 @@ static void reset_samples(void)
     for (int i = 0; i < FRAME_DIAG_STAGE_COUNT; ++i) {
         stage_average_us[i] = 0;
         stage_start_ticks[i] = 0;
+        stage_active[i] = 0;
     }
     frame_average_us = 0;
     frame_start_ticks = 0;
+    frame_active = 0;
 }
 
 void frame_diag_init(void)
@@ -69,23 +73,30 @@ void frame_diag_input(u32 buttons)
 
 void frame_diag_begin_frame(void)
 {
-    if (overlay_enabled) frame_start_ticks = cpu_ticks();
+    frame_active = overlay_enabled;
+    for (int i = 0; i < FRAME_DIAG_STAGE_COUNT; ++i)
+        stage_active[i] = 0;
+    if (frame_active) frame_start_ticks = cpu_ticks();
 }
 
 void frame_diag_stage_begin(FrameDiagStage stage)
 {
-    if (!overlay_enabled || stage < 0 || stage >= FRAME_DIAG_STAGE_COUNT)
+    if (!overlay_enabled || !frame_active ||
+        stage < 0 || stage >= FRAME_DIAG_STAGE_COUNT)
         return;
     stage_start_ticks[stage] = cpu_ticks();
+    stage_active[stage] = 1;
 }
 
 void frame_diag_stage_end(FrameDiagStage stage)
 {
     u32 elapsed;
 
-    if (!overlay_enabled || stage < 0 || stage >= FRAME_DIAG_STAGE_COUNT)
+    if (!overlay_enabled || !frame_active ||
+        stage < 0 || stage >= FRAME_DIAG_STAGE_COUNT || !stage_active[stage])
         return;
     elapsed = cpu_ticks() - stage_start_ticks[stage];
+    stage_active[stage] = 0;
     smooth_sample(&stage_average_us[stage], ticks_to_us(elapsed));
 }
 
@@ -133,9 +144,12 @@ void frame_diag_end_frame(void)
 {
     u32 elapsed;
 
-    if (!overlay_enabled) return;
-    elapsed = cpu_ticks() - frame_start_ticks;
-    smooth_sample(&frame_average_us, ticks_to_us(elapsed));
+    if (!frame_active) return;
+    if (overlay_enabled) {
+        elapsed = cpu_ticks() - frame_start_ticks;
+        smooth_sample(&frame_average_us, ticks_to_us(elapsed));
+    }
+    frame_active = 0;
 }
 
 #endif
