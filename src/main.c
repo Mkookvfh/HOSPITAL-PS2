@@ -95,6 +95,10 @@ int main(void){
 
   frame_diag_stage_begin(FRAME_DIAG_GS_QUEUE);
   gsKit_queue_exec(g);
+  /* Let this frame reach the GS completely before gsKit_sync_flip starts its
+     own GIF DMA; starting it early cuts the frame off and FINISH never comes. */
+  dmaKit_wait(DMA_CHANNEL_GIF,0);
+  gsKit_finish();
   frame_diag_stage_end(FRAME_DIAG_GS_QUEUE);
 
   frame_diag_stage_begin(FRAME_DIAG_VSYNC);
