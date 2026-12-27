@@ -48,7 +48,7 @@ static void select_item(void){
   if(save_game(audio_music()))notify(NOTE_SAVED);else{notify(NOTE_CARD);audio_play(SFX_ERROR);}
   break;
  case ITEM_LOAD:
-  if(load_game(&on)){audio_set_music(on);fx_reset();tip=-1;tipFrames=0;lastTech=game.tech;bulldozePending=0;notify(NOTE_LOADED);}
+  if(load_game(&on)){balance_telemetry_reset();audio_set_music(on);fx_reset();tip=-1;tipFrames=0;lastTech=game.tech;bulldozePending=0;notify(NOTE_LOADED);}
   else{notify(NOTE_CARD);audio_play(SFX_ERROR);}
   break;
  case ITEM_DOCTOR: case ITEM_NURSE:
