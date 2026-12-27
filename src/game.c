@@ -242,8 +242,9 @@ ActionResult game_sell(void){
  game.money+=build_cost[mode]*n*n/2;audio_play(SFX_SELL);return ACT_OK;
 }
 int game_repair(void){
- int x=game.px,y=game.py;
- if(!game.broken[y][x])return 0;
+ int x=game.px,y=game.py,ax,ay;
+ int type=game_room_anchor(x,y,&ax,&ay);
+ if((type!=2&&type!=3)||!game.broken[ay][ax])return 0;
  if(game.money<100)return -1;
- game.money-=100;game.broken[y][x]=0;audio_play(SFX_REPAIR);return 1;
+ game.money-=100;game.broken[ay][ax]=0;audio_play(SFX_REPAIR);return 1;
 }
