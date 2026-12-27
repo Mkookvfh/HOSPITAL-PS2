@@ -14,9 +14,9 @@ enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_FIRE_DOCTOR, ITEM_FIR
        ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_FORCE_TREAT, ITEM_JANITOR, ITEM_RESEARCH, ITEM_MUSIC, ITEM_HELP, ITEM_GOALS, ITEM_RESUME, ITEMS };
 typedef enum { NOTE_SAVED, NOTE_LOADED, NOTE_CARD, NOTE_HIRED, NOTE_CLINIC, NOTE_PATIENT,
                NOTE_MONEY, NOTE_RESEARCH, NOTE_MAX, NOTE_UPGRADED, NOTE_CONFIRM, NOTE_REPAIRED, NOTE_REPAIR_CASH, NOTE_CANCELLED, NOTE_BLOCKED, NOTE_FIRED, NOTE_RESEARCH_STARTED, NOTE_RESEARCH_DONE, NOTE_FORCED, NOTE_NO_DIAGNOSIS, NOTE_NEED_STAR } Note;
-static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC FIRST",
- "PATIENT IN THE WAY","NOT ENOUGH CASH","NOT ENOUGH RESEARCH","MAX LEVEL","ROOM UPGRADED",
- "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100","DEMOLISH CANCELLED","TILE NOT AVAILABLE","STAFF FIRED - 50% REFUND","RESEARCH STARTED","RESEARCH COMPLETE","FORCED TO TREATMENT","NO PATIENT IN DIAGNOSIS","EARN A STAR TO EXPAND / HIRE"};
+static const char *notes[]={"บันทึกแล้ว","โหลดแล้ว","การ์ดผิดพลาด","จ้างแล้ว","ต้องสร้างห้องตรวจ",
+ "มีผู้ป่วยขวางอยู่","เงินไม่เพียงพอ","แต้มวิจัยไม่พอ","ระดับสูงสุดแล้ว","อัปเกรดห้องแล้ว",
+ "กากบาท: ยืนยัน  วงกลม: ยกเลิก","ซ่อมอุปกรณ์แล้ว","ค่าซ่อม 100","ยกเลิกการรื้อถอน","พื้นที่นี้ใช้ไม่ได้","เลิกจ้างแล้ว ได้เงินคืนครึ่งหนึ่ง","เริ่มวิจัยแล้ว","วิจัยสำเร็จ","ส่งรักษาแบบเร่งด่วน","ไม่มีผู้ป่วยรอตรวจ","ต้องได้ดาวก่อนจึงขยายหรือจ้างเพิ่ม"};
 
 static int buildSize=1,layoutMode=0,layoutTool=1,layoutRot=0;
 static int menu=0,choice=0,note=0,note_time=0,bulldozePending=0,helpPage=0;
@@ -153,19 +153,19 @@ static u64 tab_color(int mode){
 static void text(GSGLOBAL *g,int x,int y,const char *s,int size,u64 c){label(g,x,y,s,size,Z_HUD,c);}
 static void top_bar(GSGLOBAL *g,u64 white){
  rect(g,0,0,640,42,col(35,55,70));
- text(g,12,8,"CASH",2,white);number(g,55,8,game.money,2,col(80,220,145));
- text(g,155,8,"DOC",2,white);number(g,185,8,game.doctors,2,white);
- text(g,215,8,"NURSE",2,white);number(g,260,8,game.nurses,2,white);
- text(g,300,8,"CURED",2,white);number(g,350,8,game.treated,2,white);
- text(g,425,8,game.paused?"PAUSE":game.fast?"FAST":"PLAY",2,white);
- text(g,505,8,game.outage>0?"POWER OUT":game_room_count(3)>0?"WARD OPEN":"NO WARD",2,game.outage>0?col(255,100,90):white);
- text(g,12,26,"RESEARCH",2,white);number(g,88,26,game.research,2,col(255,205,80));
- text(g,155,26,"LEVEL",2,white);
+ text(g,12,8,"เงิน",2,white);number(g,55,8,game.money,2,col(80,220,145));
+ text(g,155,8,"แพทย์",2,white);number(g,185,8,game.doctors,2,white);
+ text(g,215,8,"พยาบาล",2,white);number(g,260,8,game.nurses,2,white);
+ text(g,300,8,"รักษาหาย",2,white);number(g,350,8,game.treated,2,white);
+ text(g,425,8,game.paused?"หยุด":game.fast?"เร็ว":"เล่น",2,white);
+ text(g,505,8,game.outage>0?"ไฟดับ":game_room_count(3)>0?"ห้องรักษาพร้อม":"ยังไม่มีห้องรักษา",2,game.outage>0?col(255,100,90):white);
+ text(g,12,26,"วิจัย",2,white);number(g,88,26,game.research,2,col(255,205,80));
+ text(g,155,26,"ระดับ",2,white);
  for(int i=0;i<ROOM_TYPES;i++)number(g,208+i*16,26,game.level[i]+1,2,tab_color(i));
- text(g,278,26,"REP",1,white);number(g,303,26,game.reputation,1,col(255,205,80));text(g,326,26,"/100",1,white);
- text(g,365,26,"WAGE",1,white);number(g,402,26,game_total_salary(),1,col(255,205,80));
- text(g,475,26,"CLN",1,white);number(g,498,26,game_cleanliness(),1,game_cleanliness()<55?col(255,90,75):col(100,220,170));
- text(g,550,26,"COMF",1,white);number(g,588,26,game_room_comfort(),1,game_room_comfort()<45?col(255,190,75):col(100,220,170));
+ text(g,278,26,"ชื่อเสียง",1,white);number(g,303,26,game.reputation,1,col(255,205,80));text(g,326,26,"/100",1,white);
+ text(g,365,26,"ค่าจ้าง",1,white);number(g,402,26,game_total_salary(),1,col(255,205,80));
+ text(g,475,26,"สะอาด",1,white);number(g,498,26,game_cleanliness(),1,game_cleanliness()<55?col(255,90,75):col(100,220,170));
+ text(g,550,26,"สบาย",1,white);number(g,588,26,game_room_comfort(),1,game_room_comfort()<45?col(255,190,75):col(100,220,170));
 }
 static void hospital_status_bar(GSGLOBAL *g){
  static int ghostWasActive=0;
@@ -175,16 +175,16 @@ static void hospital_status_bar(GSGLOBAL *g){
  ghostWasActive=ghost>0;
  u64 green=col(100,220,170),gold=col(255,205,80),red=col(255,90,75);
  rect(g,0,44,640,20,col(28,45,59));
- text(g,8,50,"CLINIC Q",1,col(170,210,245));number(g,66,50,game_queue_count(2),1,game_queue_count(2)>=3?red:gold);
- text(g,92,50,"DOC",1,white);number(g,116,50,game.doctors,1,green);
- text(g,151,50,"WARD Q",1,col(170,230,195));number(g,205,50,game_queue_count(3),1,game_queue_count(3)>=3?red:gold);
- text(g,231,50,"NURSE",1,white);number(g,267,50,game.nurses,1,green);
- text(g,326,50,"COMFORT",1,white);number(g,377,50,game_room_comfort(),1,game_room_comfort()<45?gold:green);
- text(g,425,50,"GHOST",1,white);text(g,468,50,ghost?"ACTIVE":"NONE",1,ghost?col(135,245,235):green);
- if(ghost){text(g,520,50,"MORALE",1,col(255,175,100));}
+ text(g,8,50,"คิวตรวจ",1,col(170,210,245));number(g,66,50,game_queue_count(2),1,game_queue_count(2)>=3?red:gold);
+ text(g,92,50,"แพทย์",1,white);number(g,116,50,game.doctors,1,green);
+ text(g,151,50,"คิวรักษา",1,col(170,230,195));number(g,205,50,game_queue_count(3),1,game_queue_count(3)>=3?red:gold);
+ text(g,231,50,"พยาบาล",1,white);number(g,267,50,game.nurses,1,green);
+ text(g,326,50,"ความสบาย",1,white);number(g,377,50,game_room_comfort(),1,game_room_comfort()<45?gold:green);
+ text(g,425,50,"ผี",1,white);text(g,468,50,ghost?"กำลังอยู่":"ไม่มี",1,ghost?col(135,245,235):green);
+ if(ghost){text(g,520,50,"กำลังใจ",1,col(255,175,100));}
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
- static const char *names[7]={"TRIAGE","DIAG","TREAT","LOUNGE","PLANT","BENCH","LAMP"};
+ static const char *names[7]={"ต้อนรับ","ตรวจ","รักษา","พัก","ต้นไม้","ม้านั่ง","โคมไฟ"};
  rect(g,0,410,640,38,col(35,55,70));
  for(int i=0;i<7;i++){
   int x=5+i*82;
@@ -193,46 +193,46 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
  }
  number(g,580,422,build_cost[game.mode]*((buildSize==2&&(game.mode==1||game.mode==2))?4:1),1,white);
  text(g,580,433,buildSize==2?"2X2":"1X1",1,white);
- if(buildSize==2&&(game.mode==1||game.mode==2)&&game_star_count()<1)text(g,510,395,"1 STAR REQUIRED",1,col(255,205,80));
+ if(buildSize==2&&(game.mode==1||game.mode==2)&&game_star_count()<1)text(g,510,395,"ต้องมี 1 ดาวก่อน",1,col(255,205,80));
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
- static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR","TRAIN NURSE","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","HOSPITAL GOALS","RESUME"};
- rect(g,105,45,430,360,col(32,49,65));text(g,125,51,"STAFF ROSTER / HOSPITAL MENU",2,white);text(g,345,51,"COMFORT",1,white);number(g,398,51,game_room_comfort(),1,col(100,220,170));
- text(g,125,68,"DOCTORS",1,col(100,210,255));text(g,335,68,"NURSES",1,col(100,230,170));
+ static const char *items[ITEMS]={"บันทึกเกม","โหลดเกม","จ้างแพทย์ 200","จ้างพยาบาล 150","เลิกจ้างแพทย์ +100","เลิกจ้างพยาบาล +75","อัปเกรดจุดต้อนรับ","อัปเกรดห้องตรวจ","อัปเกรดห้องรักษา","ฝึกแพทย์","ฝึกพยาบาล","ส่งผู้ป่วยไปรักษาทันที","จ้างพนักงานทำความสะอาด 250","เริ่มโครงการวิจัย","เพลง","วิธีเล่น","เป้าหมายโรงพยาบาล","กลับเข้าเกม"};
+ rect(g,105,45,430,360,col(32,49,65));text(g,125,51,"บุคลากรและการจัดการโรงพยาบาล",2,white);text(g,345,51,"ความสบาย",1,white);number(g,398,51,game_room_comfort(),1,col(100,220,170));
+ text(g,125,68,"แพทย์",1,col(100,210,255));text(g,335,68,"พยาบาล",1,col(100,230,170));
  if(choice==ITEM_RESEARCH){
   rect(g,120,65,400,92,col(38,60,76));
-  text(g,130,70,"RESEARCH",2,white);number(g,235,70,game.tech,2,col(100,220,170));text(g,265,70,"/12",2,white);
+  text(g,130,70,"วิจัย",2,white);number(g,235,70,game.tech,2,col(100,220,170));text(g,265,70,"/12",2,white);
   int t=game.researchTime>0?game.researchProject:researchChoice;
   text(g,130,90,game_research_name(t),2,col(255,205,80));
   text(g,130,108,game_research_unlock(t),1,white);
   int running=game.researchTime>0, total=game_research_duration(game.researchProject);
   if(running){
-   text(g,130,121,"RUNNING / CLOSE MENU",1,white);
+   text(g,130,121,"กำลังวิจัย / ปิดเมนู",1,white);
    number(g,385,121,game.researchTime,1,col(255,205,80));
    rect(g,130,138,370,8,col(55,75,85));
    if(total>0)rect(g,130,138,370*(total-game.researchTime)/total,8,col(80,220,145));
   }else{
-   text(g,130,121,(game.researchMask&(1<<t))?"COMPLETE":game_research_available(t)?"CROSS: START / COST":"LOCKED: PREVIOUS PROJECT",1,white);
+   text(g,130,121,(game.researchMask&(1<<t))?"สำเร็จ":game_research_available(t)?"กากบาท: เริ่ม / ค่าใช้จ่าย":"ล็อก: ต้องทำโครงการก่อนหน้า",1,white);
    number(g,385,121,game_research_cost(t),1,col(255,205,80));
-   text(g,130,138,"LEFT / RIGHT: SELECT PROJECT",1,white);
+   text(g,130,138,"ซ้าย / ขวา: เลือกโครงการ",1,white);
   }
  }else for(int i=0;i<MAX_STAFF;i++){
   StaffMember *d=&game.doctor_staff[i],*n=&game.nurse_staff[i];int y=80+i*9;
   if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,fatigue_color(d->fatigue));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,happiness_color(d->happiness));text(g,205,y,"$",1,white);number(g,213,y,d->salary,1,col(255,205,80));text(g,230,y,game_staff_action(d->state),1,white);text(g,270,y,game_specialty_name(0,game.doctor_extra[i].specialty),1,specialty_color(game.doctor_extra[i].specialty));}
   if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,fatigue_color(n->fatigue));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,happiness_color(n->happiness));text(g,415,y,"$",1,white);number(g,423,y,n->salary,1,col(255,205,80));text(g,440,y,game_staff_action(n->state),1,white);text(g,480,y,game_specialty_name(1,game.nurse_extra[i].specialty),1,specialty_color(game.nurse_extra[i].specialty));}
  }
- text(g,125,155,"F/S/H/ACTION - LEFT RIGHT: TRAIN SPECIALTY",1,white);
+ text(g,125,155,"ความล้า/ทักษะ/อารมณ์ - ซ้ายขวา: เลือกความชำนาญ",1,white);
  for(int i=0;i<ITEMS;i++){
   int y=166+i*14;rect(g,120,y,400,14,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+3,items[i],1,white);
-  if(i>=ITEM_UP_RECEPTION&&i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;if(game.level[room]>=MAX_LEVEL)text(g,330,y+4,"MAX",1,white);else{number(g,310,y+4,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+4,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+4,"RESEARCH",1,white);}}
+  if(i>=ITEM_UP_RECEPTION&&i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;if(game.level[room]>=MAX_LEVEL)text(g,330,y+4,"เต็ม",1,white);else{number(g,310,y+4,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+4,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+4,"วิจัย",1,white);}}
   if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE){int n=i==ITEM_TRAIN_NURSE;int cost=n?BALANCE_NURSE_TRAINING_COST:BALANCE_DOCTOR_TRAINING_COST;number(g,285,y+3,cost,1,col(255,205,80));text(g,350,y+3,game_specialty_name(n,trainingSpecialty[n]),1,specialty_color(trainingSpecialty[n]));}
-  if(i==ITEM_RESEARCH){if(game.researchTime>0){text(g,390,y+4,"LEFT",1,white);number(g,425,y+4,game.researchTime,1,col(255,205,80));}else if(game.tech>=TECH_COUNT)text(g,390,y+4,"COMPLETE",1,white);else text(g,390,y+4,"SELECT",1,white);}
-  if(i==ITEM_MUSIC)text(g,330,y+4,audio_music()?"ON":"OFF",1,white);if(i==ITEM_JANITOR)number(g,390,y+4,game.janitors,1,col(100,220,170));
+  if(i==ITEM_RESEARCH){if(game.researchTime>0){text(g,390,y+4,"เหลือ",1,white);number(g,425,y+4,game.researchTime,1,col(255,205,80));}else if(game.tech>=TECH_COUNT)text(g,390,y+4,"สำเร็จ",1,white);else text(g,390,y+4,"เลือก",1,white);}
+  if(i==ITEM_MUSIC)text(g,330,y+4,audio_music()?"เปิด":"ปิด",1,white);if(i==ITEM_JANITOR)number(g,390,y+4,game.janitors,1,col(100,220,170));
  }
 }
 static void disease_legend(GSGLOBAL *g){
  static const int colors[DISEASES][3]={{80,195,140},{85,155,235},{175,115,225},{235,85,85},{245,175,55},{75,205,205}};
- static const char *names[DISEASES]={"ROUTINE","BROWS","PIXEL","CRIT","BOING","MOON"};
+ static const char *names[DISEASES]={"ทั่วไป","คิ้วดก","พิกเซล","วิกฤต","สมองเด้ง","ไข้แสงจันทร์"};
  rect(g,0,384,640,22,col(35,55,70));
  for(int i=0;i<DISEASES;i++){
   int x=7+i*106;
@@ -242,45 +242,45 @@ static void disease_legend(GSGLOBAL *g){
 }
 void ui_draw(GSGLOBAL *g){
  if(lastTech>=0 && game.tech>lastTech)notify(NOTE_RESEARCH_DONE);lastTech=game.tech;
- static const char *events[]={"","POWER OUTAGE","PATIENT INFLUX","VIP ARRIVED","EQUIPMENT FAILURE","REPUTATION UP","POWER RESTORED","HOSPITAL FULL","","","","","","","FUNDING RECEIVED / PAYROLL PAID","PAYROLL SHORTFALL","STAR 1 EARNED: +300","STAR 2 EARNED: +600","STAR 3 EARNED: +1000","EMERGENCY COMPLETE: +250","EMERGENCY TIME UP"};
+ static const char *events[]={"","ไฟฟ้าขัดข้อง","ผู้ป่วยเข้ามาพร้อมกัน","ผู้ป่วยพิเศษมาถึง","อุปกรณ์ชำรุด","ชื่อเสียงเพิ่มขึ้น","ไฟฟ้ากลับมาแล้ว","โรงพยาบาลเต็ม","","","","","","","ได้รับเงินสนับสนุน / จ่ายเงินเดือนแล้ว","เงินจ่ายเดือนไม่เพียงพอ","ได้รับดาว 1: +300","ได้รับดาว 2: +600","ได้รับดาว 3: +1000","ผ่านเหตุฉุกเฉิน: +250","หมดเวลาเหตุฉุกเฉิน"};
  u64 white=col(235,245,245);
  top_bar(g,white);
  hospital_status_bar(g);
  disease_legend(g);
  bottom_bar(g,white);
  if(layoutMode&&!menu){
-  static const char *tools[6]={"ERASE","SERVICE BED","PLANT","BENCH","LAMP","DOOR"};
+  static const char *tools[6]={"ลบ","เตียงบริการ","ต้นไม้","ม้านั่ง","โคมไฟ","ประตู"};
   static const char *dirs[4]={"N","E","S","W"};
   rect(g,70,72,500,40,col(35,55,70));
-  text(g,82,77,"ROOM EDIT",2,col(100,220,170));text(g,205,77,tools[layoutTool],2,white);text(g,385,77,dirs[layoutRot],2,white);
-  text(g,82,96,"L1/R1 TOOL  L2/R2 ROTATE  X PLACE  O EXIT",1,white);
+  text(g,82,77,"จัดห้อง",2,col(100,220,170));text(g,205,77,tools[layoutTool],2,white);text(g,385,77,dirs[layoutRot],2,white);
+  text(g,82,96,"L1/R1 เลือก  L2/R2 หมุน  X วาง  O ออก",1,white);
  }
  if(!menu && game.emergencyResult==1){
   rect(g,8,68,150,20,col(75,55,45));
-  text(g,14,73,"EMERGENCY",1,col(255,205,80));
+  text(g,14,73,"เหตุฉุกเฉิน",1,col(255,205,80));
   number(g,77,73,game_emergency_progress(),1,white);text(g,87,73,"/3",1,white);
   number(g,116,73,game.emergencyTime,1,white);
  }
  if(menu)menu_panel(g,white);
  if(menu && helpPage==1){
   rect(g,105,45,430,360,col(32,49,65));
-  text(g,130,65,"HELP / CORE LOOP",2,white);
-  text(g,130,105,"1. Build Reception to register patients.",2,white);
-  text(g,130,145,"2. Add Clinic: doctors build diagnosis %.",2,white);
-  text(g,130,185,"3. Add Ward: nurses treat diagnosed patients.",2,white);
-  text(g,130,225,"4. Force next diagnosis to treatment in menu.",2,white);
-  text(g,130,265,"5. Research, upgrade and expand.",2,white);
-  text(g,130,360,"CROSS / CIRCLE: BACK",2,col(100,220,170));
+  text(g,130,65,"วิธีเล่นเบื้องต้น",2,white);
+  text(g,130,105,"1. สร้างจุดต้อนรับเพื่อรับผู้ป่วย",2,white);
+  text(g,130,145,"2. สร้างห้องตรวจ ให้แพทย์วินิจฉัยโรค",2,white);
+  text(g,130,185,"3. สร้างห้องรักษา ให้พยาบาลดูแลผู้ป่วย",2,white);
+  text(g,130,225,"4. ใช้เมนูเพื่อส่งผู้ป่วยไปรักษาทันทีได้",2,white);
+  text(g,130,265,"5. วิจัย อัปเกรด และขยายโรงพยาบาล",2,white);
+  text(g,130,360,"กากบาท / วงกลม: กลับ",2,col(100,220,170));
  }
  if(menu && helpPage==2){
   int stars=game_star_count();
   u64 gold=col(255,205,80),green=col(100,220,170);
   rect(g,105,45,430,360,col(32,49,65));
-  text(g,130,62,"HOSPITAL GOALS",2,white);
-  text(g,365,62,"STARS",2,white);number(g,430,62,stars,2,gold);
+  text(g,130,62,"เป้าหมายโรงพยาบาล",2,white);
+  text(g,365,62,"ดาว",2,white);number(g,430,62,stars,2,gold);
   for(int tier=0;tier<3;tier++){
    int y=96+tier*88;
-   text(g,130,y,tier<stars?"COMPLETE":tier==stars?"CURRENT TIER":"LOCKED",2,tier<stars?green:tier==stars?gold:white);
+   text(g,130,y,tier<stars?"สำเร็จ":tier==stars?"ระดับปัจจุบัน":"ยังไม่ปลดล็อก",2,tier<stars?green:tier==stars?gold:white);
    number(g,320,y,tier+1,2,gold);
    for(int j=0;j<3;j++){
     int goal=tier*3+j, v=game_goal_progress(goal), target=game_goal_target(goal);
@@ -292,32 +292,32 @@ void ui_draw(GSGLOBAL *g){
     if(v>0)rect(g,405,yy,90*(v>target?target:v)/target,8,v>=target?green:gold);
    }
   }
-  text(g,130,345,"STAFF LIMIT PER ROLE",1,white);number(g,300,345,game_staff_limit(),1,gold);
-  text(g,130,370,"RIGHT: SESSION TELEMETRY / CROSS: BACK",2,green);
+  text(g,130,345,"จำนวนบุคลากรสูงสุดต่อประเภท",1,white);number(g,300,345,game_staff_limit(),1,gold);
+  text(g,130,370,"ขวา: สถิติการเล่น / กากบาท: กลับ",2,green);
  }
  if(menu && helpPage==3){
   const BalanceTelemetry *t=balance_telemetry_get();
   u64 green=col(100,220,170),gold=col(255,205,80),red=col(255,110,90);
   rect(g,105,45,430,360,col(32,49,65));
-  text(g,130,62,"SESSION BALANCE TELEMETRY",2,white);
-  text(g,130,82,"LIVE SESSION / RESET WHEN NEW GAME STARTS",1,col(165,195,210));
-  text(g,130,112,"ARRIVALS",2,white);number(g,260,112,t->arrivals,2,green);
-  text(g,330,112,"CURED",2,white);number(g,420,112,t->cures,2,green);
-  text(g,130,140,"PATIENTS LEFT",2,white);number(g,260,140,t->escapes,2,t->escapes?red:green);
-  text(g,330,140,"PEAK ACTIVE",2,white);number(g,455,140,t->peakPatients,2,gold);
-  text(g,130,176,"PEAK CLINIC QUEUE",2,white);number(g,330,176,t->peakClinicQueue,2,t->peakClinicQueue>=3?red:gold);
-  text(g,130,204,"PEAK WARD QUEUE",2,white);number(g,330,204,t->peakWardQueue,2,t->peakWardQueue>=3?red:gold);
-  text(g,130,232,"PEAK AVG FATIGUE",2,white);number(g,330,232,t->peakFatigue,2,t->peakFatigue>=75?red:gold);
-  text(g,130,260,"PAYROLL SHORTFALLS",2,white);number(g,330,260,t->payrollShortfalls,2,t->payrollShortfalls?red:green);
-  text(g,130,288,"LOW CASH TICKS (<100)",2,white);number(g,360,288,t->lowCashTicks,2,t->lowCashTicks?gold:green);
-  text(g,130,316,"GHOST ACTIVE TICKS",2,white);number(g,330,316,t->ghostTicks,2,col(150,235,235));
-  text(g,130,344,"RESEARCH / STARS",2,white);number(g,330,344,t->researchCompletions,2,green);text(g,365,344,"/",2,white);number(g,390,344,t->starsEarned,2,gold);
-  text(g,130,374,"LEFT: GOALS   O / X: BACK",2,green);
+  text(g,130,62,"สถิติสมดุลการเล่น",2,white);
+  text(g,130,82,"สถิติรอบปัจจุบัน / เริ่มใหม่เมื่อเริ่มเกมใหม่",1,col(165,195,210));
+  text(g,130,112,"ผู้ป่วยเข้า",2,white);number(g,260,112,t->arrivals,2,green);
+  text(g,330,112,"รักษาหาย",2,white);number(g,420,112,t->cures,2,green);
+  text(g,130,140,"ผู้ป่วยกลับ",2,white);number(g,260,140,t->escapes,2,t->escapes?red:green);
+  text(g,330,140,"ผู้ป่วยสูงสุด",2,white);number(g,455,140,t->peakPatients,2,gold);
+  text(g,130,176,"คิวตรวจสูงสุด",2,white);number(g,330,176,t->peakClinicQueue,2,t->peakClinicQueue>=3?red:gold);
+  text(g,130,204,"คิวรักษาสูงสุด",2,white);number(g,330,204,t->peakWardQueue,2,t->peakWardQueue>=3?red:gold);
+  text(g,130,232,"ความล้าสูงสุด",2,white);number(g,330,232,t->peakFatigue,2,t->peakFatigue>=75?red:gold);
+  text(g,130,260,"จ่ายเงินเดือนไม่ครบ",2,white);number(g,330,260,t->payrollShortfalls,2,t->payrollShortfalls?red:green);
+  text(g,130,288,"ช่วงเงินต่ำกว่า 100",2,white);number(g,360,288,t->lowCashTicks,2,t->lowCashTicks?gold:green);
+  text(g,130,316,"ช่วงเวลาที่ผีปรากฏ",2,white);number(g,330,316,t->ghostTicks,2,col(150,235,235));
+  text(g,130,344,"วิจัย / ดาว",2,white);number(g,330,344,t->researchCompletions,2,green);text(g,365,344,"/",2,white);number(g,390,344,t->starsEarned,2,gold);
+  text(g,130,374,"ซ้าย: เป้าหมาย   O / X: กลับ",2,green);
  }
  if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,170,68,405,20,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,180,73,game_disease_announcement(game.eventNotice-8),1,white);else if(game.eventNotice<8)text(g,180,73,events[game.eventNotice],1,white);else if(game.eventNotice>=14&&game.eventNotice<=20)text(g,180,73,events[game.eventNotice],1,white);}
-  if(!menu && (game_queue_count(2)>=3||game_queue_count(3)>=3)){rect(g,65,92,510,20,col(105,55,35));text(g,78,97,game_queue_count(2)>=3?"CLINIC OVERLOADED: ADD DIAGNOSIS CAPACITY":"WARD OVERLOADED: ADD TREATMENT CAPACITY",1,col(255,225,170));}
-  else if(!menu && game_cleanliness()<55){rect(g,65,92,510,20,col(95,65,35));text(g,78,97,"CLEANLINESS LOW: PATIENT SATISFACTION AND ROOM QUALITY FALL",1,col(255,225,170));}
-  else if(!menu && game_ghost(0,0)>0){rect(g,65,92,510,20,col(55,75,90));text(g,78,97,"GHOST NEARBY: PATIENT AND STAFF HAPPINESS MAY FALL",1,col(165,245,235));}
+  if(!menu && (game_queue_count(2)>=3||game_queue_count(3)>=3)){rect(g,65,92,510,20,col(105,55,35));text(g,78,97,game_queue_count(2)>=3?"ห้องตรวจมีคิวมากเกินไป: เพิ่มจุดตรวจ":"ห้องรักษามีคิวมากเกินไป: เพิ่มจุดรักษา",1,col(255,225,170));}
+  else if(!menu && game_cleanliness()<55){rect(g,65,92,510,20,col(95,65,35));text(g,78,97,"โรงพยาบาลสกปรก: ความพึงพอใจและคุณภาพลดลง",1,col(255,225,170));}
+  else if(!menu && game_ghost(0,0)>0){rect(g,65,92,510,20,col(55,75,90));text(g,78,97,"มีผีอยู่ใกล้: ความสุขของผู้ป่วยและบุคลากรอาจลดลง",1,col(165,245,235));}
  /* Non-blocking, one-shot tips. Timers use frames, not simulation speed. */
  if(!menu && !game.paused){
   if(tipFrames>0 && --tipFrames==0)tip=-1;
@@ -330,9 +330,9 @@ void ui_draw(GSGLOBAL *g){
    if(next>=0){tip=next;tipFrames=300;game.seenTips|=1<<next;}
   }
   if(tip>=0){
-   static const char *tips[]={"TIP: BUILD A RECEPTION FIRST","TIP: ADD A CLINIC AFTER RECEPTION","TIP: QUEUE GROWING - HIRE STAFF","TIP: WATCH PATIENT PATIENCE"};
+   static const char *tips[]={"คำแนะนำ: สร้างจุดต้อนรับก่อน","คำแนะนำ: สร้างห้องตรวจหลังจุดต้อนรับ","คำแนะนำ: คิวยาวขึ้น ลองจ้างบุคลากร","คำแนะนำ: ระวังผู้ป่วยหมดความอดทน"};
    rect(g,115,122,410,24,col(35,65,78));text(g,125,129,tips[tip],2,white);
-   text(g,472,129,"O: CLOSE",1,white);
+   text(g,472,129,"O: ปิด",1,white);
   }
  }
  if(note_time>0){
