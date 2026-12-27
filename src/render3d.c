@@ -302,7 +302,11 @@ static void room(GSGLOBAL *g,int x,int y,int t){
    /* The machine remains visible through the reveal, then powers down. */
    if(scene>=18)break;
   }
-  int d=game.pat[i].disease,phase=finished?(scene<6?1:0):((game.tick/3)&1);
+  /* Treatment starts with a power-up; retries have their own warning.
+     All timing is derived from existing simulation state. */
+  int starting=!finished&&game.pat[i].wait<2;
+  int retry=!finished&&game_patient_retry_ticks(i)>0;
+  int d=game.pat[i].disease,phase=finished?(scene<6?1:0):starting?1:((game.tick/3)&1);
   float pulse=phase?.045f:0.0f;
   box(g,x+.76f,y+.10f,x+.94f,y+.31f,0,.19f,80,105,125);
   box(g,x+.78f,y+.12f,x+.92f,y+.28f,.19f,.38f,205,225,230);
@@ -335,7 +339,12 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   }
   /* Four short, deterministic visual beats per machine. Only active during
      treatment; no RNG, allocations, timers or gameplay state are modified. */
-  int beat=finished?(scene<6?2:scene<12?1:0):(game.tick/3+i)%4;
+  int beat=finished?(scene<6?2:scene<12?1:0):starting?0:(game.tick/3+i)%4;
+  if(starting||retry){
+   Point q=project(x+.85f,y+.20f,.88f);
+   gsKit_prim_sprite(g,q.x-12,q.y-8,q.x+13,q.y+1,Z_OVERLAY+2,col(35,55,68));
+   label(g,q.x-10,q.y-7,retry?"RETRY":"ON!",1,Z_OVERLAY+3,retry?col(255,165,75):col(125,245,165));
+  }
   float rise=(float)(beat==0?0:beat==1?1:beat==2?2:1)*.035f;
   if(d==DISEASE_ROUTINE){
    /* A little green scan wand and rising check lights. */
