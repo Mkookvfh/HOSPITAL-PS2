@@ -164,6 +164,13 @@ static void layout_default(int x,int y){
  game.furniture[y+1][x+1]=1;game.rotation[y+1][x+1]=0;
  game.door[y+1][x]=4;
 }
+void game_layout_defaults(void){
+ memset(game.furniture,0,sizeof(game.furniture));memset(game.rotation,0,sizeof(game.rotation));memset(game.door,0,sizeof(game.door));
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(game_layout_big(x,y)){
+  int ax,ay;game_room_anchor(x,y,&ax,&ay);
+  if(x==ax&&y==ay)layout_default(x,y);
+ }
+}
 static int service_type(int x,int y){
  int ax,ay,t=game_room_anchor(x,y,&ax,&ay);
  if(!t)return 0;
