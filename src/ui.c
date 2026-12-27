@@ -375,10 +375,12 @@ void ui_draw(GSGLOBAL *g){
    for(int y=ay;y<ay+2;y++)for(int x=ax;x<ax+2;x++){
     services+=game.furniture[y][x]==1;doors+=game.door[y][x]!=0;
    }
-   hud_panel(g,70,151,260,28,gold);
+   ActionResult preview=game_layout_preview(layoutTool,layoutRot);
+   hud_panel(g,70,151,390,48,preview==ACT_OK?teal:gold);
    text(g,82,159,"จุดบริการ",1,white);number(g,150,159,services,1,services?teal:gold);
    text(g,170,159,"ประตู",1,white);number(g,218,159,doors,1,doors?teal:gold);
-   if(!services||!doors)text(g,82,171,"ยังขาดอุปกรณ์",1,gold);
+   if(!services||!doors)text(g,82,176,!services&&!doors?"ขาดจุดบริการและประตู":!services?"ขาดจุดบริการ":"ขาดประตู",1,gold);
+   else text(g,82,176,preview==ACT_OK?"วางได้":preview==ACT_PATIENT_HERE?"มีผู้ป่วยอยู่ในห้อง":"วางไม่ได้: ตรวจทางเดินและประตู",1,preview==ACT_OK?teal:gold);
   }
  }
  if(!menu && game.emergencyResult==1){
