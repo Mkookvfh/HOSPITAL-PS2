@@ -17,7 +17,9 @@ int game_room_anchor(int x,int y,int *ax,int *ay){
   int a=x-dx,b=y-dy;
   if(a<0||b<0||a+1>=W||b+1>=H)continue;
   if(game.tile[b][a]==base&&game.tile[b][a+1]==t&&game.tile[b+1][a]==t&&game.tile[b+1][a+1]==t){
-   if(ax)*ax=a;if(ay)*ay=b;return base;
+   if(ax)*ax=a;
+   if(ay)*ay=b;
+   return base;
   }
  }
  return 0;
