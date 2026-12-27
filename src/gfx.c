@@ -27,18 +27,12 @@ static void draw_glyph(GSGLOBAL *g,int x,int y,unsigned int cp,int scale,int z,u
 void label(GSGLOBAL *g,int x,int y,const char *s,int scale,int z,u64 c){
  if(scale>1)scale=1;
  const unsigned char *p=(const unsigned char*)s;
- int origin=x,last_x=x,above=0;
+ int origin=x,last_x=x;
  while(*p){
   unsigned int cp=utf8_next(&p);
-  if(cp=='\n'){x=origin;y+=14*scale;last_x=x;above=0;continue;}
-  if(thai_mark(cp)){
-   int yy=y-((cp>=0x0e38&&cp<=0x0e3a)?-5:(above?8:4))*scale;
-   draw_glyph(g,last_x,yy,cp,scale,z,c);
-   above++;
-  }else{
-   draw_glyph(g,x,y,cp,scale,z,c);
-   last_x=x;x+=11*scale;above=0;
-  }
+  if(cp=='\n'){x=origin;y+=14*scale;last_x=x;continue;}
+  if(thai_mark(cp))draw_glyph(g,last_x,y,cp,scale,z,c);
+  else{draw_glyph(g,x,y,cp,scale,z,c);last_x=x;x+=11*scale;}
  }
 }
 void number(GSGLOBAL *g,int x,int y,int n,int scale,u64 c){
