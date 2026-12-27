@@ -7,6 +7,7 @@
 #include "economy.h"
 #include "fx.h"
 #include "audio.h"
+#include "balance.h"
 static int retryTicks[MAX_PAT];
 static int patientQueueRoom[MAX_PAT]; /* transient room grouping for 3D queue labels */
 int game_patient_retry_ticks(int slot){return slot>=0&&slot<MAX_PAT?retryTicks[slot]:0;}
@@ -183,8 +184,8 @@ static int route(Patient *p,int type,int move,int staffAvailable){
 int game_patient_spawn_interval(void){
  /* Better reputation brings patients in more often; reception upgrades
     also improve the hospital's capacity to attract new arrivals. */
- int interval=10-(clamp_reputation(game.reputation)*5)/100-game.level[0];
- if(interval<4)interval=4;
+ int interval=BALANCE_ARRIVAL_BASE-(clamp_reputation(game.reputation)*BALANCE_ARRIVAL_REPUTATION_SCALE)/100-game.level[0];
+ if(interval<BALANCE_ARRIVAL_MIN_INTERVAL)interval=BALANCE_ARRIVAL_MIN_INTERVAL;
  return interval;
 }
 static int duration(const Patient *p,int roomLevel,int fatigue,int skill){
@@ -206,12 +207,13 @@ static int diagnosis_step_duration(const Patient *p,const StaffMember *worker){
  if(game.researchMask&(1<<8))work--;
  return work<2?2:work;
 }
-static int treatment_failure_chance(int fatigue,int skill,int confidence,int forced,int roomLevel){
- int chance=2+fatigue/18-skill/20+(100-confidence)/12;
- chance-=roomLevel*3;
- if(forced)chance+=10+(100-confidence)/5;
- if(chance<0)chance=0;if(chance>35)chance=35;return chance;
-}
+static int treatment_failure_chance(int fatigue,int skill,int confidence,int forced,int roomLevel,int specialty){
+ int chance=BALANCE_FAILURE_BASE+fatigue/BALANCE_FAILURE_FATIGUE_DIVISOR-skill/BALANCE_FAILURE_SKILL_DIVISOR+(100-confidence)/BALANCE_FAILURE_CONFIDENCE_DIVISOR;
+ chance-=roomLevel*BALANCE_FAILURE_ROOM_REDUCTION;
+ if(specialty==1)chance-=BALANCE_FAILURE_SPECIALTY_REDUCTION;
+ if(forced)chance+=BALANCE_FAILURE_FORCED_BASE+(100-confidence)/BALANCE_FAILURE_FORCED_CONFIDENCE_DIVISOR;
+ if(chance<0)chance=0;if(chance>BALANCE_FAILURE_MAX)chance=BALANCE_FAILURE_MAX;return chance;
+ }
 int patient_slot(const Patient *p){for(int i=0;i<MAX_PAT;i++)if(p==&game.pat[i])return i;return -1;}
 ActionResult game_force_treatment(void){
  Patient *best=NULL;
@@ -236,7 +238,7 @@ void patient_mood(Patient *p){
 static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
  int quality=skill/8+level*7+game_room_comfort()/25-(worker?worker->fatigue/20:0)-(p->severity-1)*2;
- quality+=(game_cleanliness()-70)/10;
+ quality+=(game_cleanliness()-70)/BALANCE_CLEANLINESS_QUALITY_DIVISOR;
  p->satisfaction+=quality;
  if(p->satisfaction>100)p->satisfaction=100;
  if(p->satisfaction<0)p->satisfaction=0;
@@ -244,7 +246,7 @@ static void cure(Patient *p,const StaffMember *worker,int roomType){
  int pay=game_disease_reward(p->disease)+(p->severity-1)*25;
  int treatmentCost=game_disease_cost(p->disease)+(p->severity-1)*10;
  pay+=(p->wealth?100:0)+(p->vip?500:0);
- pay=pay*(100+skill/4+level*12)/100;
+ pay=pay*(100+skill/BALANCE_REWARD_SKILL_DIVISOR+level*BALANCE_REWARD_ROOM_BONUS)/100;
  int repGain=1+p->disease+(p->severity/2)+(p->vip?3:0);
  /* Fast, high-quality care earns an additional reputation point. */
  if(p->patience>=75&&p->satisfaction>=75)repGain++;
@@ -308,7 +310,7 @@ static void patience_tick(Patient *p){
  int drain=game_disease_patience_drain(p->disease);if(drain<1)drain=1;
  if(p->patience>0){p->patience-=drain;if(p->patience<0)p->patience=0;}
  if((p->wait%2)==0&&p->satisfaction>0)p->satisfaction--;
- if(p->x>=0&&p->x<W&&p->y>=0&&p->y<H&&game.dirt[p->y][p->x]>=35&&p->satisfaction>0)p->satisfaction--;
+ if(p->x>=0&&p->x<W&&p->y>=0&&p->y<H&&game.dirt[p->y][p->x]>=BALANCE_DIRT_PATIENCE_THRESHOLD&&p->satisfaction>0)p->satisfaction--;
  if(p->patience<=0){
   staff_release_patient(p);game.angry++;reputation_change(-3);
   if((random_next()%100u)<35u){p->scene=24;p->mood=3;p->stage=4;p->queue=0;audio_play(SFX_LEAVE);}
@@ -382,7 +384,7 @@ void patient_step(void){
    if((game.nurse_extra[si].specialty==1)&&target>2)target--;
    staff_worked(game.nurse_staff,si);
    if(++p->wait>=target){
-    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence,p->diagnosisForced,game.level[roomType-1])){
+    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence,p->diagnosisForced,game.level[roomType-1],game.nurse_extra[si].specialty)){
      retryTicks[slot]=18;p->wait=0;reputation_change(-1);if(p->satisfaction>8)p->satisfaction-=8;patient_mood(p);
     }else{
      retryTicks[slot]=0;
