@@ -34,26 +34,26 @@ typedef struct {
  int contagious,minReputation,minUpgradePoints,diagnosisThreshold,diagnosisSteps;
 } DiseaseDef;
 static const DiseaseDef diseaseDefs[DISEASES]={
- {"Routine","A suspiciously ordinary case. The patient insists it is probably nothing.",
-  "A tiny green check mark and a very serious expression.","Polite Plaster And Tea","ROUTINE CASE AT CURE LAB",
+ {"อาการทั่วไป","ผู้ป่วยคิดว่าอาจไม่มีอะไรผิดปกติ",
+  "เครื่องหมายถูกสีเขียวขนาดเล็ก","พลาสเตอร์และชาสมุนไพร","พบผู้ป่วยอาการทั่วไป",
   3,DIAG_RECEPTION,5,25,120,1,1,0,0,0,60,1},
- {"Eyebrow Rebellion","Both eyebrows have started giving separate opinions.",
-  "One eyebrow points north while the other points at the snack machine.","Brow Alignment Tuning Fork","EYEBROW REBELLION IN CLINIC",
+ {"คิ้วไม่สามัคคี","คิ้วทั้งสองข้างเริ่มขยับไปคนละทิศ",
+  "คิ้วข้างหนึ่งชี้ขึ้น อีกข้างชี้ไปที่เครื่องขนม","ส้อมเสียงจัดทรงคิ้ว","พบอาการคิ้วไม่สามัคคี",
   3,DIAG_RECEPTION|DIAG_CLINIC,8,45,220,2,1,0,20,1,70,1},
- {"Retro Pixelitis","The patient is slowly rendering in chunky eight-bit squares.",
-  "Blocky pixel patches and a flickering outline.","Pixel Recalibration Booth","PIXELITIS NEEDS A WARD",
+ {"โรคพิกเซลย้อนยุค","ร่างกายผู้ป่วยเริ่มกลายเป็นภาพพิกเซล",
+  "มีลายพิกเซลและขอบกะพริบ","เครื่องปรับพิกเซล","โรคพิกเซลต้องเข้าห้องรักษา",
   3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,12,100,420,3,2,0,40,2,85,2},
- {"Critical Case","A rare case that has promoted itself to hospital manager.",
-  "A flashing red warning symbol above the patient's head.","Emergency Bubble Wrap Stabilizer","CRITICAL CASE ALERT",
+ {"อาการวิกฤต","อาการหายากที่คิดว่าตัวเองเป็นผู้จัดการโรงพยาบาล",
+  "มีสัญลักษณ์เตือนสีแดงเหนือศีรษะ","เครื่องพยุงฉุกเฉิน","แจ้งเตือนผู้ป่วยอาการวิกฤต",
   3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,17,180,760,4,3,1,75,4,95,2},
- {"Bouncy Brain Syndrome","The patient's thoughts arrive before the rest of the head.",
-  "A springy head bob and an enthusiastic dancing walk.","Cushion Helmet Spring Reset","BOING BRAIN IN THE CURE LAB",
+ {"สมองเด้งดึ๋ง","ความคิดของผู้ป่วยมาถึงก่อนศีรษะเล็กน้อย",
+  "ศีรษะเด้งและเดินอย่างร่าเริง","หมวกกันกระแทกปรับสปริง","พบผู้ป่วยสมองเด้งดึ๋ง",
   3,DIAG_RECEPTION|DIAG_CLINIC,7,40,190,2,1,0,30,1,75,1},
- {"Moonlight Fever","The patient glows softly and believes every lamp is a moon.",
-  "A floating lightbulb-like glow above the head.","Moonbeam Rebalancer","MOONLIGHT FEVER IN THE WARD",
+ {"ไข้แสงจันทร์","ผู้ป่วยเรืองแสงและคิดว่าโคมไฟทุกดวงคือดวงจันทร์",
+  "มีแสงคล้ายหลอดไฟลอยเหนือศีรษะ","เครื่องปรับสมดุลแสงจันทร์","พบผู้ป่วยไข้แสงจันทร์",
   3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,10,85,360,3,2,0,60,3,90,2}
 };
-const char *game_disease_name(int d){return d>=0&&d<DISEASES?diseaseDefs[d].name:"Unknown";}
+const char *game_disease_name(int d){return d>=0&&d<DISEASES?diseaseDefs[d].name:"ไม่ทราบอาการ";}
 int game_disease_room(int d){return d>=0&&d<DISEASES?diseaseDefs[d].room:2;}
 int game_disease_base_time(int d){return d>=0&&d<DISEASES?diseaseDefs[d].baseTime:5;}
 int game_disease_reward(int d){return d>=0&&d<DISEASES?diseaseDefs[d].cureFee:100;}
@@ -61,7 +61,7 @@ int game_disease_contagious(int d){return d>=0&&d<DISEASES?diseaseDefs[d].contag
 const char *game_disease_description(int d){return d>=0&&d<DISEASES?diseaseDefs[d].description:"No diagnosis available.";}
 const char *game_disease_symptom(int d){return d>=0&&d<DISEASES?diseaseDefs[d].symptom:"Unknown symptom.";}
 const char *game_disease_treatment(int d){return d>=0&&d<DISEASES?diseaseDefs[d].treatment:"General treatment";}
-const char *game_disease_announcement(int d){return d>=0&&d<DISEASES?diseaseDefs[d].announcement:"PATIENT ARRIVED";}
+const char *game_disease_announcement(int d){return d>=0&&d<DISEASES?diseaseDefs[d].announcement:"ผู้ป่วยมาถึงแล้ว";}
 int game_disease_diagnostic_mask(int d){return d>=0&&d<DISEASES?diseaseDefs[d].diagnosticRooms:DIAG_RECEPTION;}
 int game_disease_diagnosis_threshold(int d){return d>=0&&d<DISEASES?diseaseDefs[d].diagnosisThreshold:60;}
 int game_disease_diagnosis_steps(int d){return d>=0&&d<DISEASES?diseaseDefs[d].diagnosisSteps:1;}
@@ -83,10 +83,10 @@ int game_disease_unlocked(int d){
 const char *game_patient_bark(int slot){
  if(slot<0||slot>=MAX_PAT||!game.pat[slot].active)return "";
  const Patient *p=&game.pat[slot];
- if(p->mood==3)return "MAD";
- if(p->mood==2)return "HELP";
- if(p->wait>18)return "WAIT";
- switch(p->disease){case DISEASE_MODERATE:return "HUH";case DISEASE_COMPLEX:return "PIXEL";case DISEASE_CRITICAL:return "ALERT";case DISEASE_BOUNCY:return "BOING";case DISEASE_WARD_ONLY:return "GLOW";default:return "OK";}
+ if(p->mood==3)return "โกรธ";
+ if(p->mood==2)return "ช่วยด้วย";
+ if(p->wait>18)return "กำลังรอ";
+ switch(p->disease){case DISEASE_MODERATE:return "เอ๊ะ";case DISEASE_COMPLEX:return "พิกเซล";case DISEASE_CRITICAL:return "ฉุกเฉิน";case DISEASE_BOUNCY:return "เด้งดึ๋ง";case DISEASE_WARD_ONLY:return "เรืองแสง";default:return "ปกติดี";}
 }
 int game_active_patients(void){
  int n=0;for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active)n++;return n;
