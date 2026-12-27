@@ -221,12 +221,12 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   break;
  }
  /* Simple readable room signs. */
- {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"TRIAGE":t==2?"DIAG":"TREAT";
+ {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"TRIAGE":t==2?"DIAG":t==3?"TREAT":"LOUNGE";
   gsKit_prim_sprite(g,sign.x-16,sign.y-16,sign.x+17,sign.y-5,Z_OVERLAY+2,t==1?col(45,145,110):t==2?col(55,120,185):col(190,125,45));
   label(g,sign.x-12,sign.y-13,roomSign,1,Z_OVERLAY+3,col(255,250,225));}
  /* one gold marker per upgrade, on the corner posts */
  static const float corner[MAX_LEVEL][2]={{.02f,.02f},{.86f,.02f}};
- for(int i=0;i<game.level[t-1];i++)
+ if(t<=ROOM_TYPES)for(int i=0;i<game.level[t-1];i++)
   box(g,x+corner[i][0],y+corner[i][1],x+corner[i][0]+.12f,y+corner[i][1]+.12f,.75f,.88f,255,205,50);
 }
 static void rim(GSGLOBAL *g,float x0,float y0,float x1,float y1){
@@ -354,6 +354,17 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   box(g,x-.053f+sway,y+.075f,x-.032f+sway,y+.087f,.515f+bob,.538f+bob,55,48,60);
   box(g,x+.032f+sway,y+.075f,x+.053f+sway,y+.087f,.515f+bob,.538f+bob,55,48,60);
   box(g,x-.025f+sway,y+.078f,x+.025f+sway,y+.09f,.47f+bob,.48f+bob,135,65,75);
+ }
+ if(role==0&&disease==DISEASE_MODERATE){
+  /* The fish-headed patient keeps readable mood changes on the snout. */
+  if(happy){
+   box(g,x-.025f+sway,y+.15f,x-.008f+sway,y+.16f,.475f+bob,.49f+bob,120,55,65);
+   box(g,x-.008f+sway,y+.15f,x+.025f+sway,y+.16f,.465f+bob,.48f+bob,120,55,65);
+  }else if(worried||angry){
+   box(g,x-.025f+sway,y+.15f,x+.025f+sway,y+.16f,.48f+bob,.50f+bob,100,45,55);
+  }else{
+   box(g,x-.018f+sway,y+.15f,x+.018f+sway,y+.16f,.47f+bob,.48f+bob,135,65,75);
+  }
  }
  if(role==0&&disease==DISEASE_ROUTINE){
   box(g,x-.015f+sway,y-.04f,x+.015f+sway,y+.005f,.65f+bob,.69f+bob,90,235,145);
