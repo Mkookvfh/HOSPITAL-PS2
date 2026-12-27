@@ -7,10 +7,10 @@
 /* Demand: reputation attracts patients, but room capacity must catch up. */
 #define BALANCE_ARRIVAL_BASE 12
 #define BALANCE_ARRIVAL_REPUTATION_SCALE 4
-#define BALANCE_ARRIVAL_MIN_INTERVAL 6
+#define BALANCE_ARRIVAL_MIN_INTERVAL 5
 
 /* Treatment reliability and reward scaling. */
-#define BALANCE_FAILURE_BASE 4
+#define BALANCE_FAILURE_BASE 5
 #define BALANCE_FAILURE_FATIGUE_DIVISOR 22
 #define BALANCE_FAILURE_SKILL_DIVISOR 25
 #define BALANCE_FAILURE_CONFIDENCE_DIVISOR 16
@@ -38,8 +38,14 @@
 #define BALANCE_DIRT_PATIENCE_THRESHOLD 50
 
 /* Recurring funding is a baseline safety net, not a replacement for care income. */
-#define BALANCE_FUNDING_BASE 80
+#define BALANCE_FUNDING_BASE 65
 #define BALANCE_FUNDING_REPUTATION_DIVISOR 2
 #define BALANCE_FUNDING_PER_STAR 15
+
+/* Pressure ramps with cures. Derived from saved data, so saves are unchanged. */
+#define BALANCE_DIFFICULTY_CURES_PER_LEVEL 15
+#define BALANCE_DIFFICULTY_MAX 3
+#define BALANCE_EVENT_WAIT_MIN 110
+#define BALANCE_EVENT_WAIT_SPREAD 111
 
 #endif

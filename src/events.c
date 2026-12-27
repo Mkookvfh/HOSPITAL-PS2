@@ -7,6 +7,7 @@
 #include "economy.h"
 #include "fx.h"
 #include "audio.h"
+#include "balance.h"
 unsigned int random_next(void){
  game.eventSeed=game.eventSeed*1664525u+1013904223u;
  return game.eventSeed>>8;
@@ -28,7 +29,7 @@ void events_tick(void){
  if(game.eventNoticeTime>0)game.eventNoticeTime--;
  if(game.outage>0){if(--game.outage==0){game.eventNotice=6;game.eventNoticeTime=150;audio_play(SFX_POWER_ON);}return;}
  if(game.eventWait>0&&--game.eventWait>0)return;
- game.eventWait=150+(int)(random_next()%151u);
+ game.eventWait=BALANCE_EVENT_WAIT_MIN+(int)(random_next()%BALANCE_EVENT_WAIT_SPREAD);
  switch(random_next()%5u){
  case 0: game.outage=40+(int)(random_next()%21u);game.eventNotice=1;game.eventNoticeTime=150;audio_play(SFX_POWER_OUT);break;
  case 1:{

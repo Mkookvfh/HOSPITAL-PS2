@@ -183,7 +183,7 @@ static void hospital_status_bar(GSGLOBAL *g){
  text(g,252,50,"พยาบาล",1,white);number(g,329,50,game.nurses,1,green);
  text(g,370,50,"สบาย",1,white);number(g,414,50,game_room_comfort(),1,game_room_comfort()<45?gold:green);
  text(g,470,50,"ผี",1,white);text(g,500,50,ghost?"พบแล้ว":"ไม่มี",1,ghost?col(135,245,235):green);
- if(ghost){text(g,520,50,"กำลังใจ",1,col(255,175,100));}
+  text(g,575,50,"ยาก",1,white);number(g,612,50,game_difficulty()+1,1,game_difficulty()>=2?red:gold);
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
  static const char *names[7]={"ต้อนรับ","ตรวจ","รักษา","พัก","ต้นไม้","ม้านั่ง","โคมไฟ"};
@@ -200,7 +200,7 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"บันทึกเกม","โหลดเกม","จ้างแพทย์ 200","จ้างพยาบาล 150","เลิกจ้างแพทย์ +100","เลิกจ้างพยาบาล +75","อัปเกรดต้อนรับ","อัปเกรดห้องตรวจ","อัปเกรดห้องรักษา","ฝึกแพทย์","ฝึกพยาบาล","ส่งผู้ป่วยไปรักษาทันที","จ้างภารโรง 250","เริ่มโครงการวิจัย","เพลง","วิธีเล่น","เป้าหมายโรงพยาบาล","กลับเข้าเกม"};
- rect(g,105,45,430,360,col(27,45,62));rect(g,105,45,430,27,col(35,88,96));text(g,125,51,"จัดการโรงพยาบาล",2,white);text(g,345,51,"ความสบาย",1,white);number(g,398,51,game_room_comfort(),1,col(100,220,170));
+ rect(g,105,45,430,360,col(27,45,62));rect(g,105,45,430,27,col(35,88,96));text(g,125,51,"จัดการโรงพยาบาล",2,white);text(g,345,51,"ความสบาย",1,white);number(g,438,51,game_room_comfort(),1,col(100,220,170));
  text(g,125,68,"แพทย์",1,col(100,210,255));text(g,335,68,"พยาบาล",1,col(100,230,170));
  if(choice==ITEM_RESEARCH){
   rect(g,120,65,400,92,col(38,60,76));
@@ -221,8 +221,8 @@ static void menu_panel(GSGLOBAL *g,u64 white){
   }
  }else for(int i=0;i<MAX_STAFF;i++){
   StaffMember *d=&game.doctor_staff[i],*n=&game.nurse_staff[i];int y=80+i*16;
-  if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,fatigue_color(d->fatigue));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,happiness_color(d->happiness));text(g,205,y,"$",1,white);number(g,213,y,d->salary,1,col(255,205,80));text(g,230,y,game_staff_action(d->state),1,white);text(g,270,y,game_specialty_name(0,game.doctor_extra[i].specialty),1,specialty_color(game.doctor_extra[i].specialty));}
-  if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,fatigue_color(n->fatigue));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,happiness_color(n->happiness));text(g,415,y,"$",1,white);number(g,423,y,n->salary,1,col(255,205,80));text(g,440,y,game_staff_action(n->state),1,white);text(g,480,y,game_specialty_name(1,game.nurse_extra[i].specialty),1,specialty_color(game.nurse_extra[i].specialty));}
+  if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,fatigue_color(d->fatigue));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,happiness_color(d->happiness));text(g,216,y,"$",1,white);number(g,224,y,d->salary,1,col(255,205,80));text(g,242,y,game_staff_action(d->state),1,white);text(g,278,y,game_specialty_name(0,game.doctor_extra[i].specialty),1,specialty_color(game.doctor_extra[i].specialty));}
+  if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,fatigue_color(n->fatigue));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,happiness_color(n->happiness));text(g,426,y,"$",1,white);number(g,434,y,n->salary,1,col(255,205,80));text(g,452,y,game_staff_action(n->state),1,white);text(g,488,y,game_specialty_name(1,game.nurse_extra[i].specialty),1,specialty_color(game.nurse_extra[i].specialty));}
  }
  text(g,125,155,"ซ้าย/ขวา: เปลี่ยนความชำนาญ",1,white);
  for(int i=0;i<ITEMS;i++){

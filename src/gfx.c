@@ -31,8 +31,12 @@ void label(GSGLOBAL *g,int x,int y,const char *s,int scale,int z,u64 c){
  while(*p){
   unsigned int cp=utf8_next(&p);
   if(cp=='\n'){x=origin;y+=14*scale;last_x=x;continue;}
+  if(cp==0x0e33){ /* sara am: its ring sits over the previous consonant */
+   draw_glyph(g,last_x,y,0x0e4d,scale,z,c);cp=0x0e32;
+  }
   if(thai_mark(cp))draw_glyph(g,last_x,y,cp,scale,z,c);
-  else{draw_glyph(g,x,y,cp,scale,z,c);last_x=x;x+=11*scale;}
+  /* Latin letters and digits are narrower than the Thai cells. */
+  else{draw_glyph(g,x,y,cp,scale,z,c);last_x=x;x+=(cp>32&&cp<127?7:11)*scale;}
  }
 }
 void number(GSGLOBAL *g,int x,int y,int n,int scale,u64 c){

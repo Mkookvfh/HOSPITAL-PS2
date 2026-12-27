@@ -72,6 +72,7 @@ void game_init(void);
 void game_step(void);
 int game_active_patients(void);
 int game_patient_spawn_interval(void);
+int game_difficulty(void); /* 0..BALANCE_DIFFICULTY_MAX */
 int game_patient_uses(int x,int y);
 int game_queue_room(int slot); /* room tile index + 1, zero when not queued */
 int game_patient_treating(int slot);

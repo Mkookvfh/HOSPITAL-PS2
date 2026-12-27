@@ -185,10 +185,14 @@ static int route(Patient *p,int type,int move,int staffAvailable){
  p->tx=bestQueue?tx:bestRoom%W;p->ty=bestQueue?ty:bestRoom/W;p->queue=bestQueue;
  return 1;
 }
+int game_difficulty(void){
+ int level=game.treated/BALANCE_DIFFICULTY_CURES_PER_LEVEL;
+ return level>BALANCE_DIFFICULTY_MAX?BALANCE_DIFFICULTY_MAX:level;
+}
 int game_patient_spawn_interval(void){
  /* Better reputation brings patients in more often; reception upgrades
     also improve the hospital's capacity to attract new arrivals. */
- int interval=BALANCE_ARRIVAL_BASE-(clamp_reputation(game.reputation)*BALANCE_ARRIVAL_REPUTATION_SCALE)/100-game.level[0];
+ int interval=BALANCE_ARRIVAL_BASE-(clamp_reputation(game.reputation)*BALANCE_ARRIVAL_REPUTATION_SCALE)/100-game.level[0]-game_difficulty();
  if(interval<BALANCE_ARRIVAL_MIN_INTERVAL)interval=BALANCE_ARRIVAL_MIN_INTERVAL;
  return interval;
 }
@@ -304,6 +308,10 @@ void spawn_patient(int vip,int eventSpawn){
 
 static void patience_tick(Patient *p){
  int drain=game_disease_patience_drain(p->disease);if(drain<1)drain=1;
+ /* From level 2, waiting patients lose an extra point every fourth tick;
+    at level 3, every third tick. */
+ int level=game_difficulty();
+ if(level>=2&&p->wait%(level>=3?3:4)==0)drain++;
  if(p->patience>0){p->patience-=drain;if(p->patience<0)p->patience=0;}
  if((p->wait%2)==0&&p->satisfaction>0)p->satisfaction--;
  if(p->x>=0&&p->x<W&&p->y>=0&&p->y<H&&game.dirt[p->y][p->x]>=BALANCE_DIRT_PATIENCE_THRESHOLD&&p->satisfaction>0)p->satisfaction--;
