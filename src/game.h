@@ -31,6 +31,9 @@ typedef struct {
 
 typedef enum { STAFF_IDLE=0, STAFF_TREATING=1, STAFF_RESTING=2, STAFF_TRAINING=3 } StaffState;
 typedef struct { int active,fatigue,state,skill,salary,happiness,training; } StaffMember;
+#define SPECIALTIES 3
+/* Doctor: general, diagnostics, complex cases. Nurse: general, care, critical care. */
+typedef struct { int specialty,x,y,restingAtLounge; } StaffExtra;
 typedef struct { int active,x,y,fatigue; } Janitor;
 
 typedef struct {
@@ -39,6 +42,7 @@ typedef struct {
  Patient pat[MAX_PAT];
  int money,doctors,nurses,treated;
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
+ StaffExtra doctor_extra[MAX_STAFF],nurse_extra[MAX_STAFF];
  Janitor janitor[MAX_JANITORS]; unsigned char dirt[H][W]; int janitors;
  int research;
  int tech, researchTime, researchMask, researchProject; /* completed projects and remaining simulation ticks */
@@ -103,7 +107,8 @@ int game_cleanliness(void);
 int game_room_comfort(void);
 int game_ghost(int *x,int *y);
 int game_janitor_hire(void);
-int game_staff_train(int nurse);
+ActionResult game_staff_train(int nurse,int specialty);
+const char *game_specialty_name(int nurse,int specialty);
 const char *game_staff_action(int state);
 void game_queue_reset(void);
 ActionResult game_build(void);
