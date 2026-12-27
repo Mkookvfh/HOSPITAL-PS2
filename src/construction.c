@@ -68,12 +68,14 @@ ActionResult game_layout_edit(int tool,int rot){
  audio_play(SFX_BUILD);return ACT_OK;
 }
 ActionResult game_build(void){return game_build_size(1);}
-ActionResult game_build_size(int size){
+ActionResult game_build_preview(int size,int *cost){
  int x=game.px,y=game.py,m=game.mode;
+ if(cost)*cost=0;
  if(m<0||m>6)return ACT_BLOCKED;
+ int n=(size==2&&(m==1||m==2))?2:1;
+ if(cost)*cost=build_cost[m]*n*n;
  if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
  if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
- int n=(size==2&&(m==1||m==2))?2:1;
  /* Large clinical rooms unlock after the first hospital star. */
  if(n==2&&game_star_count()<1)return ACT_NEED_STAR;
  if(x+n>W||y+n>H)return ACT_BLOCKED;
@@ -90,10 +92,17 @@ ActionResult game_build_size(int size){
  /* Keep the entrance anchor reachable from at least one side. */
  if(n==2 && !(x>0&&floor_tile(x-1,y+1)))return ACT_BLOCKED;
  if(game.money<build_cost[m]*n*n)return ACT_NO_MONEY;
+ return ACT_OK;
+}
+ActionResult game_build_size(int size){
+ int cost;ActionResult check=game_build_preview(size,&cost);
+ if(check!=ACT_OK)return check;
+ int x=game.px,y=game.py,m=game.mode;
+ int n=(size==2&&(m==1||m==2))?2:1;
  int t=m<5?m+1:m+4;
  for(int yy=y;yy<y+n;yy++)for(int xx=x;xx<x+n;xx++)game.tile[yy][xx]=(xx==x&&yy==y)?t:t+5;
  if(n==2)layout_default(x,y);
- game.money-=build_cost[m]*n*n;audio_play(SFX_BUILD);return ACT_OK;
+ game.money-=cost;audio_play(SFX_BUILD);return ACT_OK;
 }
 ActionResult game_sell(void){
  int x=game.px,y=game.py,t=game.tile[y][x],ax=x,ay=y;
