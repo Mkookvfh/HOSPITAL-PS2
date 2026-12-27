@@ -86,7 +86,8 @@ typedef struct {
 } SaveV8;
 typedef struct { SaveV8 base; int tech,researchTime; } SaveV9;
 typedef struct { SaveV9 base; int researchMask,researchProject; } SaveV10;
-typedef union { SaveV10 v10;SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;SaveV9 v9;unsigned char raw[SAVE_SIZE]; } SaveFile;
+typedef struct { SaveV10 base; int seenTips; } SaveV11;
+typedef union { SaveV11 v11;SaveV10 v10;SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;SaveV9 v9;unsigned char raw[SAVE_SIZE]; } SaveFile;
 _Static_assert(sizeof(SaveV1)==576,"v1 save layout changed");
 _Static_assert(sizeof(SaveV2)==644,"v2 save layout changed");
 _Static_assert(sizeof(SaveV3)<=SAVE_SIZE,"v3 save exceeds buffer");
@@ -118,7 +119,7 @@ int save_game(int music_on){
  if(mcMkDir(0,0,DIR)<0)return 0;
  int r=syncmc();if(r!=sceMcResSucceed&&r!=sceMcResNoEntry)return 0;
  memset(&data,0,sizeof(data));SaveV8 *s=&data.v8;
- s->magic=MAGIC;s->version=10;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;data.v10.researchMask=game.researchMask;data.v10.researchProject=game.researchProject;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
+ s->magic=MAGIC;s->version=11;data.v11.seenTips=game.seenTips;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;data.v10.researchMask=game.researchMask;data.v10.researchProject=game.researchProject;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
  s->treated=game.treated;s->px=game.px;s->py=game.py;s->mode=game.mode;s->spawn=game.spawn;s->fast=game.fast;
  s->research=game.research;s->music=music_on;memcpy(s->level,game.level,sizeof(game.level));
  s->reputation=game.reputation;s->angry=game.angry;s->eventWait=game.eventWait;s->outage=game.outage;
@@ -238,7 +239,7 @@ int load_game(int *music_on){
   SaveV7 old=data.v7;memset(&data,0,sizeof(data));SaveV8 *v=&data.v8;memcpy(v,&old,sizeof(old));v->version=8;
  }else if(n==SAVE_SIZE&&data.v8.magic==MAGIC&&data.v8.version==8){if(data.v8.checksum!=checksum(&data,SAVE_SIZE))return 0;
   data.v9.tech=0;data.v9.researchTime=0;
- }else if(n==SAVE_SIZE&&data.v9.base.magic==MAGIC&&(data.v9.base.version==9||data.v9.base.version==10)){
+ }else if(n==SAVE_SIZE&&data.v9.base.magic==MAGIC&&(data.v9.base.version==9||data.v9.base.version==10||data.v9.base.version==11)){
   if(data.v9.base.checksum!=checksum(&data,SAVE_SIZE))return 0;
   if(data.v9.base.version==9){
    int old=data.v9.tech,left=data.v9.researchTime;
@@ -254,8 +255,10 @@ int load_game(int *music_on){
    else if(project!=-1)return 0;
   }
  }else return 0;
- if(data.v8.version!=9&&data.v8.version!=10){data.v9.tech=0;data.v9.researchTime=0;data.v10.researchMask=0;data.v10.researchProject=-1;}
+ if(data.v8.version!=9&&data.v8.version!=10&&data.v8.version!=11){data.v9.tech=0;data.v9.researchTime=0;data.v10.researchMask=0;data.v10.researchProject=-1;}
  SaveV8 *s=&data.v8;if(!valid(s))return 0;
+ if(s->version==11 && (data.v11.seenTips<0||data.v11.seenTips>31))return 0;
+ game.seenTips=s->version==11?data.v11.seenTips:31;
  game.tech=data.v9.tech;game.researchTime=data.v9.researchTime;game.researchMask=data.v10.researchMask;game.researchProject=data.v10.researchProject;
  game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;game.treated=s->treated;
  game.px=s->px;game.py=s->py;game.mode=s->mode;game.spawn=s->spawn;game.fast=!!s->fast;
