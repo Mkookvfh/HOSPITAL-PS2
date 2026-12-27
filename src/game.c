@@ -156,6 +156,53 @@ void game_step(void){
  if(game.outage>0)return;
  patient_step();
 }
+const int build_cost[7]={100,250,350,25,40,55,65};
+static int layout_valid(int ax,int ay){
+ int dx4[4]={0,1,0,-1},dy4[4]={-1,0,1,0};
+ int doorX=-1,doorY=-1,doors=0,empty=0,services=0;
+ for(int y=ay;y<ay+2;y++)for(int x=ax;x<ax+2;x++){
+  int d=game.door[y][x],f=game.furniture[y][x];
+  if(!f)empty++;if(f==1)services++;
+  if(d){int nx=x+dx4[d-1],ny=y+dy4[d-1];
+   if(f||nx<0||nx>=W||ny<0||ny>=H||game_room_anchor(nx,ny,0,0)||!floor_tile(nx,ny))return 0;
+   doorX=x;doorY=y;doors++;
+  }
+ }
+ if(doors!=1||services<1||services>2)return 0;
+ int seen[2][2]={{0}},qx[4],qy[4],head=0,tail=0;
+ qx[tail]=doorX;qy[tail++]=doorY;seen[doorY-ay][doorX-ax]=1;
+ while(head<tail){int x=qx[head],y=qy[head++];
+  for(int k=0;k<4;k++){int nx=x+dx4[k],ny=y+dy4[k];
+   if(nx<ax||nx>=ax+2||ny<ay||ny>=ay+2||seen[ny-ay][nx-ax]||game.furniture[ny][nx])continue;
+   seen[ny-ay][nx-ax]=1;qx[tail]=nx;qy[tail++]=ny;
+  }
+ }
+ if(tail!=empty)return 0;
+ for(int y=ay;y<ay+2;y++)for(int x=ax;x<ax+2;x++)if(game.furniture[y][x]==1){
+  int ok=0;for(int k=0;k<4;k++){int nx=x+dx4[k],ny=y+dy4[k];
+   if(nx>=ax&&nx<ax+2&&ny>=ay&&ny<ay+2&&seen[ny-ay][nx-ax])ok=1;}
+  if(!ok)return 0;
+ }
+ return 1;
+}
+/* tool: 0 remove, 1 service station, 2 plant, 3 bench, 4 lamp, 5 door.
+   Rotation is clockwise: north, east, south, west. */
+ActionResult game_layout_edit(int tool,int rot){
+ int x=game.px,y=game.py,ax,ay,t=game_room_anchor(x,y,&ax,&ay);
+ if(!game_layout_big(x,y)||tool<0||tool>5||rot<0||rot>3)return ACT_BLOCKED;
+ for(int yy=ay;yy<ay+2;yy++)for(int xx=ax;xx<ax+2;xx++)if(game_patient_uses(xx,yy))return ACT_PATIENT_HERE;
+ unsigned char f[2][2],r[2][2],d[2][2];
+ for(int j=0;j<2;j++)for(int k=0;k<2;k++){f[j][k]=game.furniture[ay+j][ax+k];r[j][k]=game.rotation[ay+j][ax+k];d[j][k]=game.door[ay+j][ax+k];}
+ if(tool==5){
+  for(int j=0;j<2;j++)for(int k=0;k<2;k++)game.door[ay+j][ax+k]=0;
+  game.door[y][x]=rot+1;
+ }else{game.furniture[y][x]=tool;game.rotation[y][x]=rot;}
+ if(!layout_valid(ax,ay)){
+  for(int j=0;j<2;j++)for(int k=0;k<2;k++){game.furniture[ay+j][ax+k]=f[j][k];game.rotation[ay+j][ax+k]=r[j][k];game.door[ay+j][ax+k]=d[j][k];}
+  return ACT_BLOCKED;
+ }
+ audio_play(SFX_BUILD);return ACT_OK;
+}
 ActionResult game_build(void){return game_build_size(1);}
 ActionResult game_build_size(int size){
  int x=game.px,y=game.py,m=game.mode;
