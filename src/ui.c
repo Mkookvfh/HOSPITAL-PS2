@@ -39,7 +39,7 @@ static void select_item(void){
   if(save_game(audio_music()))notify(NOTE_SAVED);else{notify(NOTE_CARD);audio_play(SFX_ERROR);}
   break;
  case ITEM_LOAD:
-  if(load_game(&on)){audio_set_music(on);fx_reset();notify(NOTE_LOADED);}
+  if(load_game(&on)){audio_set_music(on);fx_reset();tip=-1;tipFrames=0;lastTech=game.tech;bulldozePending=0;notify(NOTE_LOADED);}
   else{notify(NOTE_CARD);audio_play(SFX_ERROR);}
   break;
  case ITEM_DOCTOR: case ITEM_NURSE:
@@ -202,9 +202,9 @@ void ui_draw(GSGLOBAL *g){
   text(g,130,265,"5. Hire staff, research and expand.",2,white);
   text(g,130,360,"CROSS / CIRCLE: BACK",2,col(100,220,170));
  }
- if(game.eventNotice>0&&game.eventNoticeTime>0){rect(g,155,48,330,22,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,166,55,game_disease_announcement(game.eventNotice-8),2,white);else if(game.eventNotice<8)text(g,166,55,events[game.eventNotice],2,white);else if(game.eventNotice==14||game.eventNotice==15)text(g,166,55,events[game.eventNotice],2,white);}
-  if(game_queue_count(2)>=4||game_queue_count(3)>=4){rect(g,145,72,495,22,col(105,55,35));text(g,158,79,game_queue_count(2)>=4?"QUEUE: CLINIC BUSY - ADD ROOM OR STAFF":"QUEUE: WARD BUSY - ADD ROOM OR STAFF",2,col(255,225,170));}
-  else if(game_cleanliness()<55){rect(g,190,72,450,22,col(95,65,35));text(g,205,79,"DIRTY HOSPITAL: HIRE / CHECK JANITOR",2,col(255,225,170));}
+ if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,65,46,510,24,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,78,53,game_disease_announcement(game.eventNotice-8),2,white);else if(game.eventNotice<8)text(g,78,53,events[game.eventNotice],2,white);else if(game.eventNotice==14||game.eventNotice==15)text(g,78,53,events[game.eventNotice],2,white);}
+  if(!menu && (game_queue_count(2)>=4||game_queue_count(3)>=4)){rect(g,145,72,495,22,col(105,55,35));text(g,158,79,game_queue_count(2)>=4?"QUEUE: CLINIC BUSY - ADD ROOM OR STAFF":"QUEUE: WARD BUSY - ADD ROOM OR STAFF",2,col(255,225,170));}
+  else if(!menu && game_cleanliness()<55){rect(g,190,72,450,22,col(95,65,35));text(g,205,79,"DIRTY HOSPITAL: HIRE / CHECK JANITOR",2,col(255,225,170));}
  /* Non-blocking, one-shot tips. Timers use frames, not simulation speed. */
  if(!menu && !game.paused){
   if(tipFrames>0 && --tipFrames==0)tip=-1;
@@ -224,7 +224,7 @@ void ui_draw(GSGLOBAL *g){
  }
  if(note_time>0){
   note_time--;
-  int y=menu?50:370;
+  int y=menu?45:350;
   rect(g,160,y,320,26,col(35,55,70));
   text(g,180,y+8,notes[note],2,white);
  }
