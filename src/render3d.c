@@ -43,9 +43,9 @@ void patient_visual_update(void){
  }
 }
 int patient_walk_phase(int slot){return slot>=0&&slot<MAX_PAT?patientStride[slot]:0;}
-/* Camera motion is kept continuous: orbit speed eases toward the current
-   trigger input, while screen-space pan is transformed through the live yaw.
-   No quarter-turn camera state is used by the renderer. */
+/* Camera motion is deliberately damped for long management sessions.
+   Orbit uses a lower angular speed with a soft start/stop; pan stays in
+   screen space and is reprojected through the live yaw every frame. */
 static float orbit_velocity=0.0f;
 static int orbit_input=0;
 static int cursor_turn=0;
@@ -94,9 +94,9 @@ void camera_update(void){
  static const float zooms[ZOOM_LEVELS]={1.0f,1.30f,1.65f,2.05f};
  /* Smooth acceleration and braking. Reversing direction brakes first rather
     than snapping the orbit target through the camera's current angle. */
- float desired=(float)orbit_input*1.20f;
- float response=desired==0.0f?0.20f:0.18f;
- if(desired*orbit_velocity<0.0f)response=0.28f;
+ float desired=(float)orbit_input*0.78f; /* about 47 degrees/second at 60 Hz */
+ float response=desired==0.0f?0.22f:0.14f;
+ if(desired*orbit_velocity<0.0f)response=0.32f;
  orbit_velocity=ease(orbit_velocity,desired,response);
  if(fabsf(orbit_velocity)<0.003f)orbit_velocity=0.0f;
  angle+=orbit_velocity;
@@ -111,11 +111,15 @@ void camera_update(void){
     yaw/pitch basis so RIGHT and DOWN stay screen-right/down at every angle. */
  float input_x=pan_ix,input_y=pan_iy;
  pan_ix=pan_iy=0.0f; /* consume one frame of input; do not keep stale directions */
- pan_vx=ease(pan_vx,input_x,0.24f);
- pan_vy=ease(pan_vy,input_y,0.24f);
+ /* Release and reversal brake a little faster than acceleration. This
+    avoids a long slide after the player lets go of the D-pad. */
+ float pan_response=(input_x==0.0f&&input_y==0.0f)?0.34f:0.20f;
+ if(input_x*pan_vx<0.0f||input_y*pan_vy<0.0f)pan_response=0.38f;
+ pan_vx=ease(pan_vx,input_x,pan_response);
+ pan_vy=ease(pan_vy,input_y,pan_response);
  if(fabsf(pan_vx)<0.002f)pan_vx=0.0f;
  if(fabsf(pan_vy)<0.002f)pan_vy=0.0f;
- float speed=0.105f/scale;
+ float speed=0.090f/scale;
  float screen_right=pan_vx*speed;
  float screen_down=pan_vy*speed/CAM_PITCH_SIN;
  pan_x=clampf(pan_x+screen_right*cam_c+screen_down*cam_s,0.5f,W-0.5f);
