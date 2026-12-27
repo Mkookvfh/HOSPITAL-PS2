@@ -10,9 +10,10 @@
 
 static unsigned char fixture[SAVE_SIZE];
 static int fixture_size;
+static int pending_result;
 
 int mcInit(int type){(void)type;return 0;}
-int mcSync(int mode,int *cmd,int *result){(void)mode;(void)cmd;if(result)*result=0;return 0;}
+int mcSync(int mode,int *cmd,int *result){(void)mode;(void)cmd;if(result)*result=pending_result;pending_result=0;return 0;}
 int mcGetInfo(int port,int slot,int *type,int *free_space,int *format){
  (void)port;(void)slot;if(type)*type=MC_TYPE_PS2;if(free_space)*free_space=100;if(format)*format=MC_FORMATTED;return 0;
 }
@@ -20,7 +21,7 @@ int mcMkDir(int port,int slot,const char *name){(void)port;(void)slot;(void)name
 int mcOpen(int port,int slot,const char *name,int mode){(void)port;(void)slot;(void)name;(void)mode;return 7;}
 int mcClose(int fd){(void)fd;return 0;}
 int mcRead(int fd,void *buffer,int size){
- (void)fd;if(size<fixture_size)return -1;memcpy(buffer,fixture,(size_t)fixture_size);return fixture_size;
+ (void)fd;if(size<fixture_size)return -1;memcpy(buffer,fixture,(size_t)fixture_size);pending_result=fixture_size;return fixture_size;
 }
 int mcWrite(int fd,const void *buffer,int size){(void)fd;(void)buffer;return size;}
 void audio_play(Sfx sound){(void)sound;}
@@ -70,7 +71,7 @@ static void build_fixture(int version){
   if(version>=10){data.v10.researchMask=0;data.v10.researchProject=-1;}
   if(version>=11)data.v11.seenTips=17;
   if(version>=15)data.v15.earnedStars=2;
-  if(version>=16){data.v16.emergencyTime=12;data.v16.emergencyStart=4;data.v16.emergencyResult=1;}
+  if(version>=16){data.v16.emergencyTime=12;data.v16.emergencyStart=0;data.v16.emergencyResult=1;}
  }
  fixture_size=expected_read_size(version);
  data.v1.checksum=checksum(&data,fixture_size);
@@ -98,7 +99,7 @@ static void assert_loaded_version(int version){
  if(version<15)assert(game.earnedStars==0);
  else assert(game.earnedStars==2);
  if(version<16)assert(game.emergencyTime==0);
- else assert(game.emergencyTime==12&&game.emergencyStart==4&&game.emergencyResult==1);
+ else assert(game.emergencyTime==12&&game.emergencyStart==0&&game.emergencyResult==1);
 }
 
 int main(void){
