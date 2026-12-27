@@ -44,8 +44,9 @@ int floor_tile(int x,int y){
  return t==0||t==4||(game_layout_big(x,y)&&game.furniture[y][x]==0);
 }
 int can_cross(int x,int y,int nx,int ny){
+ if(x<0||x>=W||y<0||y>=H||nx<0||nx>=W||ny<0||ny>=H)return 0;
  int ax,ay,bx,by;
- int a=game_room_anchor(x,y,&ax,&ay),b=game_room_anchor(nx,ny,&bx,&by);
+ game_room_anchor(x,y,&ax,&ay);game_room_anchor(nx,ny,&bx,&by);
  int bigA=game_layout_big(x,y),bigB=game_layout_big(nx,ny);
  if(bigA&&bigB&&ax==bx&&ay==by)return 1;
  int dir=nx>x?2:nx<x?4:ny>y?3:1;
