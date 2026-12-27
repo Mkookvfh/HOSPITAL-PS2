@@ -79,6 +79,7 @@ static void move_cursor(u32 hit){
 void ui_input(u32 buttons){
  u32 hit=buttons & ~prev;prev=buttons;
  camera_pan(0,0); /* release pan even when a menu or dialog opens */
+ camera_rotate(0); /* orbit input is per-frame; menus always release it */
  if(hit & PAD_START){menu=!menu;choice=0;bulldozePending=0;helpPage=0;audio_play(SFX_MOVE);return;}
  if(menu){
   if(helpPage){if(hit & (PAD_CIRCLE|PAD_CROSS))helpPage=0;return;}
@@ -95,7 +96,9 @@ void ui_input(u32 buttons){
   if(hit & PAD_CROSS){bulldozePending=0;report(game_sell(),SFX_SELL);return;}
   return;
  }
- int pan=(buttons & PAD_L2) && (buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT));
+ /* Either shoulder plus D-pad pans. A shoulder by itself orbits;
+    this keeps camera movement separate from cursor movement. */
+ int pan=(buttons & (PAD_L2|PAD_R2)) && (buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT));
  if(pan&&!layoutMode){
   int sx=((buttons&PAD_RIGHT)?1:0)-((buttons&PAD_LEFT)?1:0);
   int sy=((buttons&PAD_DOWN)?1:0)-((buttons&PAD_UP)?1:0);
@@ -108,7 +111,7 @@ void ui_input(u32 buttons){
  }else cursor_repeat=0;
  /* Hold either trigger to orbit. L2 + D-pad is reserved for panning. */
  int orbit=((buttons & PAD_L2)?1:0)-((buttons & PAD_R2)?1:0);
- if(orbit&&!layoutMode)camera_rotate(orbit);
+ camera_rotate(layoutMode?0:orbit);
  if(hit & (PAD_L2|PAD_R2))audio_play(SFX_MOVE);
  if(hit & PAD_SQUARE){camera_zoom();audio_play(SFX_MOVE);}
  if(hit & PAD_R3){layoutMode=!layoutMode;audio_play(SFX_MOVE);return;}
