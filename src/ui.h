@@ -8,4 +8,5 @@ int ui_menu_open(void);
 void ui_input(u32 buttons); /* currently held buttons */
 void ui_draw(GSGLOBAL *g);
 
+int ui_build_size(void);
 #endif
