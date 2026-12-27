@@ -291,8 +291,18 @@ static void room(GSGLOBAL *g,int x,int y,int t){
  }
  /* Original disease-specific treatment machines. They animate only while a nurse
     is actively treating the patient, so waiting queues stay visually calm. */
- for(int i=0;i<MAX_PAT;i++)if(t==3&&game.pat[i].active&&game.pat[i].stage==2&&game.pat[i].x==x&&game.pat[i].y==y&&game_patient_treating(i)){
-  int d=game.pat[i].disease,phase=(game.tick/3)&1;
+ for(int i=0;i<MAX_PAT;i++)if(t==3&&game.pat[i].active&&
+  (game.pat[i].stage==3||(game.pat[i].stage==2&&game_patient_treating(i)))&&
+  game.pat[i].x==x&&game.pat[i].y==y){
+  /* The cure timer is already part of the simulation. No extra service time
+     or reservation is introduced by this visual sequence. */
+  int finished=game.pat[i].stage==3;
+  int scene=finished?game.pat[i].wait:0;
+  if(finished){
+   /* The machine remains visible through the reveal, then powers down. */
+   if(scene>=18)break;
+  }
+  int d=game.pat[i].disease,phase=finished?(scene<6?1:0):((game.tick/3)&1);
   float pulse=phase?.045f:0.0f;
   box(g,x+.76f,y+.10f,x+.94f,y+.31f,0,.19f,80,105,125);
   box(g,x+.78f,y+.12f,x+.92f,y+.28f,.19f,.38f,205,225,230);
@@ -325,7 +335,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   }
   /* Four short, deterministic visual beats per machine. Only active during
      treatment; no RNG, allocations, timers or gameplay state are modified. */
-  int beat=(game.tick/3+i)%4;
+  int beat=finished?(scene<6?2:scene<12?1:0):(game.tick/3+i)%4;
   float rise=(float)(beat==0?0:beat==1?1:beat==2?2:1)*.035f;
   if(d==DISEASE_ROUTINE){
    /* A little green scan wand and rising check lights. */
@@ -586,6 +596,14 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  label(g,s.x-2,s.y-20,marks[d],1,Z_OVERLAY+1,col(25,35,45));
  if(game.tick%45<22){const char *bark=game_patient_bark(slot);if(bark&&*bark){gsKit_prim_sprite(g,s.x-17,s.y-34,s.x+20,s.y-25,Z_OVERLAY+3,col(245,248,235));label(g,s.x-13,s.y-32,bark,1,Z_OVERLAY+4,col(35,55,68));}}
  if(p->stage==3){
+  /* Five beats: machine winding down, reveal, then celebration. */
+  if(p->wait<6){
+   label(g,s.x-12,s.y-39,"DONE!",1,Z_OVERLAY+4,col(255,225,120));
+  }else if(p->wait<18){
+   static const char *revealText[DISEASES]={"NICE!","BROWS!","SYNC!","SAFE!","BOING!","GLOW!"};
+   int d=p->disease>=0&&p->disease<DISEASES?p->disease:0;
+   label(g,s.x-16,s.y-39,revealText[d],1,Z_OVERLAY+4,col(255,245,170));
+  }
   gsKit_prim_sprite(g,s.x-13,s.y-25,s.x-5,s.y-17,Z_OVERLAY+2,col(255,220,95));
   gsKit_prim_sprite(g,s.x+8,s.y-28,s.x+17,s.y-19,Z_OVERLAY+2,col(125,235,175));
   label(g,s.x-13,s.y-39,"CURED",1,Z_OVERLAY+4,col(255,245,170));
@@ -668,9 +686,17 @@ static void staff_and_patients(GSGLOBAL *g){
    }
   }
   if(reveal){
-   int phase=(game.pat[i].wait-6)/3;
-   if(disease==DISEASE_BOUNCY && phase<2)y+=phase==0?.07f:.035f;
-   if(disease==DISEASE_COMPLEX && phase==0)x+=.035f;
+   /* Each cure has a distinct visual reveal within the existing 24 ticks.
+      Offsets affect rendering only, never pathfinding or the saved position. */
+   int beat=(game.pat[i].wait-6)/3;
+   switch(disease){
+    case DISEASE_ROUTINE: y+=beat==0?.035f:0;break; /* polite nod */
+    case DISEASE_MODERATE: x+=beat==0?.055f:beat==1?-.025f:0;break; /* brow wiggle */
+    case DISEASE_COMPLEX: x+=beat==0?.06f:beat==1?-.04f:0;break; /* pixel snap */
+    case DISEASE_CRITICAL: y+=beat==0?-.06f:beat==1?.035f:0;break; /* relieved recoil */
+    case DISEASE_BOUNCY: y+=beat==0?.09f:beat==1?.05f:0;break; /* spring bounce */
+    case DISEASE_WARD_ONLY: x+=beat==0?-.045f:beat==1?.045f:0;break; /* moonlight sway */
+   }
   }
   actor(g,x,y,0,stride,disease,reveal?4:game.pat[i].mood,i);
   patient_feedback(g,i,x,y);
