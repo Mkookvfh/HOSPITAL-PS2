@@ -91,7 +91,7 @@ typedef struct { SaveV10 base; int seenTips; } SaveV11;
 typedef struct { int confidence,steps,progress,forced; } PatientDiagnosisV12;
 typedef struct { SaveV11 base; PatientDiagnosisV12 diagnosis[MAX_PAT]; } SaveV12;
 typedef struct { SaveV12 base; int doctorSpec[MAX_STAFF],nurseSpec[MAX_STAFF]; } SaveV13;
-typedef struct { SaveV13 base; unsigned char furniture[H][W],rotation[H][W],door[H][W]; } SaveV14;
+typedef struct { SaveV13 base; unsigned char layout[H][W]; } SaveV14;
 typedef union { SaveV14 v14; SaveV13 v13;SaveV12 v12;SaveV11 v11;SaveV10 v10;SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;SaveV9 v9;unsigned char raw[SAVE_SIZE]; } SaveFile;
 _Static_assert(sizeof(SaveV1)==576,"v1 save layout changed");
 _Static_assert(sizeof(SaveV2)==644,"v2 save layout changed");
@@ -138,7 +138,7 @@ int save_game(int music_on){
  if(mcMkDir(0,0,DIR)<0)return 0;
  int r=syncmc();if(r!=sceMcResSucceed&&r!=sceMcResNoEntry)return 0;
  memset(&data,0,sizeof(data));SaveV8 *s=&data.v8;
- s->magic=MAGIC;s->version=14;memcpy(data.v14.furniture,game.furniture,sizeof(game.furniture));memcpy(data.v14.rotation,game.rotation,sizeof(game.rotation));memcpy(data.v14.door,game.door,sizeof(game.door));for(int i=0;i<MAX_STAFF;i++){data.v13.doctorSpec[i]=game.doctor_extra[i].specialty;data.v13.nurseSpec[i]=game.nurse_extra[i].specialty;}data.v11.seenTips=game.seenTips;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;data.v10.researchMask=game.researchMask;data.v10.researchProject=game.researchProject;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
+ s->magic=MAGIC;s->version=14;for(int y=0;y<H;y++)for(int x=0;x<W;x++)data.v14.layout[y][x]=game.furniture[y][x]|(game.rotation[y][x]<<3)|(game.door[y][x]<<5);for(int i=0;i<MAX_STAFF;i++){data.v13.doctorSpec[i]=game.doctor_extra[i].specialty;data.v13.nurseSpec[i]=game.nurse_extra[i].specialty;}data.v11.seenTips=game.seenTips;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;data.v10.researchMask=game.researchMask;data.v10.researchProject=game.researchProject;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
  s->treated=game.treated;s->px=game.px;s->py=game.py;s->mode=game.mode;s->spawn=game.spawn;s->fast=game.fast;
  s->research=game.research;s->music=music_on;memcpy(s->level,game.level,sizeof(game.level));
  s->reputation=game.reputation;s->angry=game.angry;s->eventWait=game.eventWait;s->outage=game.outage;
@@ -294,7 +294,7 @@ int load_game(int *music_on){
  SaveV8 *s=&data.v8;if(!valid(s))return 0;
  if((s->version==11||s->version==12||s->version==13||s->version==14) && (data.v11.seenTips<0||data.v11.seenTips>31))return 0;
  if(s->version==14)for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-  int f=data.v14.furniture[y][x],r=data.v14.rotation[y][x],d=data.v14.door[y][x];
+  int v=data.v14.layout[y][x],f=v&7,r=(v>>3)&3,d=v>>5;
   if(f>4||r>3||d>4||(d&&f))return 0;
   if((f||d)&&!(s->tiles[y][x]==7||s->tiles[y][x]==8||s->tiles[y][x]==2||s->tiles[y][x]==3))return 0;
  }
@@ -312,7 +312,7 @@ int load_game(int *music_on){
  game.eventSeed=s->eventSeed;game.nextTicket=s->nextTicket;
  memcpy(game.level,s->level,sizeof(game.level));memcpy(game.tile,s->tiles,sizeof(game.tile));
  memcpy(game.broken,s->broken,sizeof(game.broken));
- if(s->version==14){memcpy(game.furniture,data.v14.furniture,sizeof(game.furniture));memcpy(game.rotation,data.v14.rotation,sizeof(game.rotation));memcpy(game.door,data.v14.door,sizeof(game.door));}else game_layout_defaults();
+ if(s->version==14){for(int y=0;y<H;y++)for(int x=0;x<W;x++){int v=data.v14.layout[y][x];game.furniture[y][x]=v&7;game.rotation[y][x]=(v>>3)&3;game.door[y][x]=v>>5;}}else game_layout_defaults();
  for(int i=0;i<MAX_PAT;i++){
   restore_patient_v8(&game.pat[i],&s->patients[i]);
   if(s->version>=12){
