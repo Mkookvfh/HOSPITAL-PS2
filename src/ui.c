@@ -15,6 +15,7 @@ static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC 
  "PATIENT IN THE WAY","NOT ENOUGH CASH","NOT ENOUGH RESEARCH","MAX LEVEL","ROOM UPGRADED",
  "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100","DEMOLISH CANCELLED","TILE NOT AVAILABLE","STAFF FIRED - 50% REFUND","RESEARCH STARTED","RESEARCH COMPLETE","FORCED TO TREATMENT","NO PATIENT IN DIAGNOSIS"};
 
+static int buildSize=1;
 static int menu=0,choice=0,note=0,note_time=0,bulldozePending=0,helpPage=0;
 static int tip=-1,tipFrames=0;
 static u32 prev=0;
@@ -106,13 +107,16 @@ void ui_input(u32 buttons){
  if(orbit)camera_rotate(orbit);
  if(hit & (PAD_L2|PAD_R2))audio_play(SFX_MOVE);
  if(hit & PAD_SQUARE){camera_zoom();audio_play(SFX_MOVE);}
- if(hit & PAD_L1){game.mode=(game.mode+4)%5;audio_play(SFX_MOVE);}
- if(hit & PAD_R1){game.mode=(game.mode+1)%5;audio_play(SFX_MOVE);}
+ if((buttons & PAD_L1)&&(buttons & PAD_R1)&&(hit & (PAD_L1|PAD_R1))){buildSize=3-buildSize;audio_play(SFX_MOVE);}
+ else if(!(buttons & PAD_L1)||!(buttons & PAD_R1)){
+  if(hit & PAD_L1){game.mode=(game.mode+6)%7;audio_play(SFX_MOVE);}
+  if(hit & PAD_R1){game.mode=(game.mode+1)%7;audio_play(SFX_MOVE);}
+ }
  if(hit & PAD_CROSS){
   int repaired=game_repair();
   if(repaired>0){notify(NOTE_REPAIRED);return;}
   if(repaired<0){notify(NOTE_REPAIR_CASH);audio_play(SFX_ERROR);return;}
-  report(game_build(),SFX_BUILD);
+  report(game_build_size(buildSize),SFX_BUILD);
  }
  if(hit & PAD_CIRCLE){
   if(game.tile[game.py][game.px]){bulldozePending=1;notify(NOTE_CONFIRM);}
@@ -141,14 +145,15 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,500,26,"WAGE",2,white);number(g,540,26,game_total_salary(),2,col(255,205,80));text(g,575,26,"CLN",2,white);number(g,603,26,game_cleanliness(),2,game_cleanliness()<55?col(255,90,75):col(100,220,170));
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
- static const char *names[5]={"TRIAGE","DIAG","TREAT","LOUNGE","DECOR"};
+ static const char *names[7]={"TRIAGE","DIAG","TREAT","LOUNGE","PLANT","BENCH","LAMP"};
  rect(g,0,410,640,38,col(35,55,70));
- for(int i=0;i<5;i++){
-  int x=8+i*100;
-  rect(g,x,416,94,25,i==game.mode?tab_color(i):col(55,75,85));
-  text(g,x+5,422,names[i],2,white);
+ for(int i=0;i<7;i++){
+  int x=5+i*82;
+  rect(g,x,416,78,25,i==game.mode?tab_color(i):col(55,75,85));
+  text(g,x+4,422,names[i],1,white);
  }
- number(g,520,422,build_cost[game.mode],2,white);
+ number(g,580,422,build_cost[game.mode]*((buildSize==2&&(game.mode==1||game.mode==2))?4:1),1,white);
+ text(g,580,433,buildSize==2?"2X2":"1X1",1,white);
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR 250","TRAIN NURSE 200","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","RESUME"};
