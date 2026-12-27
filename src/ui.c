@@ -70,7 +70,7 @@ static void move_cursor(u32 hit){
 }
 void ui_input(u32 buttons){
  u32 hit=buttons & ~prev;prev=buttons;
- if(hit & PAD_START){menu=!menu;choice=0;bulldozePending=0;audio_play(SFX_MOVE);return;}
+ if(hit & PAD_START){menu=!menu;choice=0;bulldozePending=0;helpPage=0;audio_play(SFX_MOVE);return;}
  if(menu){
   if(helpPage){if(hit & (PAD_CIRCLE|PAD_CROSS))helpPage=0;return;}
   if(hit & (PAD_UP|PAD_DOWN)){choice=(choice+(hit & PAD_UP?ITEMS-1:1))%ITEMS;audio_play(SFX_MOVE);}
@@ -167,7 +167,7 @@ static void menu_panel(GSGLOBAL *g,u64 white){
  }
  text(g,125,155,"FATIGUE / SKILL / HAPPINESS / ACTION",1,white);
  for(int i=0;i<ITEMS;i++){
-  int y=166+i*17;rect(g,120,y,400,15,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+4,items[i],1,white);
+  int y=166+i*15;rect(g,120,y,400,15,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+4,items[i],1,white);
   if(i>=ITEM_UP_RECEPTION&&i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;if(game.level[room]>=MAX_LEVEL)text(g,330,y+4,"MAX",1,white);else{number(g,310,y+4,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+4,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+4,"RESEARCH",1,white);}}
   if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE)text(g,390,y+4,(game.researchMask&(1<<11))?"30 TICKS / +15":(game.researchMask&(1<<9))?"30 TICKS / +10":"30 TICKS / +5",1,white);
   if(i==ITEM_RESEARCH){if(game.researchTime>0){text(g,390,y+4,"LEFT",1,white);number(g,425,y+4,game.researchTime,1,col(255,205,80));}else if(game.tech>=TECH_COUNT)text(g,390,y+4,"COMPLETE",1,white);else text(g,390,y+4,"SELECT",1,white);}
@@ -219,7 +219,7 @@ void ui_draw(GSGLOBAL *g){
   if(tip>=0){
    static const char *tips[]={"TIP: BUILD A RECEPTION FIRST","TIP: ADD A CLINIC AFTER RECEPTION","TIP: QUEUE GROWING - HIRE STAFF","TIP: WATCH PATIENT PATIENCE"};
    rect(g,115,100,410,24,col(35,65,78));text(g,125,107,tips[tip],2,white);
-   text(g,490,107,"O",1,white);
+   text(g,472,107,"O: CLOSE",1,white);
   }
  }
  if(note_time>0){
