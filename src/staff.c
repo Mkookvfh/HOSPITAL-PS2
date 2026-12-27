@@ -49,7 +49,7 @@ static int lounge_step(StaffExtra *e,int nurse,int index){
    e->restingAtLounge=(step==v);return e->restingAtLounge;
   }
   for(int k=0;k<4;k++){
-   int nx=x+dx[k],ny=y+dy[k];
+   int nx=x+map_direction_x(k),ny=y+map_direction_y(k);
    if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny)||!can_cross(x,y,nx,ny))continue;
    int n=ny*W+nx;
    if(first[n]>=0||lounge_reserved(nx,ny,nurse,index))continue;
