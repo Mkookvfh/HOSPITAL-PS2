@@ -224,7 +224,9 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   }
  }
  int phase=(stride&1)?1:-1;float step=phase*(role==0&&disease==DISEASE_BOUNCY?.095f:.055f);float bob=(stride&2)?.025f:0.0f;if(role==0&&disease==DISEASE_BOUNCY)bob+=.025f;
- int variant=((int)(x*7)+(int)(y*11)+role*3)&3;
+ int variant=role==0?(disease&3):((int)(x*7)+(int)(y*11)+role*3)&3;
+ /* Gentle idle breathing, with a small stagger across the ward. */
+ bob+=((game.tick/8+(int)(x*3)+(int)(y*5))&1)?.008f:0.0f;
  box(g,x-.075f,y-.04f+step,x-.012f,y+.04f+step,.02f,.20f,47,61,76);
  box(g,x+.012f,y-.04f-step,x+.075f,y+.04f-step,.02f,.20f,47,61,76);
  box(g,x-.095f,y-.055f,x+.095f,y+.055f,.20f+bob,.43f+bob,r,gr,b);
@@ -237,7 +239,7 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   box(g,x-.095f,y-.08f,x+.095f,y+.08f,.69f,.79f,255,195,70);
   box(g,x-.065f,y-.055f,x+.065f,y+.055f,.79f,.84f,255,232,140);
  }
- if(role==0&&disease==DISEASE_BOUNCY)box(g,x-.035f,y-.025f,x+.035f,y+.025f,.65f,.69f,255,225,105);
+ if(role==0&&disease==DISEASE_BOUNCY){float lift=((game.tick/3)&1)?.045f:0.0f;box(g,x-.055f,y-.045f,x+.055f,y+.045f,.65f+lift,.72f+lift,255,190,70);}
  if(role==0&&disease==DISEASE_MODERATE){
   box(g,x-.095f,y-.085f,x+.095f,y+.085f,.45f,.60f,80,185,210);
   box(g,x-.055f,y+.085f,x+.055f,y+.15f,.46f,.51f,245,155,105);
