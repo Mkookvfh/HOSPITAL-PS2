@@ -68,6 +68,10 @@ The output is `HOSPITAL.ELF`. Run it from a homebrew launcher, OPL-compatible se
 - **Staff management and training:** hire doctors for 200 and nurses for 150; firing returns 50% (100/75). Doctors earn 80 and nurses 60 per payroll cycle (60 simulation ticks). If payroll cannot be paid, happiness and reputation decrease. Train the lowest-skilled idle worker for 250 (doctor) or 200 (nurse); training takes 30 simulation ticks and adds 5 skill. Skill improves treatment speed, success chance and rewards. The menu shows fatigue/skill/happiness averages and total payroll. Room-specific staff assignment remains a future feature.
 - **Memory-card saves:** version 12 stores diagnosis confidence, completed diagnosis steps, in-step progress and forced-treatment state. The older patient layout is kept separate so versions 1–11 remain loadable; older patients already in the Ward are migrated as fully diagnosed.
 
+## Balance tuning
+
+The current simulation balance constants are centralized in `src/balance.h`. The latest balance decisions and manual validation checklist are documented in [`docs/BALANCE-PASS.md`](docs/BALANCE-PASS.md).
+
 ## Source layout
 
 | File | Responsibility |
