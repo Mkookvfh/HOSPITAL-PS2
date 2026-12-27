@@ -13,19 +13,18 @@ int game_room_comfort(void){
  int v=game_cleanliness()/2+up*8+(lounge>3?3:lounge)*5;
  return v>100?100:v;
 }
-/* Local room prestige: upgrades, nearby lounge decor and cleanliness.
-   Rooms are single tiles; adjacent lounge furniture acts as decoration. */
+/* Local prestige: upgrades, dedicated adjacent decor, cleanliness and condition. */
 int game_room_prestige(int x,int y){
  if(x<0||x>=W||y<0||y>=H)return 0;
- int t=game.tile[y][x],score=1;
+ int t=game.tile[y][x];
  if(t<1||t>4)return 0;
- if(t<=ROOM_TYPES)score+=game.level[t-1];
- else score++;
+ int score=1+(t<=ROOM_TYPES?game.level[t-1]:0),decor=0;
  static const int ox[4]={1,-1,0,0},oy[4]={0,0,1,-1};
  for(int k=0;k<4;k++){
   int nx=x+ox[k],ny=y+oy[k];
-  if(nx>=0&&nx<W&&ny>=0&&ny<H&&game.tile[ny][nx]==4){score++;break;}
+  if(nx>=0&&nx<W&&ny>=0&&ny<H&&game.tile[ny][nx]==5)decor++;
  }
+ score+=decor>2?2:decor;
  if(game.dirt[y][x]>=35)score--;
  if(game.broken[y][x])score--;
  return score<1?1:score>5?5:score;
@@ -110,7 +109,7 @@ const char *game_patient_bark(int slot){
  if(p->wait>18)return "WAIT";
  switch(p->disease){case DISEASE_MODERATE:return "HUH";case DISEASE_COMPLEX:return "PIXEL";case DISEASE_CRITICAL:return "ALERT";case DISEASE_BOUNCY:return "BOING";case DISEASE_WARD_ONLY:return "GLOW";default:return "OK";}
 }
-const int build_cost[4]={100,250,350,25};
+const int build_cost[5]={100,250,350,25,40};
 static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
@@ -135,7 +134,7 @@ int game_patient_uses(int x,int y){
  for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];if(p->active&&((p->x==x&&p->y==y)||(p->tx==x&&p->ty==y)))return 1;}
  return 0;
 }
-static int floor_tile(int x,int y){return game.tile[y][x]==0||game.tile[y][x]==4;}
+static int floor_tile(int x,int y){return game.tile[y][x]==0||game.tile[y][x]==4||game.tile[y][x]==5;}
 /* Find the nearest unoccupied entry/corridor tile. Patients must not spawn
    on top of one another when several arrivals happen close together. */
 static int spawn_position(int *sx,int *sy){
@@ -379,7 +378,6 @@ static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
  int quality=skill/8+level*7+game_room_comfort()/25-(worker?worker->fatigue/20:0)-(p->severity-1)*2;
  quality+=(game_cleanliness()-70)/10;
- quality+=game_room_prestige(p->x,p->y)/2;
  p->satisfaction+=quality;
  if(p->satisfaction>100)p->satisfaction=100;
  if(p->satisfaction<0)p->satisfaction=0;
@@ -541,6 +539,14 @@ void game_step(void){
   if(p->stage==2)available=staff_idle_count(game.nurse_staff)>0||game_patient_treating(slot);
   if(older_waiting(p,type))available=0;
   int ox=p->x,oy=p->y;
+  /* Periodic comfort only while inside a service room, not in queues. */
+  if((p->stage==1||p->stage==2)&&p->x>=0&&p->x<W&&p->y>=0&&p->y<H&&
+     game.tile[p->y][p->x]==type&&!p->queue&&!game.broken[p->y][p->x]&&game.tick%4==0){
+   int comfort=game_room_prestige(p->x,p->y);
+   if(comfort>=3&&p->satisfaction<100)p->satisfaction++;
+   if(comfort<=1&&p->satisfaction>0)p->satisfaction--;
+   patient_mood(p);
+  }
   if(!route(p,type,1,available)){p->wait++;patience_tick(p);continue;}
   if(p->x!=p->tx||p->y!=p->ty){p->wait++;patience_tick(p);continue;}
   if(p->queue){p->wait++;patience_tick(p);continue;}
@@ -593,7 +599,7 @@ void game_step(void){
 static int patient_on(int x,int y){return game_patient_uses(x,y);}
 ActionResult game_build(void){
  int x=game.px,y=game.py,m=game.mode;
- if(m<0||m>3)return ACT_BLOCKED;
+ if(m<0||m>4)return ACT_BLOCKED;
  if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
  if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
  if(game.tile[y][x])return ACT_BLOCKED;
