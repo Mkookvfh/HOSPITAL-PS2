@@ -510,7 +510,7 @@ void game_step(void){
  for(int k=0;k<count;k++){
   Patient *p=&game.pat[order[k]];if(!p->active)continue;
   if(p->stage==4){if(p->scene>0)p->scene--;if(p->scene<=0)p->active=0;continue;}
-  if(p->stage==3){staff_release_patient(p);p->active=0;audio_play(SFX_LEAVE);continue;}
+  if(p->stage==3){if(++p->wait>=24){staff_release_patient(p);p->active=0;audio_play(SFX_LEAVE);}continue;}
   int type=p->stage+1,available=1,slot=order[k];
   if(p->stage==1)available=staff_idle_count(game.doctor_staff)>0||game_patient_treating(slot);
   if(p->stage==2)available=staff_idle_count(game.nurse_staff)>0||game_patient_treating(slot);
