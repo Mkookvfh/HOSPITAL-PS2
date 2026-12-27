@@ -168,7 +168,7 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
  }
  number(g,580,422,build_cost[game.mode]*((buildSize==2&&(game.mode==1||game.mode==2))?4:1),1,white);
  text(g,580,433,buildSize==2?"2X2":"1X1",1,white);
- if(buildSize==2&&(game.mode==1||game.mode==2)&&game_star_count()<1)text(g,520,447,"1 STAR REQUIRED",1,col(255,205,80));
+ if(buildSize==2&&(game.mode==1||game.mode==2)&&game_star_count()<1)text(g,510,395,"1 STAR REQUIRED",1,col(255,205,80));
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR 250","TRAIN NURSE 200","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","HOSPITAL GOALS","RESUME"};
