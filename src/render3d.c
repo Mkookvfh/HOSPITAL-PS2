@@ -562,7 +562,7 @@ void world_draw(GSGLOBAL *g){
   if(!visible(x+.5f,y+.5f))continue;
   if(game.tile[y][x]){
    room(g,x,y,game.tile[y][x]);
-   {int prestige=game_room_prestige(x,y);
+   if(game.tile[y][x]>=1&&game.tile[y][x]<=4){int prestige=game_room_prestige(x,y);
     Point pr=project(x+.82f,y+.12f,1.02f);
     world_number(g,pr.x-3,pr.y,prestige,1,Z_OVERLAY+3,
       prestige>=4?col(95,245,150):prestige>=2?col(255,210,90):col(205,205,205));}
