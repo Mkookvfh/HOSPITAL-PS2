@@ -111,6 +111,12 @@ static int current_goal_stars(void){
 int game_star_count(void){
  return game.earnedStars<0?0:game.earnedStars>3?3:game.earnedStars;
 }
+/* Each permanent star expands the staffing budget for each profession. */
+int game_staff_limit(void){
+ int stars=game_star_count();
+ int limit=stars==3?8:4+stars;
+ return limit<MAX_STAFF?limit:MAX_STAFF;
+}
 void economy_progression_tick(void){
  static const int rewards[3]={300,600,1000};
  int eligible=current_goal_stars();
