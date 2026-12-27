@@ -8,7 +8,6 @@
 #include "fx.h"
 #include "audio.h"
 #include "balance.h"
-#include "balance.h"
 Game game;
 /* One friendly ghost at a time. */
 static int ghostLife,ghostX,ghostY;
