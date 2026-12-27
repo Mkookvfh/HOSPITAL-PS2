@@ -12,10 +12,10 @@ extern int camzoom; /* 0..ZOOM_LEVELS-1; zoomed views follow the cursor */
 
 void camera_update(void);
 void camera_rotate(int direction);
-int camera_cursor_turn(void);
+int camera_cursor_turn(void); /* Cardinal D-pad mapping with yaw hysteresis */
 void camera_cursor_moved(void);
 void camera_zoom(void);
-void camera_pan(int screen_dx,int screen_dy); /* once per frame, eases towards the target */
+void camera_pan(int screen_dx,int screen_dy); /* one-frame screen-space pan input */
 Point project(float x,float y,float h); /* world tile units to screen */
 int on_screen(Point p);
 void patient_visual_update(void); /* once per frame; smooths tile movement */
