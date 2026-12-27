@@ -2,6 +2,7 @@
 #include <string.h>
 #include "game.h"
 #include "patient.h"
+#include "construction.h"
 #include "staff.h"
 #include "events.h"
 #include "economy.h"

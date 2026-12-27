@@ -1,5 +1,5 @@
 EE_BIN = HOSPITAL.ELF
-EE_OBJS = src/main.o src/game.o src/patient.o src/staff.o src/events.o src/economy.o src/save.o src/audio.o src/gfx.o src/render3d.o src/fx.o src/ui.o
+EE_OBJS = src/main.o src/game.o src/construction.o src/environment.o src/patient.o src/staff.o src/events.o src/economy.o src/save.o src/audio.o src/gfx.o src/render3d.o src/fx.o src/ui.o
 EE_CFLAGS += -Wall -Wextra
 EE_INCS += -I$(GSKIT)/include
 EE_LDFLAGS += -L$(GSKIT)/lib
