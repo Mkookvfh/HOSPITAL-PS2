@@ -326,6 +326,14 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   break;
  }
  /* Distinctive wall accents for each room. */
+ /* Small room-specific accents: a desk bell, diagnostic chart and ward pillow motif. */
+ if(t==1){
+  box(g,x+.25f,y+.51f,x+.34f,y+.60f,.28f,.32f,255,205,95);
+ }else if(t==2){
+  box(g,x+.73f,y+.15f,x+.86f,y+.29f,.55f,.59f,255,205,105);
+ }else if(t==3){
+  box(g,x+.34f,y+.50f,x+.66f,y+.55f,.28f,.30f,255,205,125);
+ }
  if(t==1){
   box(g,x+.08f,y+.09f,x+.27f,y+.14f,.40f,.63f,255,235,165);
   box(g,x+.12f,y+.14f,x+.23f,y+.16f,.46f,.55f,245,105,85);
@@ -466,6 +474,10 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   box(g,x-.065f+sway,y-.055f,x+.065f+sway,y+.055f,.79f+bob+lift,.84f+bob+lift,255,232,140);
  }
  if(role==0&&!curedLook&&disease==DISEASE_BOUNCY){
+  /* A tiny spring crest and oversized bouncing shoes. */
+  box(g,x-.105f+sway,y+.015f,x-.01f+sway,y+.105f,.02f,.075f,255,170,65);
+  box(g,x+.01f+sway,y+.015f,x+.105f+sway,y+.105f,.02f,.075f,255,170,65);
+  box(g,x-.04f+sway,y-.025f,x+.04f+sway,y+.025f,.64f+bob,.67f+bob,230,125,55);
   float lift=((game.tick/3)&1)?.045f:0.0f;
   box(g,x-.035f+sway,y-.025f,x+.035f+sway,y+.025f,.65f+bob+lift,.69f+bob+lift,255,225,105);
   box(g,x-.018f+sway,y-.01f,x+.018f+sway,y+.01f,.69f+bob+lift,.75f+bob+lift,245,165,55);
