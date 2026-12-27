@@ -92,9 +92,9 @@ void ui_input(u32 buttons){
   camera_pan(sx,sy);return;
  }
  move_cursor(hit);
- if((hit & PAD_L2) && !(buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT)))camturn=(camturn+1)%4;
- if(hit & PAD_R2)camturn=(camturn+3)%4;
- if(hit & PAD_SQUARE)camzoom=(camzoom+1)%ZOOM_LEVELS;
+ if((hit & PAD_L2) && !(buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT))){camturn=(camturn+1)%4;audio_play(SFX_MOVE);}
+ if(hit & PAD_R2){camturn=(camturn+3)%4;audio_play(SFX_MOVE);}
+ if(hit & PAD_SQUARE){camzoom=(camzoom+1)%ZOOM_LEVELS;audio_play(SFX_MOVE);}
  if(hit & PAD_L1){game.mode=(game.mode+3)%4;audio_play(SFX_MOVE);}
  if(hit & PAD_R1){game.mode=(game.mode+1)%4;audio_play(SFX_MOVE);}
  if(hit & PAD_CROSS){
@@ -107,8 +107,8 @@ void ui_input(u32 buttons){
   if(game.tile[game.py][game.px]){bulldozePending=1;notify(NOTE_CONFIRM);}
   else report(game_sell(),SFX_SELL);
  }
- if(hit & PAD_TRIANGLE)game.paused=!game.paused;
- if(hit & PAD_SELECT)game.fast=!game.fast;
+ if(hit & PAD_TRIANGLE){game.paused=!game.paused;audio_play(SFX_MOVE);}
+ if(hit & PAD_SELECT){game.fast=!game.fast;audio_play(SFX_MOVE);}
 }
 static u64 tab_color(int mode){
  return mode==0?col(65,190,170):mode==1?col(80,150,235):mode==2?col(235,170,70):col(125,145,155);
