@@ -779,10 +779,11 @@ ActionResult game_build_size(int size){
  if(x+n>W||y+n>H)return ACT_BLOCKED;
  for(int yy=y;yy<y+n;yy++)for(int xx=x;xx<x+n;xx++){
   if(game.tile[yy][xx])return ACT_BLOCKED;
-  /* Do not place furniture or rooms on an existing doorway approach. */
-  if(xx+1<W){
-   int ax,ay,t=game_room_anchor(xx+1,yy,&ax,&ay);
-   if((t==2||t==3)&&ax==xx+1&&yy==ay+1&&ax+1<W&&game.tile[ay][ax+1]==t+5)return ACT_BLOCKED;
+  /* Keep the exterior approach of every movable doorway clear. */
+  for(int yy2=0;yy2<H;yy2++)for(int xx2=0;xx2<W;xx2++){
+   int d=game.door[yy2][xx2];if(!d)continue;
+   int nx=xx2+(d==2)-(d==4),ny=yy2+(d==3)-(d==1);
+   if(nx==xx&&ny==yy)return ACT_BLOCKED;
   }
   if(game_patient_uses(xx,yy))return ACT_PATIENT_HERE;
  }
