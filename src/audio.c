@@ -58,6 +58,15 @@ static int triangle(u32 phase){ /* -1024..1023 */
 }
 void audio_play(Sfx s){
  if((int)s<0||s>=SFX_COUNT)return;
+ /* Navigation ticks must not cut off treatment, errors or alerts. */
+ if(s==SFX_MOVE){
+  int free_slot=-1;
+  for(int i=0;i<VOICES;i++)if(!voice[i].e){free_slot=i;break;}
+  if(free_slot<0)return;
+  next_voice=free_slot;
+ }else{
+  for(int i=0;i<VOICES;i++)if(!voice[i].e){next_voice=i;break;}
+ }
  voice[next_voice].e=&effects[s];
  voice[next_voice].pos=0;voice[next_voice].phase=0;
  next_voice=(next_voice+1)%VOICES;
