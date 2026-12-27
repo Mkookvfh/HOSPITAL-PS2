@@ -4,7 +4,7 @@
 #include "game.h"
 #include "render3d.h"
 
-#define MAX_FX 24 /* total visible/live effects */
+#define MAX_FX 32 /* fixed pool keeps all effects allocation-free */
 #define AMBIENT_FX_LIMIT 12 /* reserve capacity for cure and money feedback */
 typedef struct { float x,y,h,vx,vy; int life,amount,disease,kind; } Particle;
 static Particle fx[MAX_FX];
@@ -30,9 +30,9 @@ void fx_money(float x,float y,int amount){
  if(p)p->amount=amount;
 }
 void fx_cure(float x,float y,int disease){
- static const float vx[6]={-.035f,.035f,-.025f,.025f,0.0f,0.0f};
- static const float vy[6]={-.025f,-.025f,.035f,.035f,-.045f,.045f};
- for(int i=0;i<6;i++){Particle *p=spawn(x,y,.72f,24+(i&1)*8,0);if(!p)break;p->vx=vx[i];p->vy=vy[i];p->kind=1;p->disease=disease;}
+ static const float vx[10]={-.055f,.055f,-.035f,.035f,0.0f,0.0f,-.065f,.065f,-.018f,.018f};
+ static const float vy[10]={-.030f,-.030f,.040f,.040f,-.065f,.065f,.010f,.010f,-.075f,-.075f};
+ for(int i=0;i<10;i++){Particle *p=spawn(x,y,.72f,30+(i%3)*7,0);if(!p)break;p->vx=vx[i];p->vy=vy[i];p->kind=1;p->disease=disease;}
 }
 void fx_update(void){
  clock_++;
@@ -69,11 +69,21 @@ void fx_draw(GSGLOBAL *g){
    label(g,s.x-4*digits-1,s.y,text,2,Z_OVERLAY+1,col(110,255,140));
   }else{
    static const int diseaseColor[DISEASES][3]={{225,240,245},{85,155,235},{175,115,225},{235,85,85},{245,175,55},{75,205,205}};
-  int d=p->disease<0||p->disease>=DISEASES?0:p->disease;
-  u64 c=p->kind?col(255,215,95):col(diseaseColor[d][0],diseaseColor[d][1],diseaseColor[d][2]);
-   int size=p->kind?(p->life>20?5:3):(p->life>18?6:p->life>8?4:3);
-   gsKit_prim_sprite(g,s.x-1,s.y-1,s.x+size+1,s.y+size+1,Z_OVERLAY-1,col(45,70,90));
-   gsKit_prim_sprite(g,s.x,s.y,s.x+size,s.y+size,Z_OVERLAY,c);
+   int d=p->disease<0||p->disease>=DISEASES?0:p->disease;
+   if(p->kind){
+    /* Four-point pixel star: bright centre, vertical and horizontal rays. */
+    int size=p->life>22?5:p->life>12?4:3;
+    u64 glow=p->kind==1?col(255,225,115):col(135,245,220);
+    gsKit_prim_sprite(g,s.x-1,s.y-1,s.x+size+1,s.y+size+1,Z_OVERLAY-1,col(65,85,95));
+    gsKit_prim_sprite(g,s.x+size/2,s.y-2,s.x+size/2+2,s.y+size+2,Z_OVERLAY,glow);
+    gsKit_prim_sprite(g,s.x-2,s.y+size/2,s.x+size+2,s.y+size/2+2,Z_OVERLAY,glow);
+    gsKit_prim_sprite(g,s.x,s.y,s.x+size,s.y+size,Z_OVERLAY+1,col(255,250,220));
+   }else{
+    u64 c=col(diseaseColor[d][0],diseaseColor[d][1],diseaseColor[d][2]);
+    int size=p->life>18?6:p->life>8?4:3;
+    gsKit_prim_sprite(g,s.x-1,s.y-1,s.x+size+1,s.y+size+1,Z_OVERLAY-1,col(45,70,90));
+    gsKit_prim_sprite(g,s.x,s.y,s.x+size,s.y+size,Z_OVERLAY,c);
+   }
   }
  }
 }
