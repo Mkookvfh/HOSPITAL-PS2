@@ -1,5 +1,5 @@
 EE_BIN = HOSPITAL.ELF
-EE_OBJS = src/main.o src/game.o src/map.o src/construction.o src/environment.o src/patient.o src/patient_queue.o src/staff.o src/events.o src/economy.o src/save.o src/audio.o src/gfx.o src/render3d.o src/fx.o src/ui.o
+EE_OBJS = src/main.o src/game.o src/balance_telemetry.o src/map.o src/construction.o src/environment.o src/patient.o src/patient_queue.o src/staff.o src/events.o src/economy.o src/save.o src/audio.o src/gfx.o src/render3d.o src/fx.o src/ui.o
 EE_CFLAGS += -Wall -Wextra
 EE_INCS += -I$(GSKIT)/include
 EE_LDFLAGS += -L$(GSKIT)/lib
@@ -17,6 +17,8 @@ test:
 	gcc -std=c99 -Wall -Wextra -Itests/ps2_stubs -Isrc tests/test_save_fixtures.c -o /tmp/hospital-save-fixtures
 	/tmp/hospital-save-fixtures
 	python3 tests/test_contracts.py
+	gcc -std=c99 -Wall -Wextra -Isrc tests/test_balance_telemetry.c src/balance_telemetry.c -o /tmp/hospital-balance-telemetry-tests
+	/tmp/hospital-balance-telemetry-tests
 
 $(EE_OBJS): $(wildcard src/*.h) Makefile
 src/audio.o: src/audsrv_irx.h
