@@ -8,6 +8,7 @@
 #include "fx.h"
 #include "audio.h"
 #include "balance.h"
+#include "balance.h"
 Game game;
 /* One friendly ghost at a time. */
 static int ghostLife,ghostX,ghostY;
@@ -52,7 +53,7 @@ int game_room_prestige(int x,int y){
  }
  score+=decor>2?2:decor;
  if(size==2)score++;
- if(game.dirt[ay][ax]>=35)score--;
+ if(game.dirt[ay][ax]>=BALANCE_DIRT_PATIENCE_THRESHOLD)score--;
  if(game.broken[ay][ax])score--;
  return score<1?1:score>5?5:score;
 }
