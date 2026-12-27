@@ -264,6 +264,7 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   }
  }
  int celebrate=role==0&&mood>=4;
+ int curedLook=celebrate; /* disease props are removed after the reveal */
  int happy=role==0&&(mood==1||celebrate);
  int worried=role==0&&mood==2;
  int angry=role==0&&mood==3;
@@ -279,8 +280,8 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   else if(disease==DISEASE_CRITICAL)sway=phase*.012f;
  }
  float bob=walking&&((stride&2)!=0)?.035f:0.0f;
- if(role==0&&disease==DISEASE_BOUNCY)bob+=((game.tick/3)&1)?.045f:0.0f;
- if(celebrate)bob+=((game.tick/3)&1)?.055f:0.0f;
+ if(role==0&&!curedLook&&disease==DISEASE_BOUNCY)bob+=((game.tick/3)&1)?.045f:0.0f;
+ if(celebrate)bob+=((game.tick/3)&1)?.045f:0.0f;
  bob+=((game.tick/10+(int)(x*3)+(int)(y*5))&1)?.014f:0.0f;
  int variant=((int)(x*7)+(int)(y*11)+role*3)&3;
  /* Legs alternate; illness changes gait without changing movement rules. */
@@ -292,8 +293,8 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  if(role==0&&happy){armLow=.34f;armHigh=celebrate?.62f:.52f;}
  if(role==0&&worried){armLow=.17f;armHigh=.43f;}
  if(role==0&&angry){armLow=.19f;armHigh=.46f;}
- if(role==0&&disease==DISEASE_BOUNCY){armLow=.34f;armHigh=.52f;}
- if(role==0&&disease==DISEASE_WARD_ONLY){armLow=.18f;armHigh=.34f;}
+ if(role==0&&!curedLook&&disease==DISEASE_BOUNCY){armLow=.34f;armHigh=.52f;}
+ if(role==0&&!curedLook&&disease==DISEASE_WARD_ONLY){armLow=.18f;armHigh=.34f;}
  box(g,x-.14f+sway,y-.035f-armSwing,x-.095f+sway,y+.035f-armSwing,armLow,armHigh,r,gr,b);
  box(g,x+.095f+sway,y-.035f+armSwing,x+.14f+sway,y+.035f+armSwing,armLow,armHigh,r,gr,b);
  /* Friendly rounded head, varied hair and skin tones. */
@@ -310,14 +311,14 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  if(role==2)box(g,x-.06f+sway,y-.05f,x+.06f+sway,y+.03f,.64f,.69f,245,250,245);
  /* Distinct original illness silhouettes: fish head, voxel body, warning crest,
     spring-bounce and a warm oversized bulb. */
- if(role==0&&disease==DISEASE_COMPLEX){
+ if(role==0&&!curedLook&&disease==DISEASE_COMPLEX){
   box(g,x-.12f+sway,y-.085f,x+.12f+sway,y+.085f,.20f+bob,.43f+bob,158,98,218);
   box(g,x-.07f+sway,y+.085f,x-.02f+sway,y+.10f,.29f+bob,.34f+bob,245,210,100);
   box(g,x+.02f+sway,y+.085f,x+.07f+sway,y+.10f,.35f+bob,.40f+bob,105,225,230);
   box(g,x-.085f+sway,y-.04f,x-.035f+sway,y+.01f,.48f+bob,.53f+bob,80,220,235);
   box(g,x+.035f+sway,y-.01f,x+.085f+sway,y+.04f,.49f+bob,.54f+bob,255,205,90);
  }
- if(role==0&&disease==DISEASE_MODERATE){
+ if(role==0&&!curedLook&&disease==DISEASE_MODERATE){
   box(g,x-.105f+sway,y-.085f,x+.105f+sway,y+.085f,.45f+bob,.60f+bob,80,185,210);
   box(g,x-.055f+sway,y+.085f,x+.055f+sway,y+.15f,.46f+bob,.51f+bob,245,155,105);
   box(g,x-.15f+sway,y-.035f,x-.105f+sway,y+.04f,.48f+bob,.56f+bob,75,150,205);
@@ -327,24 +328,24 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   box(g,x-.055f+sway,y+.10f,x-.035f+sway,y+.11f,.55f+bob,.58f+bob,40,60,80);
   box(g,x+.035f+sway,y+.10f,x+.055f+sway,y+.11f,.55f+bob,.58f+bob,40,60,80);
  }
- if(role==0&&disease==DISEASE_WARD_ONLY){
+ if(role==0&&!curedLook&&disease==DISEASE_WARD_ONLY){
   float lift=((game.tick/4)&1)?.025f:0.0f;
   box(g,x-.045f+sway,y-.045f,x+.045f+sway,y+.045f,.64f+bob,.69f+bob,115,145,155);
   box(g,x-.095f+sway,y-.08f,x+.095f+sway,y+.08f,.69f+bob+lift,.79f+bob+lift,255,195,70);
   box(g,x-.065f+sway,y-.055f,x+.065f+sway,y+.055f,.79f+bob+lift,.84f+bob+lift,255,232,140);
  }
- if(role==0&&disease==DISEASE_BOUNCY){
+ if(role==0&&!curedLook&&disease==DISEASE_BOUNCY){
   float lift=((game.tick/3)&1)?.045f:0.0f;
   box(g,x-.035f+sway,y-.025f,x+.035f+sway,y+.025f,.65f+bob+lift,.69f+bob+lift,255,225,105);
   box(g,x-.018f+sway,y-.01f,x+.018f+sway,y+.01f,.69f+bob+lift,.75f+bob+lift,245,165,55);
  }
- if(role==0&&disease==DISEASE_CRITICAL){
+ if(role==0&&!curedLook&&disease==DISEASE_CRITICAL){
   int blink=(game.tick/5)&1;
   box(g,x-.045f+sway,y-.035f,x+.045f+sway,y+.035f,.66f+bob,.72f+bob,blink?255:180,45,55);
   box(g,x-.025f+sway,y-.015f,x+.025f+sway,y+.015f,.72f+bob,.77f+bob,255,235,180);
  }
  /* Facial expressions are readable even at the PS2's low output resolution. */
- if(role==0&&disease!=DISEASE_MODERATE){
+ if(role==0&&(curedLook||disease!=DISEASE_MODERATE)){
   int eye=angry?35:happy?55:55;
   box(g,x-.053f+sway,y+.075f,x-.032f+sway,y+.087f,.515f+bob,.538f+bob,eye,45,55);
   box(g,x+.032f+sway,y+.075f,x+.053f+sway,y+.087f,.515f+bob,.538f+bob,eye,45,55);
@@ -368,7 +369,7 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   box(g,x+.032f+sway,y+.075f,x+.053f+sway,y+.087f,.515f+bob,.538f+bob,55,48,60);
   box(g,x-.025f+sway,y+.078f,x+.025f+sway,y+.09f,.47f+bob,.48f+bob,135,65,75);
  }
- if(role==0&&disease==DISEASE_MODERATE){
+ if(role==0&&!curedLook&&disease==DISEASE_MODERATE){
   /* The fish-headed patient keeps readable mood changes on the snout. */
   if(happy){
    box(g,x-.025f+sway,y+.15f,x-.008f+sway,y+.16f,.475f+bob,.49f+bob,120,55,65);
@@ -379,11 +380,11 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
    box(g,x-.018f+sway,y+.15f,x+.018f+sway,y+.16f,.47f+bob,.48f+bob,135,65,75);
   }
  }
- if(role==0&&happy&&disease!=DISEASE_MODERATE){
+ if(role==0&&happy&&(curedLook||disease!=DISEASE_MODERATE)){
   box(g,x-.09f+sway,y+.085f,x-.065f+sway,y+.10f,.485f+bob,.505f+bob,255,145,135);
   box(g,x+.065f+sway,y+.085f,x+.09f+sway,y+.10f,.485f+bob,.505f+bob,255,145,135);
  }
- if(role==0&&disease==DISEASE_ROUTINE){
+ if(role==0&&!curedLook&&disease==DISEASE_ROUTINE){
   box(g,x-.015f+sway,y-.04f,x+.015f+sway,y+.005f,.65f+bob,.69f+bob,90,235,145);
   box(g,x-.035f+sway,y-.005f,x+.005f+sway,y+.025f,.65f+bob,.69f+bob,90,235,145);
  }
@@ -474,7 +475,11 @@ static void staff_and_patients(GSGLOBAL *g){
   /* Skip all character geometry and feedback when safely off screen. */
   if(!visible(x,y))continue;
   int cured=game.pat[i].stage==3;
-  actor(g,x,y,0,cured?((game.tick/2)&3):patient_walk_phase(i),game.pat[i].disease,cured?4:game.pat[i].mood);
+  /* First six ticks: last wobble of the illness. Then reveal a healthy
+   * face and a short arms-up celebration within the existing cure timer. */
+  int reveal=cured&&game.pat[i].wait>=6;
+  int stride=cured?0:patient_walk_phase(i);
+  actor(g,x,y,0,stride,game.pat[i].disease,reveal?4:game.pat[i].mood);
   patient_feedback(g,i,x,y);
   if(game.pat[i].queue)box(g,game.pat[i].x+.38f,game.pat[i].y+.38f,game.pat[i].x+.62f,game.pat[i].y+.62f,.02f,.10f,255,190,55);
   if(game.pat[i].vip)box(g,x-.06f,y-.05f,x+.06f,y+.05f,.70f,.78f,255,205,55);
