@@ -94,7 +94,7 @@ class RegressionContracts(unittest.TestCase):
         self.assertIn("stethoscope", actor)
         self.assertIn("medical cross", actor)
         self.assertIn("Stable hair silhouettes", actor)
-        self.assertIn("bob+=walking?0.0f", actor)
+        self.assertIn("bob+=!walking&&!celebrate", actor)
         self.assertIn("DISEASE_BOUNCY", actor)
         self.assertIn("DISEASE_MODERATE", actor)
         ghost = self.render3d[self.render3d.index("int gx,gy,life=game_ghost"): ]
