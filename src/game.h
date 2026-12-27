@@ -128,6 +128,8 @@ ActionResult game_build(void);
 ActionResult game_layout_edit(int tool,int rotation);
 void game_layout_defaults(void);
 ActionResult game_build_size(int size);
+/* Read-only placement check; cost is set even when placement is blocked. */
+ActionResult game_build_preview(int size,int *cost);
 ActionResult game_sell(void);
 ActionResult game_hire(int nurse);
 ActionResult game_fire(int nurse);
