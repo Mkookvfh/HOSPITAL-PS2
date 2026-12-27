@@ -2,6 +2,7 @@
 #include <math.h>
 #include "gfx.h"
 #include "render3d.h"
+#include "map.h"
 
 #define CAM_DIST 30.0f
 #define CAM_FOCAL 750.0f
