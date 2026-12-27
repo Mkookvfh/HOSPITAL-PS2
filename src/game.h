@@ -98,6 +98,10 @@ int game_average_skill(int nurse);
 int game_average_happiness(int nurse);
 int game_total_salary(void);
 int game_period_funding(void);
+int game_star_count(void);
+int game_goal_progress(int goal);
+int game_goal_target(int goal);
+const char *game_goal_name(int goal);
 ActionResult game_buy_research(void);
 #define TECH_COUNT 12
 int game_research_available(int project);
