@@ -13,8 +13,16 @@ static int thai_mark(unsigned int cp){return (cp>=0x0e31&&cp<=0x0e3a)||(cp>=0x0e
 static void draw_glyph(GSGLOBAL *g,int x,int y,unsigned int cp,int scale,int z,u64 color){
  if(cp<THAI_FONT_FIRST||cp>THAI_FONT_LAST)cp='?';
  const unsigned short *rows=thai_glyphs[cp-THAI_FONT_FIRST];
- for(int r=0;r<12;r++)for(int k=0;k<10;k++)
-  if(rows[r]&(1<<(9-k)))gsKit_prim_sprite(g,x+k*scale,y+r*scale,x+(k+1)*scale,y+(r+1)*scale,z,color);
+ for(int r=0;r<12;r++){
+  int k=0;
+  while(k<10){
+   while(k<10&&!(rows[r]&(1<<(9-k))))k++;
+   if(k>=10)break;
+   int start=k;
+   while(k<10&&(rows[r]&(1<<(9-k))))k++;
+   gsKit_prim_sprite(g,x+start*scale,y+r*scale,x+k*scale,y+(r+1)*scale,z,color);
+  }
+ }
 }
 void label(GSGLOBAL *g,int x,int y,const char *s,int scale,int z,u64 c){
  if(scale>1)scale=1;
