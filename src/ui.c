@@ -7,6 +7,7 @@
 #include "audio.h"
 #include "fx.h"
 #include "render3d.h"
+#include "balance.h"
 
 enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_FIRE_DOCTOR, ITEM_FIRE_NURSE,
        ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_FORCE_TREAT, ITEM_JANITOR, ITEM_RESEARCH, ITEM_MUSIC, ITEM_HELP, ITEM_GOALS, ITEM_RESUME, ITEMS };
@@ -194,7 +195,7 @@ static void bottom_bar(GSGLOBAL *g,u64 white){
  if(buildSize==2&&(game.mode==1||game.mode==2)&&game_star_count()<1)text(g,510,395,"1 STAR REQUIRED",1,col(255,205,80));
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
- static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR 250","TRAIN NURSE 200","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","HOSPITAL GOALS","RESUME"};
+ static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR","TRAIN NURSE","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","HOSPITAL GOALS","RESUME"};
  rect(g,105,45,430,360,col(32,49,65));text(g,125,51,"STAFF ROSTER / HOSPITAL MENU",2,white);text(g,345,51,"COMFORT",1,white);number(g,398,51,game_room_comfort(),1,col(100,220,170));
  text(g,125,68,"DOCTORS",1,col(100,210,255));text(g,335,68,"NURSES",1,col(100,230,170));
  if(choice==ITEM_RESEARCH){
@@ -223,7 +224,7 @@ static void menu_panel(GSGLOBAL *g,u64 white){
  for(int i=0;i<ITEMS;i++){
   int y=166+i*14;rect(g,120,y,400,14,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+3,items[i],1,white);
   if(i>=ITEM_UP_RECEPTION&&i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;if(game.level[room]>=MAX_LEVEL)text(g,330,y+4,"MAX",1,white);else{number(g,310,y+4,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+4,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+4,"RESEARCH",1,white);}}
-  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE){int n=i==ITEM_TRAIN_NURSE;text(g,350,y+3,game_specialty_name(n,trainingSpecialty[n]),1,specialty_color(trainingSpecialty[n]));}
+  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE){int n=i==ITEM_TRAIN_NURSE;int cost=n?BALANCE_NURSE_TRAINING_COST:BALANCE_DOCTOR_TRAINING_COST;number(g,285,y+3,cost,1,col(255,205,80));text(g,350,y+3,game_specialty_name(n,trainingSpecialty[n]),1,specialty_color(trainingSpecialty[n]));}
   if(i==ITEM_RESEARCH){if(game.researchTime>0){text(g,390,y+4,"LEFT",1,white);number(g,425,y+4,game.researchTime,1,col(255,205,80));}else if(game.tech>=TECH_COUNT)text(g,390,y+4,"COMPLETE",1,white);else text(g,390,y+4,"SELECT",1,white);}
   if(i==ITEM_MUSIC)text(g,330,y+4,audio_music()?"ON":"OFF",1,white);if(i==ITEM_JANITOR)number(g,390,y+4,game.janitors,1,col(100,220,170));
  }
