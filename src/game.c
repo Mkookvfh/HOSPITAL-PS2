@@ -315,7 +315,7 @@ static void staff_skill_up(StaffMember *staff,int index){
  if(index>=0&&staff[index].skill<100)staff[index].skill++;
 }
 const char *game_specialty_name(int nurse,int specialty){
- static const char *names[2][SPECIALTIES]={{"GENERAL","DIAGNOSTICS","COMPLEX"},{"GENERAL","CARE","CRITICAL"}};
+ static const char *names[2][SPECIALTIES]={{"GENERAL","DIAGNOSIS","RESEARCH"},{"GENERAL","WARD","SUPPORT"}};
  return names[!!nurse][specialty>=0&&specialty<SPECIALTIES?specialty:0];
 }
 static StaffExtra *staff_extra(int nurse){return nurse?game.nurse_extra:game.doctor_extra;}
@@ -372,7 +372,7 @@ static void staff_begin_tick(StaffMember *staff,int nurse){
    staff[i].fatigue-=recovery;if(staff[i].fatigue<0)staff[i].fatigue=0;
    if(staff[i].fatigue<=30){staff[i].state=STAFF_IDLE;extra[i].restingAtLounge=0;}
   }
-  else if(staff[i].state==STAFF_IDLE){if(staff[i].fatigue>0)staff[i].fatigue--;if(game.tick%10==0&&staff[i].happiness<100)staff[i].happiness++;}
+  else if(staff[i].state==STAFF_IDLE){if(staff[i].fatigue>0){staff[i].fatigue--;if(nurse&&extra[i].specialty==2&&staff[i].fatigue>0)staff[i].fatigue--;}if(game.tick%10==0&&staff[i].happiness<100)staff[i].happiness++;}
  }
 }
 static int staff_idle_count(const StaffMember *staff){int n=0;for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE)n++;return n;}
@@ -406,7 +406,7 @@ static int staff_assign(StaffMember *staff,int nurse,Patient *p){
  /* Doctors specialize in diagnosis, nurses in treatment; prefer qualified, rested staff. */
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE){
   int spec=staff_extra(nurse)[i].specialty;
-  int match=(spec==1&&p->severity<=2)||(spec==2&&p->severity>=3);
+  int match=(spec==1); /* diagnosis for doctors, ward for nurses */
   int score=staff[i].skill-staff[i].fatigue*2+(match?25:0);
   if(score>bestScore){best=i;bestScore=score;}
  }
@@ -623,7 +623,7 @@ void game_step(void){
    if(si<0){p->wait++;patience_tick(p);continue;}
    StaffMember *worker=&game.doctor_staff[si];
    int target=diagnosis_step_duration(p,worker);
-   int gain=10+worker->skill/25+(((game.doctor_extra[si].specialty==1&&p->severity<=2)||(game.doctor_extra[si].specialty==2&&p->severity>=3))?3:0)+(worker->skill>=75?2:0)+game.level[1]*2+((game.researchMask&(1<<0))?4:0);
+   int gain=10+worker->skill/25+((game.doctor_extra[si].specialty==1)?3:0)+(worker->skill>=75?2:0)+game.level[1]*2+((game.researchMask&(1<<0))?4:0);
    p->diagnosisConfidence+=gain;if(p->diagnosisConfidence>100)p->diagnosisConfidence=100;
    staff_worked(game.doctor_staff,si);
    if(++p->diagnosisProgress>=target){
@@ -642,7 +642,7 @@ void game_step(void){
    StaffMember *worker=&game.nurse_staff[si];
    int target=duration(p,game.level[roomType-1],worker->fatigue,worker->skill);
    if(worker->skill>=75&&target>2)target--;
-   if(((game.nurse_extra[si].specialty==1&&p->severity<=2)||(game.nurse_extra[si].specialty==2&&p->severity>=3))&&target>2)target--;
+   if((game.nurse_extra[si].specialty==1)&&target>2)target--;
    staff_worked(game.nurse_staff,si);
    if(++p->wait>=target){
     if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence,p->diagnosisForced,game.level[roomType-1])){
