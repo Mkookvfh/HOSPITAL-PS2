@@ -80,6 +80,7 @@ void staff_begin_tick(StaffMember *staff,int nurse){
    staff[i].fatigue-=recovery;if(staff[i].fatigue<0)staff[i].fatigue=0;
    if(staff[i].fatigue<=30){staff[i].state=STAFF_IDLE;extra[i].restingAtLounge=0;}
   }
+  else if(staff[i].state==STAFF_IDLE && staff[i].fatigue>=90){staff[i].state=STAFF_RESTING;extra[i].restingAtLounge=0;}
   else if(staff[i].state==STAFF_IDLE){if(staff[i].fatigue>0){staff[i].fatigue--;if(nurse&&extra[i].specialty==2&&staff[i].fatigue>0)staff[i].fatigue--;}if(game.tick%10==0&&staff[i].happiness<100)staff[i].happiness++;}
  }
 }
