@@ -255,7 +255,7 @@ static void cure(Patient *p,const StaffMember *worker,int roomType){
  else reputation_change(repGain);
  game.money+=pay-treatmentCost;if(game.money<0)game.money=0;
  game.treated++;
- game.research+=1+p->disease;
+ game.research+=BALANCE_RESEARCH_BASE_POINTS+(p->disease+1)/BALANCE_RESEARCH_DISEASE_DIVISOR;
  p->stage=3;p->wait=0;p->queue=0;
  fx_money(p->x+.5f,p->y+.5f,pay);
  fx_cure(p->x+.5f,p->y+.5f,p->disease);
