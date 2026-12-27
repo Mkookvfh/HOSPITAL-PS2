@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Source-contract regression guards for FIFO, simulation ordering and save migration."""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def function_body(source, signature):
+    start = source.index(signature)
+    brace = source.index("{", start)
+    depth = 0
+    for pos in range(brace, len(source)):
+        if source[pos] == "{":
+            depth += 1
+        elif source[pos] == "}":
+            depth -= 1
+            if depth == 0:
+                return source[brace + 1:pos]
+    raise AssertionError("Unclosed function: " + signature)
+
+class RegressionContracts(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.patient = (ROOT / "src/patient.c").read_text()
+        cls.game = (ROOT / "src/game.c").read_text()
+        cls.save = (ROOT / "src/save.c").read_text()
+
+    def test_fifo_processes_lowest_ticket_first(self):
+        step = function_body(self.patient, "void patient_step(void)")
+        self.assertRegex(step, r"game\.pat\[order\[j-1\]\]\.ticket\s*>\s*game\.pat\[i\]\.ticket")
+        waiting = function_body(self.patient, "static int older_waiting")
+        self.assertIn("q->ticket>=p->ticket", waiting.replace(" ", ""))
+        self.assertIn("game_patient_treating(i)", waiting)
+
+    def test_simulation_tick_order_and_pause_outage_gates(self):
+        step = function_body(self.game, "void game_step(void)")
+        ordered = [
+            "patient_feedback_tick()", "environment_ghost_tick()", "economy_research_tick()",
+            "staff_begin_tick(game.doctor_staff,0)", "staff_begin_tick(game.nurse_staff,1)",
+            "environment_dirt_tick()", "environment_janitor_step()", "economy_progression_tick()",
+            "economy_payroll_tick()", "patient_arrivals_tick()", "events_tick()", "patient_step()"
+        ]
+        offsets = [step.index(item) for item in ordered]
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertIn("if(game.paused)return;", step)
+        self.assertIn("if(game.outage>0)return;", step)
+
+    def test_all_legacy_save_versions_are_recognized(self):
+        for version in range(1, 17):
+            self.assertRegex(self.save, rf"version\s*==\s*{version}\b")
+        for version in range(1, 17):
+            self.assertIn(f"SaveV{version}", self.save)
+
+    def test_save_binary_layout_guards_remain(self):
+        for marker in [
+            '_Static_assert(sizeof(SaveV1)==576',
+            '_Static_assert(sizeof(SaveV2)==644',
+            '_Static_assert(sizeof(SaveFile)==SAVE_SIZE',
+            's->version=16'
+        ]:
+            self.assertIn(marker, self.save)
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
