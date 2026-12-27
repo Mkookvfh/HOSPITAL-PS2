@@ -45,7 +45,8 @@ static const Effect effects[SFX_COUNT]={
  {{180,110,75,0},3,1200,3600},   /* equipment failure */
  {{659,784,988,0},3,900,2400},   /* reputation increase */
  {{659,880,1047,1319},4,1600,3200}, /* diagnosis complete: bright handoff */
- {{330,220,330,0},3,1500,3000}, /* forced treatment warning */\n {{784,659,523,0},3,1200,2100}, /* ghost presence */
+ {{330,220,330,0},3,1500,3000}, /* forced treatment warning */
+ {{784,659,523,0},3,1200,2100}, /* ghost presence */
 };
 typedef struct { const Effect *e; int pos; u32 phase; } Voice;
 static Voice voice[VOICES];
