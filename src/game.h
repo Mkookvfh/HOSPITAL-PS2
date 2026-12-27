@@ -55,6 +55,7 @@ typedef struct {
  int spawn,fast,paused;
  int frame,tick;
  int reputation,angry;
+ int emergencyTime, emergencyStart, emergencyResult; /* 0 inactive, 1 active, 2 won, 3 expired */
  int earnedStars; /* permanent hospital progression, 0..3 */
  int eventWait,outage,eventNotice,eventNoticeTime;
  unsigned int eventSeed,nextTicket;
@@ -101,6 +102,7 @@ int game_total_salary(void);
 int game_period_funding(void);
 int game_star_count(void);
 void economy_progression_tick(void);
+int game_emergency_progress(void);
 int game_goal_progress(int goal);
 int game_goal_target(int goal);
 const char *game_goal_name(int goal);
