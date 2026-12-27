@@ -275,8 +275,12 @@ static int staff_assign(StaffMember *staff,int nurse,Patient *p){
  int slot=patient_slot(p);if(slot<0)return -1;
  int *assignment=nurse?nursePatient:doctorPatient;
  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_TREATING&&assignment[i]==slot)return i;
- int best=-1,bestFatigue=101;
- for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE&&staff[i].fatigue<bestFatigue){best=i;bestFatigue=staff[i].fatigue;}
+ int best=-1,bestScore=-1000;
+ /* Doctors specialize in diagnosis, nurses in treatment; prefer qualified, rested staff. */
+ for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_IDLE){
+  int score=staff[i].skill-staff[i].fatigue*2+(staff[i].skill>=75?10:0);
+  if(score>bestScore){best=i;bestScore=score;}
+ }
  if(best>=0){staff[best].state=STAFF_TREATING;assignment[best]=slot;}
  return best;
 }
@@ -483,7 +487,7 @@ void game_step(void){
    if(si<0){p->wait++;patience_tick(p);continue;}
    StaffMember *worker=&game.doctor_staff[si];
    int target=diagnosis_step_duration(p,worker);
-   int gain=10+worker->skill/25+game.level[1]*2+((game.researchMask&(1<<0))?4:0);
+   int gain=10+worker->skill/25+(worker->skill>=75?2:0)+game.level[1]*2+((game.researchMask&(1<<0))?4:0);
    p->diagnosisConfidence+=gain;if(p->diagnosisConfidence>100)p->diagnosisConfidence=100;
    staff_worked(game.doctor_staff,si);
    if(++p->diagnosisProgress>=target){
@@ -500,6 +504,7 @@ void game_step(void){
    if(si<0){p->wait++;patience_tick(p);continue;}
    StaffMember *worker=&game.nurse_staff[si];
    int target=duration(p,game.level[roomType-1],worker->fatigue,worker->skill);
+   if(worker->skill>=75&&target>2)target--;
    staff_worked(game.nurse_staff,si);
    if(++p->wait>=target){
     if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence)){
