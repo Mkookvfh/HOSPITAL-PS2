@@ -56,7 +56,6 @@ int game_room_prestige(int x,int y){
  return score<1?1:score>5?5:score;
 }
 int game_cleanliness(void){int total=0;for(int y=0;y<H;y++)for(int x=0;x<W;x++)total+=game.dirt[y][x];int score=100-total/(W*H);return score<0?0:score;}
-const int build_cost[7]={100,250,350,25,40,55,65};
 const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
