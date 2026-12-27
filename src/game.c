@@ -6,7 +6,13 @@
 
 Game game;
 static int retryTicks[MAX_PAT];
+static unsigned int random_next(void);
+/* One friendly ghost at a time. */
 static int ghostLife,ghostX,ghostY;
+static void ghost_from_angry_patient(const Patient *p){
+ if(ghostLife>0 || p->x<0 || p->x>=W || p->y<0 || p->y>=H)return;
+ if(random_next()%100u<20u){ghostX=p->x;ghostY=p->y;ghostLife=90;}
+}
 int game_ghost(int *x,int *y){if(x)*x=ghostX;if(y)*y=ghostY;return ghostLife;}
 int game_room_comfort(void){
  int lounge=game_room_count(4),up=game.level[0]+game.level[1]+game.level[2];
@@ -537,10 +543,10 @@ static void janitor_step(void){
   for(int n=0;n<W*H;n++){seen[n]=0;first[n]=-1;dist[n]=-1;}
   q[tail++]=start;seen[start]=1;first[start]=start;dist[start]=0;
   while(head<tail){int v=q[head++],x=v%W,y=v/W;
-   if(game.dirt[y][x]>0){int score=dist[v]*20+(100-game.dirt[y][x]);if(score<bestScore){bestScore=score;best=v;}}
+   if(game.dirt[y][x]>0 || (ghostLife>0&&x==ghostX&&y==ghostY)){int score=dist[v]*20+((ghostLife>0&&x==ghostX&&y==ghostY)?-20:(100-game.dirt[y][x]));if(score<bestScore){bestScore=score;best=v;}}
    for(int k=0;k<4;k++){int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny)||!can_cross(x,y,nx,ny))continue;int n=ny*W+nx;if(seen[n])continue;seen[n]=1;first[n]=v==start?n:first[v];dist[n]=dist[v]+1;q[tail++]=n;}
   }
-  if(best>=0){int bx=best%W,by=best/W;if(best==start){int clean=game.dirt[by][bx]>18?18:game.dirt[by][bx];game.dirt[by][bx]-=clean;}else{int step=first[best];if(step>=0){a->x=step%W;a->y=step/W;}}}
+  if(best>=0){int bx=best%W,by=best/W;if(best==start){if(ghostLife>0&&bx==ghostX&&by==ghostY)ghostLife=0;int clean=game.dirt[by][bx]>18?18:game.dirt[by][bx];game.dirt[by][bx]-=clean;}else{int step=first[best];if(step>=0){a->x=step%W;a->y=step/W;}}}
   if(a->fatigue<100)a->fatigue++;if(a->fatigue>0&&game.tick%6==0)a->fatigue--;
  }
 }
@@ -552,15 +558,32 @@ static void patience_tick(Patient *p){
  if(p->patience<=0){
   staff_release_patient(p);game.angry++;reputation_change(-3);
   if((random_next()%100u)<35u){p->scene=24;p->mood=3;p->stage=4;p->queue=0;audio_play(SFX_LEAVE);}
-  else{ghostX=p->x;ghostY=p->y;ghostLife=45;p->active=0;audio_play(SFX_LEAVE);}
+  else{ghost_from_angry_patient(p);p->active=0;audio_play(SFX_LEAVE);}
  }else patient_mood(p);
 }
 void game_step(void){
  for(int i=0;i<MAX_PAT;i++)if(retryTicks[i]>0)retryTicks[i]--;
  if(game.paused)return;
- if(ghostLife>0)ghostLife--;
  if(++game.frame<(game.fast?6:12))return;
  game.frame=0;game.tick++;
+ if(ghostLife>0){
+  ghostLife--;
+  if(ghostLife>0 && game.tick%3==0){
+   int k=(game.tick/3)%4,nx=ghostX+dx[k],ny=ghostY+dy[k];
+   if(nx>=0&&nx<W&&ny>=0&&ny<H){ghostX=nx;ghostY=ny;}
+  }
+  if(ghostLife>0 && game.tick%12==0){
+   for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];
+    if(p->active&&p->stage<3&&abs(p->x-ghostX)+abs(p->y-ghostY)<=1&&p->satisfaction>0){p->satisfaction--;patient_mood(p);}
+   }
+   for(int i=0;i<MAX_STAFF;i++){
+    StaffMember *d=&game.doctor_staff[i],*n=&game.nurse_staff[i];
+    StaffExtra *de=&game.doctor_extra[i],*ne=&game.nurse_extra[i];
+    if(d->active&&d->happiness>0&&de->x>=0&&abs(de->x-ghostX)+abs(de->y-ghostY)<=1)d->happiness--;
+    if(n->active&&n->happiness>0&&ne->x>=0&&abs(ne->x-ghostX)+abs(ne->y-ghostY)<=1)n->happiness--;
+   }
+  }
+ }
  if(game.researchTime>0&&--game.researchTime==0){if(game.researchProject>=0&&game.researchProject<TECH_COUNT){game.researchMask|=1<<game.researchProject;game.tech++;}game.researchProject=-1;audio_play(SFX_UPGRADE);}
  staff_begin_tick(game.doctor_staff,0);staff_begin_tick(game.nurse_staff,1);
  if(game.tick%4==0)for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){int x=game.pat[i].x,y=game.pat[i].y;if(x>=0&&x<W&&y>=0&&y<H&&floor_tile(x,y)&&game.dirt[y][x]<100)game.dirt[y][x]++;}
@@ -593,7 +616,7 @@ void game_step(void){
  }
  for(int k=0;k<count;k++){
   Patient *p=&game.pat[order[k]];if(!p->active)continue;
-  if(p->stage==4){if(p->scene>0)p->scene--;if(p->scene<=0)p->active=0;continue;}
+  if(p->stage==4){if(p->scene>0)p->scene--;if(p->scene<=0){ghost_from_angry_patient(p);p->active=0;}continue;}
   if(p->stage==3){if(++p->wait>=24){staff_release_patient(p);p->active=0;audio_play(SFX_LEAVE);}continue;}
   int type=p->stage+1,available=1,slot=order[k];
   if(p->stage==1)available=staff_idle_count(game.doctor_staff)>0||game_patient_treating(slot);
