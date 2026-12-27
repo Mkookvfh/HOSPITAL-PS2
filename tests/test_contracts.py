@@ -39,6 +39,14 @@ class RegressionContracts(unittest.TestCase):
         self.assertIn("q->ticket>=p->ticket", waiting.replace(" ", ""))
         self.assertIn("game_patient_treating(i)", waiting)
 
+    def test_station_reservation_and_queue_priority_contract(self):
+        route = function_body(self.patient, "static int route(")
+        self.assertIn("!p->queue&&p->tx==nx&&p->ty==ny", route)
+        self.assertIn("reserved?W*H*10+1:0", route)
+        self.assertIn("score=W*H*20+1+dist[v]*10", route)
+        self.assertIn("occupiedMask[ny][nx]", route)
+        self.assertIn("p->tx=p->x;p->ty=p->y;p->queue=1", route)
+
     def test_simulation_tick_order_and_pause_outage_gates(self):
         step = function_body(self.game, "void game_step(void)")
         ordered = [
@@ -111,6 +119,14 @@ class RegressionContracts(unittest.TestCase):
         self.assertIn("balance_telemetry_tick()", self.game)
         self.assertIn("peakClinicQueue", (ROOT / "src/balance_telemetry.c").read_text())
         self.assertIn("peakWardQueue", (ROOT / "src/balance_telemetry.c").read_text())
+
+    def test_room_traversal_requires_cardinal_steps(self):
+        source = (ROOT / "src/map.c").read_text()
+        body = function_body(source, "int can_cross(")
+        self.assertIn("dx=nx-x,dy=ny-y", body)
+        self.assertIn("dy==1||dy==-1", body)
+        self.assertIn("dx==1||dx==-1", body)
+        self.assertIn("game.door", body)
 
     def test_all_legacy_save_versions_are_recognized(self):
         for version in range(1, 17):

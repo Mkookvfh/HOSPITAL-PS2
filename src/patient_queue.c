@@ -11,3 +11,13 @@ int patient_has_older_waiter(const Patient *p,int roomType){
  }
  return 0;
 }
+
+int patient_station_owner(int x,int y,const Patient *exclude){
+ if(x<0||x>=W||y<0||y>=H)return -1;
+ for(int i=0;i<MAX_PAT;i++){
+  const Patient *p=&game.pat[i];
+  if(p!=exclude&&p->active&&p->stage>=0&&p->stage<3&&!p->queue&&
+     p->tx==x&&p->ty==y)return i;
+ }
+ return -1;
+}
