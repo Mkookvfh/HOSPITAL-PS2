@@ -123,6 +123,7 @@ ActionResult game_staff_train(int nurse,int specialty){StaffMember *s=nurse?game
 ActionResult game_hire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
  if(*count>=MAX_STAFF)return ACT_MAX;
+ if(*count>=game_staff_limit())return ACT_NEED_STAR;
  if(game.money<price)return ACT_NO_MONEY;
  for(int i=0;i<MAX_STAFF;i++)if(!staff[i].active){staff[i].active=1;staff[i].fatigue=0;staff[i].state=STAFF_IDLE;staff[i].skill=50;staff[i].salary=nurse?60:80;staff[i].happiness=100;staff[i].training=0;memset(&staff_extra(nurse)[i],0,sizeof(StaffExtra));staff_extra(nurse)[i].x=staff_extra(nurse)[i].y=-1;break;}
  game.money-=price;(*count)++;audio_play(SFX_HIRE);return ACT_OK;
