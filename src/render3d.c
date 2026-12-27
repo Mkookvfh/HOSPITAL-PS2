@@ -422,7 +422,7 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   label(g,s.x+11,s.y-22,p->mood==1?"H":p->mood==2?"?":"!",1,Z_OVERLAY+3,col(30,35,40));
  }
  if(p->stage==1){
-  u64 dxColor=p->diagnosisConfidence>=game_disease_diagnosis_threshold(p->disease)?col(115,225,245):col(90,175,245);
+  u64 dxColor=col(90,175,245);
   label(g,s.x-18,s.y-49,"DX",1,Z_OVERLAY+4,dxColor);
   world_number(g,s.x-3,s.y-49,p->diagnosisConfidence,1,Z_OVERLAY+4,col(245,250,255));
   label(g,s.x+18,s.y-49,"%",1,Z_OVERLAY+4,dxColor);
@@ -437,10 +437,12 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   if(diagFill>0)gsKit_prim_sprite(g,s.x-17,s.y-38,s.x-17+diagFill,s.y-36,Z_OVERLAY+4,dxColor);
  }
  if(p->stage==2){
-  const char *status=game_patient_retry_ticks(slot)>0?"RETRY":p->diagnosisForced?(p->diagnosisConfidence<game_disease_diagnosis_threshold(p->disease)?"RISK":"FORCE"):"READY";
-  u64 statusColor=(game_patient_retry_ticks(slot)>0||p->diagnosisForced)?col(255,175,65):col(95,230,155);
-  label(g,s.x-18,s.y-49,status,1,Z_OVERLAY+4,statusColor);
-  world_number(g,s.x+20,s.y-49,p->diagnosisConfidence,1,Z_OVERLAY+4,col(245,250,255));
+  const char *status=game_patient_retry_ticks(slot)>0?"RETRY":p->diagnosisForced?"RISK":game_patient_treating(slot)?"TREAT":"READY";
+  u64 statusColor=(game_patient_retry_ticks(slot)>0||p->diagnosisForced)?col(255,175,65):game_patient_treating(slot)?col(115,205,245):col(95,230,155);
+  gsKit_prim_sprite(g,s.x-22,s.y-51,s.x+22,s.y-40,Z_OVERLAY+3,col(25,40,55));
+  label(g,s.x-17,s.y-49,status,1,Z_OVERLAY+4,statusColor);
+  world_number(g,s.x-3,s.y-38,p->diagnosisConfidence,1,Z_OVERLAY+4,col(245,250,255));
+  label(g,s.x+17,s.y-38,"%",1,Z_OVERLAY+4,statusColor);
  }
  if(p->stage==4){gsKit_prim_sprite(g,s.x-16,s.y-2,s.x+16,s.y+3,Z_OVERLAY+2,col(235,65,65));label(g,s.x-5,s.y-1,"ANGRY",1,Z_OVERLAY+3,col(255,245,230));}
  if(p->stage==2&&game_patient_treating(slot)){int total=patient_work_estimate(p),filled=p->wait*34/total;if(filled>34)filled=34;
