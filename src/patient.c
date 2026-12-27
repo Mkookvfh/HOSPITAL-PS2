@@ -152,10 +152,14 @@ static int route(Patient *p,int type,int move,int staffAvailable){
     if(game.broken[ay][ax])continue;
     int roomBusy=occupiedMask[ny][nx]!=0;
     if(!roomBusy&&staffAvailable){
-     int score=dist[v]*10;
+     /* Keep a reachable station reservation stable while walking.
+        Other patients see this destination in occupiedMask. */
+     int reserved=!p->queue&&p->tx==nx&&p->ty==ny;
+     int score=dist[v]*10-(reserved?W*H*10+1:0);
      if(score<bestScore){bestScore=score;best=v;bestRoom=n;bestQueue=0;}
     }else if(floor_tile(x,y)&&!occupiedMask[y][x]){
-     int score=1000+dist[v]*10;
+     /* Any reachable free station takes priority over waiting. */
+     int score=W*H*20+1+dist[v]*10;
      if(score<bestScore){bestScore=score;best=v;bestRoom=n;bestQueue=1;}
     }
    }
