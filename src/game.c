@@ -697,7 +697,8 @@ ActionResult game_buy_research(void){
 
 ActionResult game_build(void){return game_build_size(1);}
 ActionResult game_build_size(int size){
-if(m<0||m>6)return ACT_BLOCKED;
+ int x=game.px,y=game.py,m=game.mode;
+ if(m<0||m>6)return ACT_BLOCKED;
  if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
  if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
  int n=(size==2&&(m==1||m==2))?2:1;
