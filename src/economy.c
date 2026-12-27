@@ -1,0 +1,77 @@
+#include <stdlib.h>
+#include <string.h>
+#include "game.h"
+#include "patient.h"
+#include "staff.h"
+#include "events.h"
+#include "economy.h"
+#include "fx.h"
+#include "audio.h"
+int clamp_reputation(int value){
+ if(value<0)return 0;
+ if(value>100)return 100;
+ return value;
+}
+void reputation_change(int amount){
+ game.reputation=clamp_reputation(game.reputation+amount);
+}
+int game_period_funding(void){return 20+clamp_reputation(game.reputation)/2;}
+int game_upgrade_money(int room){return 400*(game.level[room]+1);}
+int game_upgrade_research(int room){return 10*(game.level[room]+1);}
+ActionResult game_upgrade(int room){
+ if(room<0||room>=ROOM_TYPES)return ACT_BLOCKED;
+ if(game.level[room]>=MAX_LEVEL)return ACT_MAX;
+ if(room>0&&!(game.researchMask & (1<<3)))return ACT_NO_RESEARCH;
+ if(game.research<game_upgrade_research(room))return ACT_NO_RESEARCH;
+ if(game.money<game_upgrade_money(room))return ACT_NO_MONEY;
+ game.money-=game_upgrade_money(room);game.research-=game_upgrade_research(room);
+ game.level[room]++;audio_play(SFX_UPGRADE);return ACT_OK;
+}
+/* One project at a time. Research points earned from treatment still fund room upgrades. */
+static const char *project_names[TECH_COUNT]={
+ "DIAGNOSTICS","TRIAGE LAB","PATIENT CARE","WARD MEDICINE","WARD SYSTEMS","CARE NETWORK",
+ "MACHINE OPTICS","EFFICIENT MACHINES","SERVICE SYSTEMS","STAFF ACADEMY","STAFF WELLNESS","EXPERT TRAINING"};
+static const char *project_unlocks[TECH_COUNT]={
+ "BROWS + BOUNCY DISEASES","MODERATE CARE FASTER","ROUTINE CARE FASTER",
+ "PIXEL + MOON / ROOM UPGRADES","WARD CARE FASTER","WARD CARE FASTER",
+ "CRITICAL / FASTER MACHINES","DIAGNOSIS FASTER","ALL CARE FASTER",
+ "TRAINING +10 SKILL","STAFF FATIGUE REDUCED","TRAINING +15 SKILL"};
+const char *game_research_name(int t){return t>=0&&t<TECH_COUNT?project_names[t]:"INVALID PROJECT";}
+const char *game_research_unlock(int t){return t>=0&&t<TECH_COUNT?project_unlocks[t]:"";}
+int game_research_cost(int t){static const int v[TECH_COUNT]={200,300,400,350,450,550,500,600,700,650,750,850};return t>=0&&t<TECH_COUNT?v[t]:0;}
+int game_research_duration(int t){static const int v[TECH_COUNT]={30,40,50,45,55,65,60,70,80,75,85,95};return t>=0&&t<TECH_COUNT?v[t]:0;}
+int game_research_available(int t){
+ if(t<0||t>=TECH_COUNT||(game.researchMask&(1<<t)))return 0;
+ return t%3==0 || (game.researchMask&(1<<(t-1)));
+}
+ActionResult game_start_project(int t){
+ if(game.researchTime>0||!game_research_available(t))return ACT_BLOCKED;
+ int cost=game_research_cost(t);
+ if(game.money<cost)return ACT_NO_MONEY;
+ game.money-=cost;game.researchProject=t;game.researchTime=game_research_duration(t);
+ audio_play(SFX_UPGRADE);return ACT_OK;
+}
+ActionResult game_buy_research(void){
+ for(int t=0;t<TECH_COUNT;t++)if(game_research_available(t))return game_start_project(t);
+ return ACT_MAX;
+}
+
+void economy_research_tick(void){
+ if(game.researchTime>0&&--game.researchTime==0){if(game.researchProject>=0&&game.researchProject<TECH_COUNT){game.researchMask|=1<<game.researchProject;game.tech++;}game.researchProject=-1;audio_play(SFX_UPGRADE);}
+}
+void economy_payroll_tick(void){
+ if(game.tick>0&&game.tick%60==0){
+  int wages=game_total_salary(),funding=game_period_funding();
+  game.money+=funding;
+  if(game.money>=wages){game.money-=wages;game.eventNotice=14;}
+  else{
+   game.money=0;game.eventNotice=15;
+   for(int i=0;i<MAX_STAFF;i++){
+    if(game.doctor_staff[i].active){game.doctor_staff[i].happiness-=2;if(game.doctor_staff[i].happiness<0)game.doctor_staff[i].happiness=0;}
+    if(game.nurse_staff[i].active){game.nurse_staff[i].happiness-=2;if(game.nurse_staff[i].happiness<0)game.nurse_staff[i].happiness=0;}
+   }
+   reputation_change(-1);
+  }
+  game.eventNoticeTime=150;
+ }
+}
