@@ -53,13 +53,16 @@ void camera_pan(int sx,int sy){
  if(pan_y>5.0f)pan_y=5.0f;if(pan_y< -5.0f)pan_y=-5.0f;
 }
 
-static float ease(float from,float to){return from+(to-from)*0.18f;}
+static float ease(float from,float to){return from+(to-from)*0.14f;}
 void camera_update(void){
  static const float zooms[ZOOM_LEVELS]={1.0f,1.7f,2.5f};
  float diff=45.0f+90.0f*camturn-angle;
  while(diff>180)diff-=360;
  while(diff<-180)diff+=360;
- angle+=(diff>-1&&diff<1)?diff:diff*0.18f;
+ angle+=(diff>-0.08f&&diff<0.08f)?diff:diff*0.14f;
+ /* Keep the angle bounded without changing its orientation. */
+ if(angle>=360.0f)angle-=360.0f;
+ if(angle<0.0f)angle+=360.0f;
  float r=angle*0.0174533f;
  cam_s=sinf(r);cam_c=cosf(r);
  target_x=ease(target_x,(camzoom?game.px+0.5f:W*0.5f)+pan_x);
@@ -122,20 +125,20 @@ static void floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
  if(t==1){ /* reception: desk and monitor */
-  floor_tile(g,x,y,125,205,190);
-  walls(g,x,y,60,160,145);
+  floor_tile(g,x,y,157,221,199);
+  walls(g,x,y,80,177,157);
   box(g,x+.22f,y+.48f,x+.78f,y+.68f,0,.28f,170,112,72);
   box(g,x+.40f,y+.52f,x+.60f,y+.58f,.28f,.48f,55,80,95);
  }else if(t==2){ /* clinic: exam table and cabinet */
-  floor_tile(g,x,y,150,190,240);
-  walls(g,x,y,75,125,200);
+  floor_tile(g,x,y,178,208,247);
+  walls(g,x,y,104,148,216);
   box(g,x+.34f,y+.26f,x+.66f,y+.76f,0,.22f,95,130,145);
   box(g,x+.32f,y+.24f,x+.68f,y+.78f,.22f,.29f,225,240,235);
   box(g,x+.36f,y+.27f,x+.64f,y+.40f,.29f,.35f,130,205,200);
   box(g,x+.72f,y+.14f,x+.88f,y+.34f,0,.55f,235,235,225);
  }else if(t==3){ /* ward: bed, blanket, pillow, headboard */
-  floor_tile(g,x,y,245,205,140);
-  walls(g,x,y,210,142,60);
+  floor_tile(g,x,y,255,221,166);
+  walls(g,x,y,229,163,84);
   box(g,x+.28f,y+.20f,x+.72f,y+.80f,0,.20f,110,125,140);
   box(g,x+.30f,y+.40f,x+.70f,y+.79f,.20f,.28f,100,165,225);
   box(g,x+.33f,y+.23f,x+.67f,y+.37f,.20f,.29f,245,245,225);
@@ -196,11 +199,16 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  if(role==0&&disease==DISEASE_WARD_ONLY){armLow=.18f;armHigh=.34f;}
  box(g,x-.14f,y-.035f-step,x-.095f,y+.035f-step,armLow,armHigh,r,gr,b);
  box(g,x+.095f,y-.035f+step,x+.14f,y+.035f+step,armLow,armHigh,r,gr,b);
- box(g,x-.085f,y-.075f,x+.085f,y+.075f,.43f+bob,.59f+bob,222,168,122);
+ box(g,x-.085f,y-.075f,x+.085f,y+.075f,.43f+bob,.59f+bob,variant==0?238:variant==1?190:variant==2?216:247,variant==0?188:variant==1?139:variant==2?161:205,variant==0?148:variant==1?103:variant==2?119:169);
  int hairR=variant==0?48:variant==1?75:variant==2?95:62;
  int hairG=variant==0?38:variant==1?52:variant==2?65:47;
  int hairB=variant==2?78:43;
  box(g,x-.092f,y-.083f,x+.092f,y+.045f,.59f+bob,.64f+bob,hairR,hairG,hairB);
+ /* Small facial marks on the forward side, and a contrasting collar. */
+ box(g,x-.053f,y+.075f,x-.032f,y+.084f,.515f+bob,.538f+bob,55,48,60);
+ box(g,x+.032f,y+.075f,x+.053f,y+.084f,.515f+bob,.538f+bob,55,48,60);
+ box(g,x-.025f,y+.075f,x+.025f,y+.084f,.463f+bob,.474f+bob,mood>=2?130:185,85,85);
+ if(role!=0)box(g,x-.055f,y+.055f,x+.055f,y+.068f,.39f+bob,.43f+bob,245,225,170);
  if(role==0&&variant==1)box(g,x-.095f,y-.055f,x+.095f,y-.025f,.27f,.31f,235,205,155);
  if(role==1)box(g,x-.018f,y+.055f,x+.018f,y+.07f,.24f,.42f,65,145,170);
  if(role==2)box(g,x-.06f,y-.05f,x+.06f,y+.03f,.64f,.69f,245,250,245);
@@ -314,7 +322,7 @@ void world_draw(GSGLOBAL *g){
     box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
     box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
    }
-  }else{floor_tile(g,x,y,190,214,204);if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}}
+  }else{floor_tile(g,x,y,218,229,211);if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}}
  }
  /* selected build tile: subtle mode-tinted frame with a gentle pulse */
  int px=game.px,py=game.py,pulse=(game.tick&1)?100:75;
