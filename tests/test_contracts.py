@@ -27,6 +27,7 @@ class RegressionContracts(unittest.TestCase):
         cls.staff = (ROOT / "src/staff.c").read_text()
         cls.queue = (ROOT / "src/patient_queue.c").read_text()
         cls.game = (ROOT / "src/game.c").read_text()
+        cls.economy = (ROOT / "src/economy.c").read_text()
         cls.save = (ROOT / "src/save.c").read_text()
         cls.render3d = (ROOT / "src/render3d.c").read_text()
         cls.ui = (ROOT / "src/ui.c").read_text()
@@ -101,6 +102,15 @@ class RegressionContracts(unittest.TestCase):
         self.assertIn("Rounded friendly jelly ghost", ghost)
         self.assertIn("int wink=(game.tick%47)<3", ghost)
         self.assertIn("GS_SETREG_RGBAQ(165,240,225", ghost)
+
+    def test_balance_telemetry_is_wired_into_live_simulation(self):
+        for marker in ["balance_telemetry_arrival()", "balance_telemetry_cure()", "balance_telemetry_escape()"]:
+            self.assertIn(marker, self.patient)
+        for marker in ["balance_telemetry_payroll_shortfall()", "balance_telemetry_research_complete()", "balance_telemetry_star()"]:
+            self.assertIn(marker, self.economy)
+        self.assertIn("balance_telemetry_tick()", self.game)
+        self.assertIn("peakClinicQueue", (ROOT / "src/balance_telemetry.c").read_text())
+        self.assertIn("peakWardQueue", (ROOT / "src/balance_telemetry.c").read_text())
 
     def test_all_legacy_save_versions_are_recognized(self):
         for version in range(1, 17):
