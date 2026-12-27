@@ -252,10 +252,10 @@ void ui_draw(GSGLOBAL *g){
   text(g,82,96,"L1/R1 TOOL  L2/R2 ROTATE  X PLACE  O EXIT",1,white);
  }
  if(!menu && game.emergencyResult==1){
-  rect(g,8,46,145,24,col(75,55,45));
-  text(g,14,52,"EMERGENCY",1,col(255,205,80));
-  number(g,77,52,game_emergency_progress(),1,white);text(g,87,52,"/3",1,white);
-  number(g,116,52,game.emergencyTime,1,white);
+  rect(g,8,68,150,20,col(75,55,45));
+  text(g,14,73,"EMERGENCY",1,col(255,205,80));
+  number(g,77,73,game_emergency_progress(),1,white);text(g,87,73,"/3",1,white);
+  number(g,116,73,game.emergencyTime,1,white);
  }
  if(menu)menu_panel(g,white);
  if(menu && helpPage==1){
@@ -292,8 +292,8 @@ void ui_draw(GSGLOBAL *g){
   text(g,130,370,"CROSS / CIRCLE: BACK",2,green);
  }
  if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,170,68,405,20,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,180,73,game_disease_announcement(game.eventNotice-8),1,white);else if(game.eventNotice<8)text(g,180,73,events[game.eventNotice],1,white);else if(game.eventNotice>=14&&game.eventNotice<=20)text(g,180,73,events[game.eventNotice],1,white);}
-  if(!menu && (game_queue_count(2)>=4||game_queue_count(3)>=4)){rect(g,145,72,495,22,col(105,55,35));text(g,158,79,game_queue_count(2)>=4?"QUEUE: DIAGNOSIS BUSY - ADD ROOM OR STAFF":"QUEUE: TREATMENT BUSY - ADD ROOM OR STAFF",2,col(255,225,170));}
-  else if(!menu && game_cleanliness()<55){rect(g,190,72,450,22,col(95,65,35));text(g,205,79,"DIRTY HOSPITAL: HIRE / CHECK JANITOR",2,col(255,225,170));}
+  if(!menu && (game_queue_count(2)>=4||game_queue_count(3)>=4)){rect(g,65,92,510,20,col(105,55,35));text(g,78,97,game_queue_count(2)>=3?"CLINIC OVERLOADED: ADD DIAGNOSIS CAPACITY":"WARD OVERLOADED: ADD TREATMENT CAPACITY",1,col(255,225,170));}
+  else if(!menu && game_cleanliness()<55){rect(g,65,92,510,20,col(95,65,35));text(g,78,97,"CLEANLINESS LOW: PATIENT SATISFACTION AND ROOM QUALITY FALL",1,col(255,225,170));}
  /* Non-blocking, one-shot tips. Timers use frames, not simulation speed. */
  if(!menu && !game.paused){
   if(tipFrames>0 && --tipFrames==0)tip=-1;
@@ -307,8 +307,8 @@ void ui_draw(GSGLOBAL *g){
   }
   if(tip>=0){
    static const char *tips[]={"TIP: BUILD A RECEPTION FIRST","TIP: ADD A CLINIC AFTER RECEPTION","TIP: QUEUE GROWING - HIRE STAFF","TIP: WATCH PATIENT PATIENCE"};
-   rect(g,115,100,410,24,col(35,65,78));text(g,125,107,tips[tip],2,white);
-   text(g,472,107,"O: CLOSE",1,white);
+   rect(g,115,122,410,24,col(35,65,78));text(g,125,129,tips[tip],2,white);
+   text(g,472,129,"O: CLOSE",1,white);
   }
  }
  if(note_time>0){
