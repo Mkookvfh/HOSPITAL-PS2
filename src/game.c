@@ -227,8 +227,9 @@ static int diagnosis_step_duration(const Patient *p,const StaffMember *worker){
  if(game.researchMask&(1<<8))work--;
  return work<2?2:work;
 }
-static int treatment_failure_chance(int fatigue,int skill,int confidence,int forced){
+static int treatment_failure_chance(int fatigue,int skill,int confidence,int forced,int roomLevel){
  int chance=2+fatigue/18-skill/20+(100-confidence)/12;
+ chance-=roomLevel*3;
  if(forced)chance+=10+(100-confidence)/5;
  if(chance<0)chance=0;if(chance>35)chance=35;return chance;
 }
@@ -286,6 +287,8 @@ static void staff_begin_tick(StaffMember *staff,int nurse){
   else if(staff[i].state==STAFF_RESTING){
    int arrived=lounge_step(&extra[i],nurse,i);
    int recovery=arrived==1?5:(arrived<0?1:0);
+   if(arrived==1){staff[i].happiness+=2;if(staff[i].happiness>100)staff[i].happiness=100;}
+   else if(arrived<0&&game.tick%8==0&&staff[i].happiness>0)staff[i].happiness--;
    staff[i].fatigue-=recovery;if(staff[i].fatigue<0)staff[i].fatigue=0;
    if(staff[i].fatigue<=30){staff[i].state=STAFF_IDLE;extra[i].restingAtLounge=0;}
   }
@@ -555,7 +558,7 @@ void game_step(void){
    if(((game.nurse_extra[si].specialty==1&&p->severity<=2)||(game.nurse_extra[si].specialty==2&&p->severity>=3))&&target>2)target--;
    staff_worked(game.nurse_staff,si);
    if(++p->wait>=target){
-    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence,p->diagnosisForced)){
+    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence,p->diagnosisForced,game.level[roomType-1])){
      retryTicks[slot]=18;p->wait=0;reputation_change(-1);if(p->satisfaction>8)p->satisfaction-=8;patient_mood(p);
     }else{
      retryTicks[slot]=0;
