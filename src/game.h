@@ -67,10 +67,10 @@ int game_patient_spawn_interval(void);
 int game_patient_uses(int x,int y);
 int game_queue_room(int slot); /* room tile index + 1, zero when not queued */
 int game_patient_treating(int slot);
-int game_queue_count(int roomType);
+int game_queue_count(int roomType); /* room type: clinic diagnosis=2, ward treatment=3 */
 int game_patient_happiness(int slot); /* true only while assigned staff is treating this patient */
 const char *game_disease_name(int disease);
-int game_disease_room(int disease); /* tile type: clinic=2, ward=3 */
+int game_disease_room(int disease); /* treatment room tile type: ward=3 */
 int game_disease_base_time(int disease);
 int game_disease_reward(int disease);
 int game_disease_contagious(int disease);
