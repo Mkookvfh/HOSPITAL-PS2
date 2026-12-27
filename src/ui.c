@@ -21,7 +21,7 @@ static int tip=-1,tipFrames=0;
 static u32 prev=0;
 static int researchChoice=0,lastTech=-1,trainingSpecialty[2]={0,0};
 /* Specialty colors: general gray, diagnosis/ward green, research/support blue. */
-static unsigned int specialty_color(int spec){return spec==1?col(100,220,170):spec==2?col(110,185,255):col(205,210,220);}
+static u64 specialty_color(int spec){return spec==1?col(100,220,170):spec==2?col(110,185,255):col(205,210,220);}
 
 int ui_menu_open(void){return menu;}
 static void notify(Note n){note=n;note_time=150;}
