@@ -69,7 +69,7 @@ int main(void){
    if(gs_queue_now>gs_queue_peak)gs_queue_peak=gs_queue_now;
    u64 qc=gs_queue_now>=90?col(255,85,75):gs_queue_now>=70?col(255,205,80):col(120,220,190);
    label(g,8,68,"GS",1,Z_HUD,qc);number(g,25,68,gs_queue_now,1,qc);label(g,39,68,"%",1,Z_HUD,qc);
-   label(g,53,68,"MAX",1,Z_HUD,col(190,205,215));number(g,83,68,gs_queue_peak,1,Z_HUD,col(190,205,215));
+   label(g,53,68,"MAX",1,Z_HUD,col(190,205,215));number(g,83,68,gs_queue_peak,1,col(190,205,215));
    label(g,97,68,"%",1,Z_HUD,col(190,205,215));
   }
   gsKit_queue_exec(g);gsKit_sync_flip(g);gsKit_TexManager_nextFrame(g);
