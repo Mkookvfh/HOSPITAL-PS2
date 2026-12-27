@@ -227,8 +227,9 @@ static int diagnosis_step_duration(const Patient *p,const StaffMember *worker){
  if(game.researchMask&(1<<8))work--;
  return work<2?2:work;
 }
-static int treatment_failure_chance(int fatigue,int skill,int confidence){
+static int treatment_failure_chance(int fatigue,int skill,int confidence,int forced){
  int chance=2+fatigue/18-skill/20+(100-confidence)/12;
+ if(forced)chance+=10+(100-confidence)/5;
  if(chance<0)chance=0;if(chance>35)chance=35;return chance;
 }
 static void staff_skill_up(StaffMember *staff,int index){
@@ -311,6 +312,7 @@ ActionResult game_force_treatment(void){
  best->stage=2;best->wait=0;best->queue=0;best->diagnosisProgress=0;
  best->diagnosisForced=1;best->ticket=ticket_next();
  queue_room_set(best,0);
+ audio_play(SFX_FORCE);
  return ACT_OK;
 }
 static int staff_assign(StaffMember *staff,int nurse,Patient *p){
@@ -541,6 +543,7 @@ void game_step(void){
    if(p->diagnosisSteps>=game_disease_diagnosis_steps(p->disease)&&
       p->diagnosisConfidence>=game_disease_diagnosis_threshold(p->disease)){
     staff_release_patient(p);p->stage=2;p->wait=0;p->queue=0;p->ticket=ticket_next();
+    audio_play(SFX_DIAG_READY);
    }
   }else if(p->stage==2){
    int roomType=3;
@@ -552,7 +555,7 @@ void game_step(void){
    if(((game.nurse_extra[si].specialty==1&&p->severity<=2)||(game.nurse_extra[si].specialty==2&&p->severity>=3))&&target>2)target--;
    staff_worked(game.nurse_staff,si);
    if(++p->wait>=target){
-    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence)){
+    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence,p->diagnosisForced)){
      retryTicks[slot]=18;p->wait=0;reputation_change(-1);if(p->satisfaction>8)p->satisfaction-=8;patient_mood(p);
     }else{
      retryTicks[slot]=0;
