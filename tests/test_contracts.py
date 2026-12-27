@@ -28,6 +28,8 @@ class RegressionContracts(unittest.TestCase):
         cls.queue = (ROOT / "src/patient_queue.c").read_text()
         cls.game = (ROOT / "src/game.c").read_text()
         cls.save = (ROOT / "src/save.c").read_text()
+        cls.render3d = (ROOT / "src/render3d.c").read_text()
+        cls.ui = (ROOT / "src/ui.c").read_text()
 
     def test_fifo_processes_lowest_ticket_first(self):
         step = function_body(self.patient, "void patient_step(void)")
@@ -58,6 +60,30 @@ class RegressionContracts(unittest.TestCase):
         step = function_body(self.patient, "void patient_step(void)")
         self.assertIn("game.doctor_extra[si].specialty==2", step)
         self.assertIn("game.research++", step)
+
+
+    def test_camera_orbit_is_damped_for_extended_play(self):
+        update = function_body(self.render3d, "void camera_update(void)")
+        self.assertIn("orbit_input*0.78f", update.replace(" ", ""))
+        self.assertIn("desired==0.0f?0.22f:0.14f", update.replace(" ", ""))
+        self.assertIn("desired*orbit_velocity<0.0f)response=0.32f", update.replace(" ", ""))
+        self.assertIn("angle+=orbit_velocity", update)
+
+    def test_camera_pan_remains_screen_relative_after_rotation(self):
+        update = function_body(self.render3d, "void camera_update(void)")
+        compact = update.replace(" ", "")
+        self.assertIn("pan_x=clampf(pan_x+screen_right*cam_c+screen_down*cam_s", compact)
+        self.assertIn("pan_y=clampf(pan_y-screen_right*cam_s+screen_down*cam_c", compact)
+        self.assertIn("floatspeed=0.090f/scale", compact)
+        self.assertIn("pan_response=0.34f", compact)
+        self.assertIn("pan_response=0.38f", compact)
+
+    def test_camera_pan_and_cursor_input_do_not_conflict(self):
+        input_body = function_body(self.ui, "void ui_input(u32 buttons)")
+        self.assertIn("if(pan&&!layoutMode)", input_body)
+        self.assertIn("camera_pan(sx,sy);return;", input_body)
+        self.assertIn("camera_cursor_moved()", self.ui)
+        self.assertIn("camera_cursor_turn()", self.ui)
 
     def test_all_legacy_save_versions_are_recognized(self):
         for version in range(1, 17):
