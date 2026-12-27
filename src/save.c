@@ -90,7 +90,8 @@ typedef struct { SaveV9 base; int researchMask,researchProject; } SaveV10;
 typedef struct { SaveV10 base; int seenTips; } SaveV11;
 typedef struct { int confidence,steps,progress,forced; } PatientDiagnosisV12;
 typedef struct { SaveV11 base; PatientDiagnosisV12 diagnosis[MAX_PAT]; } SaveV12;
-typedef union { SaveV12 v12;SaveV11 v11;SaveV10 v10;SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;SaveV9 v9;unsigned char raw[SAVE_SIZE]; } SaveFile;
+typedef struct { SaveV12 base; int doctorSpec[MAX_STAFF],nurseSpec[MAX_STAFF]; } SaveV13;
+typedef union { SaveV13 v13;SaveV12 v12;SaveV11 v11;SaveV10 v10;SaveV1 v1;SaveV2 v2;SaveV3 v3;SaveV4 v4;SaveV5 v5;SaveV6 v6;SaveV7 v7;SaveV8 v8;SaveV9 v9;unsigned char raw[SAVE_SIZE]; } SaveFile;
 _Static_assert(sizeof(SaveV1)==576,"v1 save layout changed");
 _Static_assert(sizeof(SaveV2)==644,"v2 save layout changed");
 _Static_assert(sizeof(SaveV3)<=SAVE_SIZE,"v3 save exceeds buffer");
@@ -101,6 +102,7 @@ _Static_assert(sizeof(SaveV7)<=SAVE_V7_SIZE,"v7 save exceeds legacy buffer");
 _Static_assert(sizeof(SaveV9)<=SAVE_SIZE,"v9 save exceeds buffer");
 _Static_assert(sizeof(SaveV8)<=SAVE_SIZE,"v8 save exceeds buffer");
 _Static_assert(sizeof(SaveV12)<=SAVE_SIZE,"v12 save exceeds buffer");
+_Static_assert(sizeof(SaveV13)<=SAVE_SIZE,"v13 save exceeds buffer");
 _Static_assert(sizeof(SaveFile)==SAVE_SIZE,"save buffer size changed");
 
 static SaveFile data __attribute__((aligned(64)));
@@ -134,7 +136,7 @@ int save_game(int music_on){
  if(mcMkDir(0,0,DIR)<0)return 0;
  int r=syncmc();if(r!=sceMcResSucceed&&r!=sceMcResNoEntry)return 0;
  memset(&data,0,sizeof(data));SaveV8 *s=&data.v8;
- s->magic=MAGIC;s->version=12;data.v11.seenTips=game.seenTips;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;data.v10.researchMask=game.researchMask;data.v10.researchProject=game.researchProject;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
+ s->magic=MAGIC;s->version=13;for(int i=0;i<MAX_STAFF;i++){data.v13.doctorSpec[i]=game.doctor_extra[i].specialty;data.v13.nurseSpec[i]=game.nurse_extra[i].specialty;}data.v11.seenTips=game.seenTips;data.v9.tech=game.tech;data.v9.researchTime=game.researchTime;data.v10.researchMask=game.researchMask;data.v10.researchProject=game.researchProject;s->money=game.money;s->doctors=game.doctors;s->nurses=game.nurses;
  s->treated=game.treated;s->px=game.px;s->py=game.py;s->mode=game.mode;s->spawn=game.spawn;s->fast=game.fast;
  s->research=game.research;s->music=music_on;memcpy(s->level,game.level,sizeof(game.level));
  s->reputation=game.reputation;s->angry=game.angry;s->eventWait=game.eventWait;s->outage=game.outage;
@@ -260,7 +262,7 @@ int load_game(int *music_on){
   SaveV7 old=data.v7;memset(&data,0,sizeof(data));SaveV8 *v=&data.v8;memcpy(v,&old,sizeof(old));v->version=8;
  }else if(n==SAVE_SIZE&&data.v8.magic==MAGIC&&data.v8.version==8){if(data.v8.checksum!=checksum(&data,SAVE_SIZE))return 0;
   data.v9.tech=0;data.v9.researchTime=0;
- }else if(n==SAVE_SIZE&&data.v9.base.magic==MAGIC&&(data.v9.base.version==9||data.v9.base.version==10||data.v9.base.version==11||data.v9.base.version==12)){
+ }else if(n==SAVE_SIZE&&data.v9.base.magic==MAGIC&&(data.v9.base.version==9||data.v9.base.version==10||data.v9.base.version==11||data.v9.base.version==12||data.v9.base.version==13)){
   if(data.v9.base.checksum!=checksum(&data,SAVE_SIZE))return 0;
   if(data.v9.base.version==9){
    int old=data.v9.tech,left=data.v9.researchTime;
@@ -276,13 +278,14 @@ int load_game(int *music_on){
    else if(project!=-1)return 0;
   }
  }else return 0;
- if(data.v8.version!=9&&data.v8.version!=10&&data.v8.version!=11&&data.v8.version!=12){data.v9.tech=0;data.v9.researchTime=0;data.v10.researchMask=0;data.v10.researchProject=-1;}
+ if(data.v8.version!=9&&data.v8.version!=10&&data.v8.version!=11&&data.v8.version!=12&&data.v8.version!=13){data.v9.tech=0;data.v9.researchTime=0;data.v10.researchMask=0;data.v10.researchProject=-1;}
  SaveV8 *s=&data.v8;if(!valid(s))return 0;
- if((s->version==11||s->version==12) && (data.v11.seenTips<0||data.v11.seenTips>31))return 0;
- if(s->version==12)for(int i=0;i<MAX_PAT;i++){
+ if((s->version==11||s->version==12||s->version==13) && (data.v11.seenTips<0||data.v11.seenTips>31))return 0;
+ if(s->version>=12)for(int i=0;i<MAX_PAT;i++){
   PatientDiagnosisV12 *d=&data.v12.diagnosis[i];
   if(d->confidence<0||d->confidence>100||d->steps<0||d->steps>2||d->progress<0||d->progress>16||d->forced<0||d->forced>1)return 0;
  }
+ if(s->version==13)for(int i=0;i<MAX_STAFF;i++)if(data.v13.doctorSpec[i]<0||data.v13.doctorSpec[i]>=SPECIALTIES||data.v13.nurseSpec[i]<0||data.v13.nurseSpec[i]>=SPECIALTIES)return 0;
  game.seenTips=(s->version==11||s->version==12)?data.v11.seenTips:31;
  game.tech=data.v9.tech;game.researchTime=data.v9.researchTime;game.researchMask=data.v10.researchMask;game.researchProject=data.v10.researchProject;
  game.money=s->money;game.doctors=s->doctors;game.nurses=s->nurses;game.treated=s->treated;
@@ -294,7 +297,7 @@ int load_game(int *music_on){
  memcpy(game.broken,s->broken,sizeof(game.broken));
  for(int i=0;i<MAX_PAT;i++){
   restore_patient_v8(&game.pat[i],&s->patients[i]);
-  if(s->version==12){
+  if(s->version>=12){
    game.pat[i].diagnosisConfidence=data.v12.diagnosis[i].confidence;
    game.pat[i].diagnosisSteps=data.v12.diagnosis[i].steps;
    game.pat[i].diagnosisProgress=data.v12.diagnosis[i].progress;
@@ -306,5 +309,9 @@ int load_game(int *music_on){
  }
  memcpy(game.doctor_staff,s->doctor_staff,sizeof(game.doctor_staff));memcpy(game.nurse_staff,s->nurse_staff,sizeof(game.nurse_staff));
  game.janitors=s->janitors;memcpy(game.janitor,s->janitor,sizeof(game.janitor));memcpy(game.dirt,s->dirt,sizeof(game.dirt));game_queue_reset();
+ for(int i=0;i<MAX_STAFF;i++){
+  game.doctor_extra[i].specialty=s->version==13?data.v13.doctorSpec[i]:0;
+  game.nurse_extra[i].specialty=s->version==13?data.v13.nurseSpec[i]:0;
+ }
  *music_on=!!s->music;audio_play(SFX_SAVE);return 1;
 }
