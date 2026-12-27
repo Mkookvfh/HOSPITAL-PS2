@@ -198,9 +198,13 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   return;
  }else if(t>=6&&t<=8){
   int base=t-5;
+  int ax,ay;
+  if(game_room_anchor(x,y,&ax,&ay)&&x==ax+1&&y==ay+1&&(base==2||base==3)){
+   room(g,x,y,base);return; /* second service station */
+  }
   floor_tile(g,x,y,base==1?255:base==2?190:255,base==1?224:base==2?239:214,base==1?178:base==2?235:222);
   /* Additional furnishing on the extension tile. */
-  int ax,ay;game_room_anchor(x,y,&ax,&ay);
+  game_room_anchor(x,y,&ax,&ay);
   if(x==ax+1&&y==ay){
    box(g,x+.18f,y+.18f,x+.78f,y+.45f,0,.32f,155,180,185);
    box(g,x+.25f,y+.20f,x+.68f,y+.40f,.32f,.42f,80,150,170);
