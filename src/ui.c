@@ -183,7 +183,7 @@ static void hospital_status_bar(GSGLOBAL *g){
  text(g,252,50,"พยาบาล",1,white);number(g,329,50,game.nurses,1,green);
  text(g,370,50,"สบาย",1,white);number(g,414,50,game_room_comfort(),1,game_room_comfort()<45?gold:green);
  text(g,470,50,"ผี",1,white);text(g,500,50,ghost?"พบแล้ว":"ไม่มี",1,ghost?col(135,245,235):green);
- if(ghost){text(g,520,50,"กำลังใจ",1,col(255,175,100));}
+  text(g,575,50,"ยาก",1,white);number(g,612,50,game_difficulty()+1,1,game_difficulty()>=2?red:gold);
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
  static const char *names[7]={"ต้อนรับ","ตรวจ","รักษา","พัก","ต้นไม้","ม้านั่ง","โคมไฟ"};
