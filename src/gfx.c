@@ -1,7 +1,6 @@
 #include "gfx.h"
 #include "thai_font.h"
 
-/* Decode UTF-8 code points; unsupported characters use a readable fallback. */
 static unsigned int utf8_next(const unsigned char **p){
  unsigned int c=*(*p)++;
  if(c<0x80)return c;
@@ -18,18 +17,25 @@ static void draw_glyph(GSGLOBAL *g,int x,int y,unsigned int cp,int scale,int z,u
   if(rows[r]&(1<<(9-k)))gsKit_prim_sprite(g,x+k*scale,y+r*scale,x+(k+1)*scale,y+(r+1)*scale,z,color);
 }
 void label(GSGLOBAL *g,int x,int y,const char *s,int scale,int z,u64 c){
- if(scale>1)scale=1;\n const unsigned char *p=(const unsigned char*)s;int origin=x,last_x=x,above=0;
+ if(scale>1)scale=1;
+ const unsigned char *p=(const unsigned char*)s;
+ int origin=x,last_x=x,above=0;
  while(*p){
   unsigned int cp=utf8_next(&p);
-  if(cp=='\\n'){x=origin;y+=14*scale;last_x=x;above=0;continue;}
+  if(cp=='\n'){x=origin;y+=14*scale;last_x=x;above=0;continue;}
   if(thai_mark(cp)){
    int yy=y-((cp>=0x0e38&&cp<=0x0e3a)?-5:(above?8:4))*scale;
-   draw_glyph(g,last_x,yy,cp,scale,z,c);above++;
-  }else{draw_glyph(g,x,y,cp,scale,z,c);last_x=x;x+=11*scale;above=0;}
+   draw_glyph(g,last_x,yy,cp,scale,z,c);
+   above++;
+  }else{
+   draw_glyph(g,x,y,cp,scale,z,c);
+   last_x=x;x+=11*scale;above=0;
+  }
  }
 }
 void number(GSGLOBAL *g,int x,int y,int n,int scale,u64 c){
- if(scale>1)scale=1;\n char s[12];int i=0;if(n<0)n=0;
+ if(scale>1)scale=1;
+ char s[12];int i=0;if(n<0)n=0;
  do{s[i++]='0'+n%10;n/=10;}while(n&&i<10);
  for(int j=0;j<i/2;j++){char t=s[j];s[j]=s[i-1-j];s[i-1-j]=t;}
  s[i]=0;label(g,x,y,s,scale,Z_HUD,c);
