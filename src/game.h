@@ -26,6 +26,7 @@ typedef struct {
  int active,x,y,stage,wait,tx,ty,disease;
  int severity,patience,wealth,vip,ticket,queue;
  int satisfaction,mood,scene; /* 0 calm, 1 happy, 2 unhappy, 3 angry */
+ int diagnosisConfidence,diagnosisSteps,diagnosisProgress,diagnosisForced;
 } Patient;
 
 typedef enum { STAFF_IDLE=0, STAFF_TREATING=1, STAFF_RESTING=2, STAFF_TRAINING=3 } StaffState;
@@ -53,7 +54,7 @@ typedef struct {
 
 typedef enum {
  ACT_OK, ACT_NO_MONEY, ACT_NO_RESEARCH, ACT_MAX, ACT_PATIENT_HERE,
- ACT_NEED_CLINIC, ACT_BLOCKED
+ ACT_NEED_CLINIC, ACT_BLOCKED, ACT_NO_PATIENT
 } ActionResult;
 
 extern Game game;
@@ -79,6 +80,8 @@ const char *game_disease_treatment(int disease);
 const char *game_disease_announcement(int disease);
 const char *game_patient_bark(int slot);
 int game_disease_diagnostic_mask(int disease);
+int game_disease_diagnosis_threshold(int disease);
+int game_disease_diagnosis_steps(int disease);
 int game_disease_cost(int disease);
 int game_disease_severity(int disease);
 int game_disease_patience_drain(int disease);
@@ -109,4 +112,5 @@ ActionResult game_upgrade(int room);
 int game_upgrade_money(int room);
 int game_upgrade_research(int room);
 int game_repair(void);
+ActionResult game_force_treatment(void); /* sends the oldest diagnosis patient to treatment */
 #endif
