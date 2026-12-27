@@ -18,7 +18,7 @@ static void draw_glyph(GSGLOBAL *g,int x,int y,unsigned int cp,int scale,int z,u
   if(rows[r]&(1<<(9-k)))gsKit_prim_sprite(g,x+k*scale,y+r*scale,x+(k+1)*scale,y+(r+1)*scale,z,color);
 }
 void label(GSGLOBAL *g,int x,int y,const char *s,int scale,int z,u64 c){
- const unsigned char *p=(const unsigned char*)s;int origin=x,last_x=x,above=0;
+ if(scale>1)scale=1;\n const unsigned char *p=(const unsigned char*)s;int origin=x,last_x=x,above=0;
  while(*p){
   unsigned int cp=utf8_next(&p);
   if(cp=='\\n'){x=origin;y+=14*scale;last_x=x;above=0;continue;}
@@ -29,7 +29,7 @@ void label(GSGLOBAL *g,int x,int y,const char *s,int scale,int z,u64 c){
  }
 }
 void number(GSGLOBAL *g,int x,int y,int n,int scale,u64 c){
- char s[12];int i=0;if(n<0)n=0;
+ if(scale>1)scale=1;\n char s[12];int i=0;if(n<0)n=0;
  do{s[i++]='0'+n%10;n/=10;}while(n&&i<10);
  for(int j=0;j<i/2;j++){char t=s[j];s[j]=s[i-1-j];s[i-1-j]=t;}
  s[i]=0;label(g,x,y,s,scale,Z_HUD,c);
