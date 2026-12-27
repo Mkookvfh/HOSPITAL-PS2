@@ -101,8 +101,10 @@ void ui_input(u32 buttons){
   else if(cursor_repeat>0)cursor_repeat--;
   else{move_cursor(buttons);cursor_repeat=5;}
  }else cursor_repeat=0;
- if((hit & PAD_L2) && !(buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT))){camera_rotate(1);audio_play(SFX_MOVE);}
- if(hit & PAD_R2){camera_rotate(-1);audio_play(SFX_MOVE);}
+ /* Hold either trigger to orbit. L2 + D-pad is reserved for panning. */
+ int orbit=((buttons & PAD_L2)?1:0)-((buttons & PAD_R2)?1:0);
+ if(orbit)camera_rotate(orbit);
+ if(hit & (PAD_L2|PAD_R2))audio_play(SFX_MOVE);
  if(hit & PAD_SQUARE){camera_zoom();audio_play(SFX_MOVE);}
  if(hit & PAD_L1){game.mode=(game.mode+3)%4;audio_play(SFX_MOVE);}
  if(hit & PAD_R1){game.mode=(game.mode+1)%4;audio_play(SFX_MOVE);}
