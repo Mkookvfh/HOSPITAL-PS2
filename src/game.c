@@ -14,19 +14,38 @@ int game_room_comfort(void){
  return v>100?100:v;
 }
 /* Local prestige: upgrades, dedicated adjacent decor, cleanliness and condition. */
-int game_room_prestige(int x,int y){
+/* Tile 1..3 is a room anchor. 6..8 are its 2x2 footprint.
+   4 is lounge; 5,9,10 are independent decorations. */
+int game_room_anchor(int x,int y,int *ax,int *ay){
  if(x<0||x>=W||y<0||y>=H)return 0;
  int t=game.tile[y][x];
- if(t<1||t>4)return 0;
+ if(t>=1&&t<=4){if(ax)*ax=x;if(ay)*ay=y;return t;}
+ if(t<6||t>8)return 0;
+ int base=t-5;
+ for(int dy=0;dy<=1;dy++)for(int dx=0;dx<=1;dx++){
+  int a=x-dx,b=y-dy;
+  if(a<0||b<0||a+1>=W||b+1>=H)continue;
+  if(game.tile[b][a]==base&&game.tile[b][a+1]==t&&game.tile[b+1][a]==t&&game.tile[b+1][a+1]==t){
+   if(ax)*ax=a;if(ay)*ay=b;return base;
+  }
+ }
+ return 0;
+}
+static int decor_tile(int t){return t==5||t==9||t==10;}
+int game_room_prestige(int x,int y){
+ int ax,ay,t=game_room_anchor(x,y,&ax,&ay);
+ if(!t)return 0;
+ int size=(ax+1<W&&game.tile[ay][ax+1]==t+5&&t<=3)?2:1;
  int score=1+(t<=ROOM_TYPES?game.level[t-1]:0),decor=0;
- static const int ox[4]={1,-1,0,0},oy[4]={0,0,1,-1};
- for(int k=0;k<4;k++){
-  int nx=x+ox[k],ny=y+oy[k];
-  if(nx>=0&&nx<W&&ny>=0&&ny<H&&game.tile[ny][nx]==5)decor++;
+ for(int yy=ay-1;yy<=ay+size;yy++)for(int xx=ax-1;xx<=ax+size;xx++){
+  if(xx<0||xx>=W||yy<0||yy>=H)continue;
+  if((xx>=ax&&xx<ax+size&&(yy==ay-1||yy==ay+size))||
+     (yy>=ay&&yy<ay+size&&(xx==ax-1||xx==ax+size)))if(decor_tile(game.tile[yy][xx]))decor++;
  }
  score+=decor>2?2:decor;
- if(game.dirt[y][x]>=35)score--;
- if(game.broken[y][x])score--;
+ if(size==2)score++;
+ if(game.dirt[ay][ax]>=35)score--;
+ if(game.broken[ay][ax])score--;
  return score<1?1:score>5?5:score;
 }
 int game_patient_retry_ticks(int slot){return slot>=0&&slot<MAX_PAT?retryTicks[slot]:0;}
@@ -109,7 +128,7 @@ const char *game_patient_bark(int slot){
  if(p->wait>18)return "WAIT";
  switch(p->disease){case DISEASE_MODERATE:return "HUH";case DISEASE_COMPLEX:return "PIXEL";case DISEASE_CRITICAL:return "ALERT";case DISEASE_BOUNCY:return "BOING";case DISEASE_WARD_ONLY:return "GLOW";default:return "OK";}
 }
-const int build_cost[5]={100,250,350,25,40};
+const int build_cost[7]={100,250,350,25,40,55,65};
 static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
@@ -134,7 +153,7 @@ int game_patient_uses(int x,int y){
  for(int i=0;i<MAX_PAT;i++){Patient *p=&game.pat[i];if(p->active&&((p->x==x&&p->y==y)||(p->tx==x&&p->ty==y)))return 1;}
  return 0;
 }
-static int floor_tile(int x,int y){return game.tile[y][x]==0||game.tile[y][x]==4||game.tile[y][x]==5;}
+static int floor_tile(int x,int y){return game.tile[y][x]==0||game.tile[y][x]==4||decor_tile(game.tile[y][x]);}
 /* Find the nearest unoccupied entry/corridor tile. Patients must not spawn
    on top of one another when several arrivals happen close together. */
 static int spawn_position(int *sx,int *sy){
@@ -597,7 +616,8 @@ void game_step(void){
  }
 }
 static int patient_on(int x,int y){return game_patient_uses(x,y);}
-ActionResult game_build(void){
+ActionResult game_build(void){return game_build_size(1);}
+ActionResult game_build_size(int size){
  int x=game.px,y=game.py,m=game.mode;
  if(m<0||m>4)return ACT_BLOCKED;
  if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
@@ -612,6 +632,96 @@ ActionResult game_sell(void){
  if(patient_on(x,y))return ACT_PATIENT_HERE;
  if(t==1&&game_room_count(1)==1&&(game_room_count(2)>0||game_room_count(3)>0))return ACT_NEED_CLINIC;
  game.tile[y][x]=0;game.broken[y][x]=0;game.money+=build_cost[t-1]/2;audio_play(SFX_SELL);return ACT_OK;
+}
+ActionResult game_hire(int nurse){
+ int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
+ if(*count>=MAX_STAFF)return ACT_MAX;
+ if(game.money<price)return ACT_NO_MONEY;
+ for(int i=0;i<MAX_STAFF;i++)if(!staff[i].active){staff[i].active=1;staff[i].fatigue=0;staff[i].state=STAFF_IDLE;staff[i].skill=50;staff[i].salary=nurse?60:80;staff[i].happiness=100;staff[i].training=0;memset(&staff_extra(nurse)[i],0,sizeof(StaffExtra));staff_extra(nurse)[i].x=staff_extra(nurse)[i].y=-1;break;}
+ game.money-=price;(*count)++;audio_play(SFX_HIRE);return ACT_OK;
+}
+ActionResult game_fire(int nurse){
+ int *count=nurse?&game.nurses:&game.doctors,refund=nurse?75:100;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
+ if(*count<=0)return ACT_MAX;
+ for(int i=MAX_STAFF-1;i>=0;i--)if(staff[i].active){
+  int *assignment=nurse?nursePatient:doctorPatient;
+  if(assignment[i]>=0&&assignment[i]<MAX_PAT){Patient *p=&game.pat[assignment[i]];if(p->active){p->wait=0;}}
+  assignment[i]=-1;
+  memset(&staff[i],0,sizeof(staff[i]));memset(&staff_extra(nurse)[i],0,sizeof(StaffExtra));(*count)--;game.money+=refund;audio_play(SFX_SELL);return ACT_OK;}
+ *count=0;return ACT_MAX;
+}
+int game_upgrade_money(int room){return 400*(game.level[room]+1);}
+int game_upgrade_research(int room){return 10*(game.level[room]+1);}
+ActionResult game_upgrade(int room){
+ if(room<0||room>=ROOM_TYPES)return ACT_BLOCKED;
+ if(game.level[room]>=MAX_LEVEL)return ACT_MAX;
+ if(room>0&&!(game.researchMask & (1<<3)))return ACT_NO_RESEARCH;
+ if(game.research<game_upgrade_research(room))return ACT_NO_RESEARCH;
+ if(game.money<game_upgrade_money(room))return ACT_NO_MONEY;
+ game.money-=game_upgrade_money(room);game.research-=game_upgrade_research(room);
+ game.level[room]++;audio_play(SFX_UPGRADE);return ACT_OK;
+}
+int game_repair(void){
+ int x=game.px,y=game.py;
+ if(!game.broken[y][x])return 0;
+ if(game.money<100)return -1;
+ game.money-=100;game.broken[y][x]=0;audio_play(SFX_REPAIR);return 1;
+}
+/* One project at a time. Research points earned from treatment still fund room upgrades. */
+static const char *project_names[TECH_COUNT]={
+ "DIAGNOSTICS","TRIAGE LAB","PATIENT CARE","WARD MEDICINE","WARD SYSTEMS","CARE NETWORK",
+ "MACHINE OPTICS","EFFICIENT MACHINES","SERVICE SYSTEMS","STAFF ACADEMY","STAFF WELLNESS","EXPERT TRAINING"};
+static const char *project_unlocks[TECH_COUNT]={
+ "BROWS + BOUNCY DISEASES","MODERATE CARE FASTER","ROUTINE CARE FASTER",
+ "PIXEL + MOON / ROOM UPGRADES","WARD CARE FASTER","WARD CARE FASTER",
+ "CRITICAL / FASTER MACHINES","DIAGNOSIS FASTER","ALL CARE FASTER",
+ "TRAINING +10 SKILL","STAFF FATIGUE REDUCED","TRAINING +15 SKILL"};
+const char *game_research_name(int t){return t>=0&&t<TECH_COUNT?project_names[t]:"INVALID PROJECT";}
+const char *game_research_unlock(int t){return t>=0&&t<TECH_COUNT?project_unlocks[t]:"";}
+int game_research_cost(int t){static const int v[TECH_COUNT]={200,300,400,350,450,550,500,600,700,650,750,850};return t>=0&&t<TECH_COUNT?v[t]:0;}
+int game_research_duration(int t){static const int v[TECH_COUNT]={30,40,50,45,55,65,60,70,80,75,85,95};return t>=0&&t<TECH_COUNT?v[t]:0;}
+int game_research_available(int t){
+ if(t<0||t>=TECH_COUNT||(game.researchMask&(1<<t)))return 0;
+ return t%3==0 || (game.researchMask&(1<<(t-1)));
+}
+ActionResult game_start_project(int t){
+ if(game.researchTime>0||!game_research_available(t))return ACT_BLOCKED;
+ int cost=game_research_cost(t);
+ if(game.money<cost)return ACT_NO_MONEY;
+ game.money-=cost;game.researchProject=t;game.researchTime=game_research_duration(t);
+ audio_play(SFX_UPGRADE);return ACT_OK;
+}
+ActionResult game_buy_research(void){
+ for(int t=0;t<TECH_COUNT;t++)if(game_research_available(t))return game_start_project(t);
+ return ACT_MAX;
+} if(m<0||m>6)return ACT_BLOCKED;
+ if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
+ if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
+ int n=(size==2&&(m==1||m==2))?2:1;
+ if(x+n>W||y+n>H)return ACT_BLOCKED;
+ for(int yy=y;yy<y+n;yy++)for(int xx=x;xx<x+n;xx++){
+  if(game.tile[yy][xx])return ACT_BLOCKED;
+  if(game_patient_uses(xx,yy))return ACT_PATIENT_HERE;
+ }
+ /* Keep the entrance anchor reachable from at least one side. */
+ if(n==2 && !((x>0&&floor_tile(x-1,y))||(y>0&&floor_tile(x,y-1))))return ACT_BLOCKED;
+ if(game.money<build_cost[m]*n*n)return ACT_NO_MONEY;
+ int t=m<5?m+1:m+4;
+ for(int yy=y;yy<y+n;yy++)for(int xx=x;xx<x+n;xx++)game.tile[yy][xx]=(xx==x&&yy==y)?t:t+5;
+ game.money-=build_cost[m]*n*n;audio_play(SFX_BUILD);return ACT_OK;
+}
+ActionResult game_sell(void){
+ int x=game.px,y=game.py,t=game.tile[y][x],ax=x,ay=y;
+ if(!t)return ACT_BLOCKED;
+ int room=game_room_anchor(x,y,&ax,&ay);
+ if(room)t=room;
+ int n=(room>=1&&room<=3&&ax+1<W&&game.tile[ay][ax+1]==room+5)?2:1;
+ for(int yy=ay;yy<ay+n;yy++)for(int xx=ax;xx<ax+n;xx++)if(game_patient_uses(xx,yy))return ACT_PATIENT_HERE;
+ if(t==1&&game_room_count(1)==1&&(game_room_count(2)>0||game_room_count(3)>0))return ACT_NEED_CLINIC;
+ int mode=t<=5?t-1:t-4;
+ if(mode<0||mode>=7)return ACT_BLOCKED;
+ for(int yy=ay;yy<ay+n;yy++)for(int xx=ax;xx<ax+n;xx++){game.tile[yy][xx]=0;game.broken[yy][xx]=0;}
+ game.money+=build_cost[mode]*n*n/2;audio_play(SFX_SELL);return ACT_OK;
 }
 ActionResult game_hire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
