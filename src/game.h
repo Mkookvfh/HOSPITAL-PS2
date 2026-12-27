@@ -62,7 +62,7 @@ typedef enum {
 } ActionResult;
 
 extern Game game;
-extern const int build_cost[5];
+extern const int build_cost[7];
 void game_init(void);
 void game_step(void);
 int game_room_count(int type);
@@ -113,6 +113,8 @@ const char *game_specialty_name(int nurse,int specialty);
 const char *game_staff_action(int state);
 void game_queue_reset(void);
 ActionResult game_build(void);
+ActionResult game_build_size(int size);
+int game_room_anchor(int x,int y,int *ax,int *ay);
 ActionResult game_sell(void);
 ActionResult game_hire(int nurse);
 ActionResult game_fire(int nurse);
