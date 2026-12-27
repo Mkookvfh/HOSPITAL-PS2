@@ -152,7 +152,9 @@ static u64 tab_color(int mode){
 }
 static void text(GSGLOBAL *g,int x,int y,const char *s,int size,u64 c){(void)size;label(g,x,y,s,1,Z_HUD,c);}
 static void top_bar(GSGLOBAL *g,u64 white){
- rect(g,0,0,640,42,col(25,43,59));\n rect(g,0,0,640,3,col(65,190,170));\n rect(g,8,5,125,34,col(32,76,82));
+ rect(g,0,0,640,42,col(25,43,59));
+ rect(g,0,0,640,3,col(65,190,170));
+ rect(g,8,5,125,34,col(32,76,82));
  text(g,12,8,"เงิน",2,white);number(g,55,8,game.money,2,col(80,220,145));
  text(g,155,8,"แพทย์",2,white);number(g,185,8,game.doctors,2,white);
  text(g,215,8,"พยาบาล",2,white);number(g,260,8,game.nurses,2,white);
@@ -185,7 +187,8 @@ static void hospital_status_bar(GSGLOBAL *g){
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
  static const char *names[7]={"ต้อนรับ","ตรวจ","รักษา","พัก","ต้นไม้","ม้านั่ง","โคมไฟ"};
- rect(g,0,410,640,38,col(25,43,59));\n rect(g,0,410,640,2,col(65,190,170));
+ rect(g,0,410,640,38,col(25,43,59));
+ rect(g,0,410,640,2,col(65,190,170));
  for(int i=0;i<7;i++){
   int x=5+i*82;
   rect(g,x,416,78,25,i==game.mode?tab_color(i):col(55,75,85));
