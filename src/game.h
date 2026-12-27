@@ -39,6 +39,9 @@ typedef struct { int active,x,y,fatigue; } Janitor;
 typedef struct {
  unsigned char tile[H][W];
  unsigned char broken[H][W];
+ /* Interior layout: object 0=empty, 1=service, 2=plant, 3=bench, 4=lamp.
+    Door is stored on its interior tile: 1=N, 2=E, 3=S, 4=W. */
+ unsigned char furniture[H][W],rotation[H][W],door[H][W];
  Patient pat[MAX_PAT];
  int money,doctors,nurses,treated;
  StaffMember doctor_staff[MAX_STAFF],nurse_staff[MAX_STAFF];
@@ -113,6 +116,8 @@ const char *game_specialty_name(int nurse,int specialty);
 const char *game_staff_action(int state);
 void game_queue_reset(void);
 ActionResult game_build(void);
+ActionResult game_layout_edit(int tool,int rotation);
+int game_layout_big(int x,int y);
 ActionResult game_build_size(int size);
 int game_room_anchor(int x,int y,int *ax,int *ay);
 ActionResult game_sell(void);
