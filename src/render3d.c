@@ -679,9 +679,12 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  }
  if(p->stage==1){
   u64 dxColor=col(90,175,245);
-  label(g,s.x-18,s.y-49,"DX",1,Z_OVERLAY+4,dxColor);
+  label(g,s.x-18,s.y-49,"DIAG",1,Z_OVERLAY+4,dxColor);
   world_number(g,s.x-3,s.y-49,p->diagnosisConfidence,1,Z_OVERLAY+4,col(245,250,255));
   label(g,s.x+18,s.y-49,"%",1,Z_OVERLAY+4,dxColor);
+   int need=game_disease_diagnosis_threshold(p->disease);
+   label(g,s.x-16,s.y-28,p->diagnosisConfidence>=need?"READY":"NEEDS",1,Z_OVERLAY+4,p->diagnosisConfidence>=need?col(95,235,155):col(255,205,95));
+   if(p->diagnosisConfidence<need){world_number(g,s.x+12,s.y-28,need,1,Z_OVERLAY+4,col(255,225,155));label(g,s.x+21,s.y-28,"%",1,Z_OVERLAY+4,col(255,225,155));}
   gsKit_prim_sprite(g,s.x-18,s.y-39,s.x+18,s.y-35,Z_OVERLAY+3,col(25,40,55));
   /* Completed diagnostic steps, shown separately from confidence. */
   int steps=game_disease_diagnosis_steps(p->disease);
@@ -799,7 +802,7 @@ void world_draw(GSGLOBAL *g){
    room(g,x,y,game.tile[y][x]);
    if(game.tile[y][x]>=1&&game.tile[y][x]<=4){int prestige=game_room_prestige(x,y);
     Point pr=project(x+.82f,y+.12f,1.02f);
-    world_number(g,pr.x-3,pr.y,prestige,1,Z_OVERLAY+3,
+    label(g,pr.x-8,pr.y,"P",1,Z_OVERLAY+3,col(245,245,245));world_number(g,pr.x-1,pr.y,prestige,1,Z_OVERLAY+3,
       prestige>=4?col(95,245,150):prestige>=2?col(255,210,90):col(205,205,205));}
    if(game.tile[y][x]<=ROOM_TYPES){Point lv=project(x+.5f,y+.12f,1.02f);world_number(g,lv.x-3,lv.y,game.level[game.tile[y][x]-1]+1,2,Z_OVERLAY+3,col(255,225,95));}
    if(game.broken[y][x]){
