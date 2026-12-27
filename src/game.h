@@ -105,6 +105,7 @@ int game_research_cost(int tech);
 int game_research_duration(int tech);
 int game_cleanliness(void);
 int game_room_comfort(void);
+int game_room_prestige(int x,int y);
 int game_ghost(int *x,int *y);
 int game_janitor_hire(void);
 ActionResult game_staff_train(int nurse,int specialty);
