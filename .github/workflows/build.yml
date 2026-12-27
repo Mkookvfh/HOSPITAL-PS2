@@ -31,6 +31,10 @@ jobs:
         run: |
           gcc -std=c99 -Wall -Wextra -Isrc tests/test_fifo.c src/patient_queue.c -o /tmp/hospital-fifo-tests
           /tmp/hospital-fifo-tests
+      - name: Run Save V1-V16 binary migration fixtures
+        run: |
+          gcc -std=c99 -Wall -Wextra -Itests/ps2_stubs -Isrc tests/test_save_fixtures.c -o /tmp/hospital-save-fixtures
+          /tmp/hospital-save-fixtures
       - name: Run FIFO, Tick and Save regression contracts
         run: python3 tests/test_contracts.py
       - name: Compile

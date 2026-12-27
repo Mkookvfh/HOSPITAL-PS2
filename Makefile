@@ -14,6 +14,8 @@ test:
 	/tmp/hospital-room-tests
 	gcc -std=c99 -Wall -Wextra -Isrc tests/test_fifo.c src/patient_queue.c -o /tmp/hospital-fifo-tests
 	/tmp/hospital-fifo-tests
+	gcc -std=c99 -Wall -Wextra -Itests/ps2_stubs -Isrc tests/test_save_fixtures.c -o /tmp/hospital-save-fixtures
+	/tmp/hospital-save-fixtures
 	python3 tests/test_contracts.py
 
 $(EE_OBJS): $(wildcard src/*.h) Makefile
