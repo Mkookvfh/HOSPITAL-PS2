@@ -106,8 +106,8 @@ void ui_input(u32 buttons){
  if(orbit)camera_rotate(orbit);
  if(hit & (PAD_L2|PAD_R2))audio_play(SFX_MOVE);
  if(hit & PAD_SQUARE){camera_zoom();audio_play(SFX_MOVE);}
- if(hit & PAD_L1){game.mode=(game.mode+3)%4;audio_play(SFX_MOVE);}
- if(hit & PAD_R1){game.mode=(game.mode+1)%4;audio_play(SFX_MOVE);}
+ if(hit & PAD_L1){game.mode=(game.mode+4)%5;audio_play(SFX_MOVE);}
+ if(hit & PAD_R1){game.mode=(game.mode+1)%5;audio_play(SFX_MOVE);}
  if(hit & PAD_CROSS){
   int repaired=game_repair();
   if(repaired>0){notify(NOTE_REPAIRED);return;}
@@ -141,14 +141,14 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,500,26,"WAGE",2,white);number(g,540,26,game_total_salary(),2,col(255,205,80));text(g,575,26,"CLN",2,white);number(g,603,26,game_cleanliness(),2,game_cleanliness()<55?col(255,90,75):col(100,220,170));
 }
 static void bottom_bar(GSGLOBAL *g,u64 white){
- static const char *names[4]={"TRIAGE","DIAG","TREAT","LOUNGE"};
+ static const char *names[5]={"TRIAGE","DIAG","TREAT","LOUNGE","DECOR"};
  rect(g,0,410,640,38,col(35,55,70));
- for(int i=0;i<4;i++){
-  int x=8+i*112;
-  rect(g,x,416,104,25,i==game.mode?tab_color(i):col(55,75,85));
+ for(int i=0;i<5;i++){
+  int x=8+i*100;
+  rect(g,x,416,94,25,i==game.mode?tab_color(i):col(55,75,85));
   text(g,x+5,422,names[i],2,white);
  }
- number(g,465,422,build_cost[game.mode],2,white);
+ number(g,520,422,build_cost[game.mode],2,white);
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"SAVE GAME","LOAD GAME","HIRE DOCTOR 200","HIRE NURSE 150","FIRE DOCTOR +100","FIRE NURSE +75","UP RECEPTION","UP DIAGNOSIS","UP TREATMENT","TRAIN DOCTOR 250","TRAIN NURSE 200","FORCE NEXT DIAGNOSIS","HIRE JANITOR 250","START NEXT RESEARCH","MUSIC","HELP","RESUME"};
