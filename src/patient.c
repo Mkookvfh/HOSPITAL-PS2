@@ -161,7 +161,7 @@ static int route(Patient *p,int type,int move,int staffAvailable){
  /* A patient already inside the requested room keeps the room while waiting. */
  if(service_type(p->x,p->y)==type){
   int ax,ay;game_room_anchor(p->x,p->y,&ax,&ay);
-  if(!game.broken[ay][ax]){
+  if(!game.broken[ay][ax]&&staffAvailable){
   p->tx=p->x;p->ty=p->y;p->queue=0;return 1;
   }
  }
