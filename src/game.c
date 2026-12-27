@@ -166,6 +166,18 @@ static int floor_tile(int x,int y){
  int t=game.tile[y][x];
  return t==0||t==4||((t>=7&&t<=8)&&!service_type(x,y));
 }
+/* Only the west edge of the lower-left interior tile is a doorway.
+   Single-tile rooms retain their original adjacent access. */
+static int can_cross(int x,int y,int nx,int ny){
+ int ax,ay,bx,by;
+ int a=game_room_anchor(x,y,&ax,&ay),b=game_room_anchor(nx,ny,&bx,&by);
+ int bigA=a>=2&&a<=3&&ax+1<W&&game.tile[ay][ax+1]==a+5;
+ int bigB=b>=2&&b<=3&&bx+1<W&&game.tile[by][bx+1]==b+5;
+ if(bigA&&bigB&&ax==bx&&ay==by)return 1;
+ if(bigA&&!(x==ax&&y==ay+1&&nx==ax-1&&ny==ay+1))return 0;
+ if(bigB&&!(nx==bx&&ny==by+1&&x==bx-1&&y==by+1))return 0;
+ return 1;
+}
 /* Find the nearest unoccupied entry/corridor tile. Patients must not spawn
    on top of one another when several arrivals happen close together. */
 static int spawn_position(int *sx,int *sy){
@@ -177,7 +189,7 @@ static int spawn_position(int *sx,int *sy){
   if(!occupied(x,y,0)){*sx=x;*sy=y;return 1;}
   for(int k=0;k<4;k++){
    int nx=x+dx[k],ny=y+dy[k];
-   if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny))continue;
+   if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny)||!can_cross(x,y,nx,ny))continue;
    int n=ny*W+nx;if(seen[n])continue;
    seen[n]=1;q[tail++]=n;
   }
@@ -213,6 +225,7 @@ static int route(Patient *p,int type,int move,int staffAvailable){
   for(int k=0;k<4;k++){
    int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H)continue;
    int n=ny*W+nx;
+   if(!can_cross(x,y,nx,ny))continue;
    if(service_type(nx,ny)==type){
     int ax,ay;game_room_anchor(nx,ny,&ax,&ay);
     if(game.broken[ay][ax])continue;
@@ -512,7 +525,7 @@ static void janitor_step(void){
   q[tail++]=start;seen[start]=1;first[start]=start;dist[start]=0;
   while(head<tail){int v=q[head++],x=v%W,y=v/W;
    if(game.dirt[y][x]>0){int score=dist[v]*20+(100-game.dirt[y][x]);if(score<bestScore){bestScore=score;best=v;}}
-   for(int k=0;k<4;k++){int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny))continue;int n=ny*W+nx;if(seen[n])continue;seen[n]=1;first[n]=v==start?n:first[v];dist[n]=dist[v]+1;q[tail++]=n;}
+   for(int k=0;k<4;k++){int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny)||!can_cross(x,y,nx,ny))continue;int n=ny*W+nx;if(seen[n])continue;seen[n]=1;first[n]=v==start?n:first[v];dist[n]=dist[v]+1;q[tail++]=n;}
   }
   if(best>=0){int bx=best%W,by=best/W;if(best==start){int clean=game.dirt[by][bx]>18?18:game.dirt[by][bx];game.dirt[by][bx]-=clean;}else{int step=first[best];if(step>=0){a->x=step%W;a->y=step/W;}}}
   if(a->fatigue<100)a->fatigue++;if(a->fatigue>0&&game.tick%6==0)a->fatigue--;
@@ -708,7 +721,7 @@ ActionResult game_build_size(int size){
   if(game_patient_uses(xx,yy))return ACT_PATIENT_HERE;
  }
  /* Keep the entrance anchor reachable from at least one side. */
- if(n==2 && !((x>0&&floor_tile(x-1,y))||(y>0&&floor_tile(x,y-1))))return ACT_BLOCKED;
+ if(n==2 && !(x>0&&floor_tile(x-1,y+1)))return ACT_BLOCKED;
  if(game.money<build_cost[m]*n*n)return ACT_NO_MONEY;
  int t=m<5?m+1:m+4;
  for(int yy=y;yy<y+n;yy++)for(int xx=x;xx<x+n;xx++)game.tile[yy][xx]=(xx==x&&yy==y)?t:t+5;
