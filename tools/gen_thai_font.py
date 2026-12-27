@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate compact 10x12 glyph bitmaps from the bundled Noto Sans Thai font."""
+"""Generate compact Thai glyph bitmaps from the bundled Noto Sans Thai font."""
 import base64
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -10,13 +10,32 @@ FONT_TTF = ROOT / "assets/fonts/NotoSansThai-Regular.ttf"
 OUT = ROOT / "src/thai_font.h"
 FIRST, LAST = 32, 0x0E5B
 W, H, SIZE = 10, 12, 12
+MARKS = set(range(0x0E31, 0x0E3B)) | set(range(0x0E47, 0x0E4F))
 
 FONT_TTF.write_bytes(base64.b64decode(FONT_B64.read_text()))
-font = ImageFont.truetype(str(FONT_TTF), SIZE)
+try:
+    font = ImageFont.truetype(str(FONT_TTF), SIZE, layout_engine=ImageFont.Layout.RAQM)
+except (AttributeError, ValueError):
+    font = ImageFont.truetype(str(FONT_TTF), SIZE)
+
+def render(text):
+    image = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(image).text((0, -2), text, font=font, fill=255)
+    return image
+
+base_k = render("ก")
 rows = []
 for cp in range(FIRST, LAST + 1):
-    image = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(image).text((0, -2), chr(cp), font=font, fill=255)
+    if cp in MARKS:
+        # Render a real Thai cluster, then isolate the combining mark pixels.
+        cluster = render("ก" + chr(cp))
+        image = Image.new("L", (W, H), 0)
+        for y in range(H):
+            for x in range(W):
+                value = max(0, cluster.getpixel((x, y)) - base_k.getpixel((x, y)))
+                image.putpixel((x, y), value)
+    else:
+        image = render(chr(cp))
     glyph = []
     for y in range(H):
         bits = 0
@@ -36,6 +55,6 @@ with OUT.open("w") as f:
     f.write("#define THAI_FONT_FIRST %d\n#define THAI_FONT_LAST %d\n" % (FIRST, LAST))
     f.write("static const unsigned short thai_glyphs[%d][%d] = {\n" % (len(rows), H))
     for glyph in rows:
-        f.write(" {"+",".join("0x%03x" % v for v in glyph)+"},\n")
+        f.write(" {" + ",".join("0x%03x" % v for v in glyph) + "},\n")
     f.write("};\n#endif\n")
 print("Generated", OUT, "with", len(rows), "glyphs")
