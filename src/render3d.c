@@ -156,20 +156,20 @@ static void floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
  if(t==1){ /* reception: desk and monitor */
-  floor_tile(g,x,y,157,221,199);
-  walls(g,x,y,80,177,157);
+  floor_tile(g,x,y,170,235,207);
+  walls(g,x,y,95,195,170);
   box(g,x+.22f,y+.48f,x+.78f,y+.68f,0,.28f,170,112,72);
   box(g,x+.40f,y+.52f,x+.60f,y+.58f,.28f,.48f,55,80,95);
  }else if(t==2){ /* clinic: exam table and cabinet */
-  floor_tile(g,x,y,178,208,247);
-  walls(g,x,y,104,148,216);
+  floor_tile(g,x,y,190,222,250);
+  walls(g,x,y,132,170,231);
   box(g,x+.34f,y+.26f,x+.66f,y+.76f,0,.22f,95,130,145);
   box(g,x+.32f,y+.24f,x+.68f,y+.78f,.22f,.29f,225,240,235);
   box(g,x+.36f,y+.27f,x+.64f,y+.40f,.29f,.35f,130,205,200);
   box(g,x+.72f,y+.14f,x+.88f,y+.34f,0,.55f,235,235,225);
  }else if(t==3){ /* ward: bed, blanket, pillow, headboard */
-  floor_tile(g,x,y,255,221,166);
-  walls(g,x,y,229,163,84);
+  floor_tile(g,x,y,255,230,185);
+  walls(g,x,y,245,180,110);
   box(g,x+.28f,y+.20f,x+.72f,y+.80f,0,.20f,110,125,140);
   box(g,x+.30f,y+.40f,x+.70f,y+.79f,.20f,.28f,100,165,225);
   box(g,x+.33f,y+.23f,x+.67f,y+.37f,.20f,.29f,245,245,225);
@@ -232,27 +232,22 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  if(role==0&&mood==1){armLow=.30f;armHigh=.50f;}
  if(role==0&&mood>=2){armLow=.16f;armHigh=.48f;}
  if(role==0&&disease==DISEASE_BOUNCY){armLow=.34f;armHigh=.52f;}
- if(role==0&&disease==DISEASE_WARD_ONLY){armLow=.18f;armHigh=.34f;}
- box(g,x-.14f,y-.035f-step,x-.095f,y+.035f-step,armLow,armHigh,r,gr,b);
- box(g,x+.095f,y-.035f+step,x+.14f,y+.035f+step,armLow,armHigh,r,gr,b);
- box(g,x-.085f,y-.075f,x+.085f,y+.075f,.43f+bob,.59f+bob,variant==0?238:variant==1?190:variant==2?216:247,variant==0?188:variant==1?139:variant==2?161:205,variant==0?148:variant==1?103:variant==2?119:169);
- int hairR=variant==0?48:variant==1?75:variant==2?95:62;
- int hairG=variant==0?38:variant==1?52:variant==2?65:47;
- int hairB=variant==2?78:43;
- box(g,x-.092f,y-.083f,x+.092f,y+.045f,.59f+bob,.64f+bob,hairR,hairG,hairB);
- /* Small facial marks on the forward side, and a contrasting collar. */
- box(g,x-.053f,y+.075f,x-.032f,y+.084f,.515f+bob,.538f+bob,55,48,60);
- box(g,x+.032f,y+.075f,x+.053f,y+.084f,.515f+bob,.538f+bob,55,48,60);
- box(g,x-.025f,y+.075f,x+.025f,y+.084f,.463f+bob,.474f+bob,mood>=2?130:185,85,85);
- if(role!=0)box(g,x-.055f,y+.055f,x+.055f,y+.068f,.39f+bob,.43f+bob,245,225,170);
- if(role==0&&variant==1)box(g,x-.095f,y-.055f,x+.095f,y-.025f,.27f,.31f,235,205,155);
- if(role==1)box(g,x-.018f,y+.055f,x+.018f,y+.07f,.24f,.42f,65,145,170);
- if(role==2)box(g,x-.06f,y-.05f,x+.06f,y+.03f,.64f,.69f,245,250,245);
- if(role==0&&disease==DISEASE_COMPLEX){box(g,x-.075f,y-.045f,x-.025f,y+.005f,.30f,.36f,35,45,65);box(g,x+.025f,y-.015f,x+.075f,y+.035f,.34f,.40f,80,220,235);box(g,x-.035f,y+.025f,x+.015f,y+.065f,.26f,.32f,245,210,75);}
- if(role==0&&disease==DISEASE_CRITICAL){box(g,x-.045f,y-.035f,x+.045f,y+.035f,.66f,.72f,235,45,55);box(g,x-.025f,y-.015f,x+.025f,y+.015f,.72f,.77f,255,235,180);}
- if(role==0&&disease==DISEASE_WARD_ONLY){float lift=(game.tick&1)?.035f:0.0f;box(g,x-.045f,y-.045f,x+.045f,y+.045f,.66f+lift,.73f+lift,245,220,95);box(g,x-.018f,y-.018f,x+.018f,y+.018f,.73f+lift,.78f+lift,255,250,205);}
+ if(role==0&&disease==DISEASE_WARD_ONLY){
+  box(g,x-.045f,y-.045f,x+.045f,y+.045f,.64f,.69f,115,145,155);
+  box(g,x-.095f,y-.08f,x+.095f,y+.08f,.69f,.79f,255,195,70);
+  box(g,x-.065f,y-.055f,x+.065f,y+.055f,.79f,.84f,255,232,140);
+ }
  if(role==0&&disease==DISEASE_BOUNCY)box(g,x-.035f,y-.025f,x+.035f,y+.025f,.65f,.69f,255,225,105);
- if(role==0&&disease==DISEASE_MODERATE){box(g,x-.065f,y-.04f,x-.018f,y+.005f,.60f,.63f,65,45,35);box(g,x+.018f,y-.005f,x+.065f,y+.04f,.60f,.63f,65,45,35);}
+ if(role==0&&disease==DISEASE_MODERATE){
+  box(g,x-.095f,y-.085f,x+.095f,y+.085f,.45f,.60f,80,185,210);
+  box(g,x-.055f,y+.085f,x+.055f,y+.15f,.46f,.51f,245,155,105);
+  box(g,x-.14f,y-.035f,x-.095f,y+.04f,.48f,.56f,75,150,205);
+  box(g,x+.095f,y-.035f,x+.14f,y+.04f,.48f,.56f,75,150,205);
+  box(g,x-.07f,y+.085f,x-.02f,y+.10f,.54f,.59f,250,245,220);
+  box(g,x+.02f,y+.085f,x+.07f,y+.10f,.54f,.59f,250,245,220);
+  box(g,x-.055f,y+.10f,x-.035f,y+.11f,.55f,.58f,40,60,80);
+  box(g,x+.035f,y+.10f,x+.055f,y+.11f,.55f,.58f,40,60,80);
+ }
  if(role==0&&disease==DISEASE_ROUTINE){box(g,x-.015f,y-.04f,x+.015f,y+.005f,.65f,.69f,90,235,145);box(g,x-.035f,y-.005f,x+.005f,y+.025f,.65f,.69f,90,235,145);}
 }
 void patient_pos(int slot,float *x,float *y){
@@ -338,14 +333,6 @@ static void staff_and_patients(GSGLOBAL *g){
   if(!visible(x,y))continue;
   actor(g,x,y,0,patient_walk_phase(i),game.pat[i].disease,game.pat[i].mood);
   patient_feedback(g,i,x,y);
-  switch(game.pat[i].disease){
-   case DISEASE_MODERATE:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,85,155,235);break;
-   case DISEASE_COMPLEX:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,175,115,225);break;
-   case DISEASE_CRITICAL:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,235,85,85);break;
-   case DISEASE_BOUNCY:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,245,175,55);break;
-   case DISEASE_WARD_ONLY:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,75,205,205);break;
-   default:box(g,x-.035f,y-.045f,x+.035f,y+.025f,.69f,.76f,80,195,140);break;
-  }
   if(game.pat[i].queue)box(g,game.pat[i].x+.38f,game.pat[i].y+.38f,game.pat[i].x+.62f,game.pat[i].y+.62f,.02f,.10f,255,190,55);
   if(game.pat[i].vip)box(g,x-.06f,y-.05f,x+.06f,y+.05f,.70f,.78f,255,205,55);
  }
@@ -364,7 +351,7 @@ void world_draw(GSGLOBAL *g){
     box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
     box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
    }
-  }else{floor_tile(g,x,y,218,229,211);if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}}
+  }else{floor_tile(g,x,y,250,230,195);if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}}
  }
  /* selected build tile: subtle mode-tinted frame with a gentle pulse */
  int px=game.px,py=game.py,pulse=(game.tick&1)?100:75;
