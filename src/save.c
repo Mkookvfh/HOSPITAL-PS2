@@ -209,7 +209,7 @@ static void from_v4(void){
  }
 }
 static int valid(const SaveV8 *s){
- if(s->px<0||s->px>=W||s->py<0||s->py>=H||s->mode<0||s->mode>=5||s->janitors<0||s->janitors>MAX_JANITORS)return 0;
+ if(s->px<0||s->px>=W||s->py<0||s->py>=H||s->mode<0||s->mode>=7||s->janitors<0||s->janitors>MAX_JANITORS)return 0;
  int jc=0;for(int j=0;j<MAX_JANITORS;j++){const Janitor *a=&s->janitor[j];if(a->active<0||a->active>1||a->fatigue<0||a->fatigue>100||a->x<0||a->x>=W||a->y<0||a->y>=H)return 0;jc+=a->active;}if(jc!=s->janitors)return 0;
  for(int y=0;y<H;y++)for(int x=0;x<W;x++)if(s->dirt[y][x]>100)return 0;
  if(s->doctors<0||s->doctors>MAX_STAFF||s->nurses<0||s->nurses>MAX_STAFF)return 0;
@@ -223,7 +223,7 @@ static int valid(const SaveV8 *s){
   dc+=!!d->active;nc+=!!n->active;
  }if(dc!=s->doctors||nc!=s->nurses)return 0;
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-  if(s->tiles[y][x]>5||s->broken[y][x]>1)return 0;
+  if(s->tiles[y][x]>10||s->broken[y][x]>1)return 0;
   if(s->broken[y][x]&&s->tiles[y][x]!=2&&s->tiles[y][x]!=3)return 0;
  }
  for(int i=0;i<MAX_PAT;i++){const PatientV8 *p=&s->patients[i];if(!p->active)continue;
