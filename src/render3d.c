@@ -3,6 +3,7 @@
 #include "gfx.h"
 #include "render3d.h"
 #include "map.h"
+#include "ui.h"
 
 #define CAM_DIST 30.0f
 #define CAM_FOCAL 750.0f
@@ -850,7 +851,7 @@ void world_draw(GSGLOBAL *g){
  int cg=game.mode==0?225:game.mode==1?165:game.mode==2?190:175;
  int cb=game.mode==0?175:game.mode==1?245:game.mode==2?85:185;
  int preview_cost=0;
- ActionResult placement=game_build_preview(1,&preview_cost);
+ ActionResult placement;
  /* The UI owns the selected size; see ui_build_size(). */
  placement=game_build_preview(ui_build_size(),&preview_cost);
  if(placement==ACT_OK){cr=65;cg=235;cb=135;}else{cr=255;cg=80;cb=65;}
