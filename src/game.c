@@ -9,7 +9,6 @@
 
 Game game;
 
-const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
  environment_init();memset(&game,0,sizeof(game));game.researchProject=-1;game_queue_reset();
