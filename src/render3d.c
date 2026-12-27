@@ -424,9 +424,22 @@ static void room(GSGLOBAL *g,int x,int y,int t){
 static void rim(GSGLOBAL *g,float x0,float y0,float x1,float y1){
  if(visible((x0+x1)*0.5f,(y0+y1)*0.5f))box(g,x0,y0,x1,y1,-.6f,0,95,145,105);
 }
+/* A low-cost articulated limb: rotate a narrow quad around its shoulder joint.
+   The pivot and endpoint are evaluated in world-height space, then projected. */
+static void actor_limb(GSGLOBAL *g,float x,float y,float shoulder,float angle,
+                       float length,float width,int r,int gr,int b){
+ float dx=sinf(angle),dh=cosf(angle);
+ float px=cosf(angle)*width,ph=-sinf(angle)*width;
+ Point a=project(x-px,y,shoulder-ph),bb=project(x+px,y,shoulder+ph);
+ Point c=project(x+dx*length+px,y,shoulder+dh*length+ph);
+ Point d=project(x+dx*length-px,y,shoulder+dh*length-ph);
+ u64 k=col(r,gr,b);
+ gsKit_prim_triangle_3d(g,a.x,a.y,a.z,bb.x,bb.y,bb.z,c.x,c.y,c.z,k);
+ gsKit_prim_triangle_3d(g,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z,k);
+}
 /* People, centred on (x,y). role: 0 patient, 1 doctor, 2 nurse.
  * stride swaps which foot is forward; they face +y. */
-static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,int mood,int identity){
+static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,int mood,int pose,int identity){
  if(!visible(x,y))return;
  int r=role==1?255:role==2?85:80;
  int gr=role==1?239:role==2?200:195;
@@ -471,18 +484,24 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  box(g,x-.08f+sway,y-.035f+step,x-.012f+sway,y+.065f+step,.01f,.065f,95,68,65);
  box(g,x+.012f+sway,y-.035f-step,x+.08f+sway,y+.065f-step,.01f,.065f,95,68,65);
  box(g,x-.045f+sway,y+.055f,x+.045f+sway,y+.065f,.38f+bob,.43f+bob,255,225,175);
- /* Arms swing opposite the legs; happy and cured patients throw them up. */
- float armLow=.23f,armHigh=.42f;
- if(role!=0&&((game.tick/18+identity)&3)==0){armLow=.26f;armHigh=.46f;}
- if(role==0&&happy){armLow=.34f;armHigh=celebrate?.62f:.52f;}
- if(role==0&&worried){armLow=.17f;armHigh=.43f;}
- if(role==0&&angry){armLow=.19f;armHigh=.46f;}
- if(role==0&&!curedLook&&disease==DISEASE_BOUNCY){armLow=.34f;armHigh=.52f;}
- if(role==0&&!curedLook&&disease==DISEASE_WARD_ONLY){armLow=.18f;armHigh=.34f;}
- box(g,x-.14f+sway,y-.035f-armSwing,x-.095f+sway,y+.035f-armSwing,armLow,armHigh,r,gr,b);
- box(g,x-.145f+sway,y-.025f-armSwing,x-.10f+sway,y+.025f-armSwing,armLow-.035f,armLow,245,190,145);
- box(g,x+.095f+sway,y-.035f+armSwing,x+.14f+sway,y+.035f+armSwing,armLow,armHigh,r,gr,b);
- box(g,x+.10f+sway,y-.025f+armSwing,x+.145f+sway,y+.025f+armSwing,armLow-.035f,armLow,245,190,145);
+ /* Arms are separate articulated segments pivoting at the shoulders.
+    Treatment reactions raise them; the cure pose lifts both arms to celebrate. */
+ float leftAngle=2.45f,rightAngle=-2.45f;
+ if(role!=0&&((game.tick/18+identity)&3)==0){leftAngle=2.15f;rightAngle=-2.15f;}
+ if(role==0&&happy){leftAngle=1.15f;rightAngle=-1.15f;}
+ if(role==0&&worried){leftAngle=1.75f;rightAngle=-1.75f;}
+ if(role==0&&angry){leftAngle=2.05f;rightAngle=-2.05f;}
+ if(role==0&&!curedLook&&disease==DISEASE_BOUNCY){leftAngle=1.35f;rightAngle=-1.35f;}
+ if(role==0&&pose==1){
+  int beat=(game.tick/4+identity)%4;
+  leftAngle=beat==0?1.15f:beat==1?1.65f:beat==2?1.30f:1.85f;
+  rightAngle=-leftAngle;
+ }
+ if(role==0&&pose==2){leftAngle=.72f;rightAngle=-.72f;}
+ actor_limb(g,x-.105f+sway,y,.405f+bob,leftAngle,.205f,.026f,r,gr,b);
+ actor_limb(g,x+.105f+sway,y,.405f+bob,rightAngle,.205f,.026f,r,gr,b);
+ box(g,x-.14f+sway,y-.025f,x-.095f+sway,y+.025f,.22f+bob,.27f+bob,245,190,145);
+ box(g,x+.095f+sway,y-.025f,x+.14f+sway,y+.025f,.22f+bob,.27f+bob,245,190,145);
  /* Friendly rounded head, varied hair and skin tones. */
  box(g,x-.085f+sway,y-.075f,x+.085f+sway,y+.075f,.43f+bob,.59f+bob,
      variant==0?238:variant==1?190:variant==2?216:247,
@@ -660,17 +679,17 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
 static void staff_and_patients(GSGLOBAL *g){
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   int t=game.tile[y][x];
-  if(t==1 && game.nurses>0)actor(g,x+.5f,y+.35f,2,0,-1,0,x+y*W);
-  if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,0,-1,0,x+y*W);
-  if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,0,-1,0,x+y*W);
+  if(t==1 && game.nurses>0)actor(g,x+.5f,y+.35f,2,0,-1,0,0,x+y*W);
+  if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,0,-1,0,0,x+y*W);
+  if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,0,-1,0,0,x+y*W);
  }
  for(int n=0;n<2;n++){
   StaffMember *staff=n?game.nurse_staff:game.doctor_staff;
   StaffExtra *extra=n?game.nurse_extra:game.doctor_extra;
   for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_RESTING&&extra[i].x>=0&&extra[i].x<W&&extra[i].y>=0&&extra[i].y<H)
-   actor(g,extra[i].x+.5f,extra[i].y+.5f,n?2:1,0,-1,0,i);
+   actor(g,extra[i].x+.5f,extra[i].y+.5f,n?2:1,0,-1,0,0,i);
  }
- for(int j=0;j<MAX_JANITORS;j++)if(game.janitor[j].active)actor(g,game.janitor[j].x+.5f,game.janitor[j].y+.5f,3,0,-1,0,j);
+ for(int j=0;j<MAX_JANITORS;j++)if(game.janitor[j].active)actor(g,game.janitor[j].x+.5f,game.janitor[j].y+.5f,3,0,-1,0,0,j);
   for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
   float x,y;
   patient_pos(i,&x,&y);
@@ -707,7 +726,7 @@ static void staff_and_patients(GSGLOBAL *g){
     case DISEASE_WARD_ONLY: x+=beat==0?-.045f:beat==1?.045f:0;break; /* moonlight sway */
    }
   }
-  actor(g,x,y,0,stride,disease,reveal?4:game.pat[i].mood,i);
+  actor(g,x,y,0,stride,disease,reveal?4:game.pat[i].mood,game.pat[i].stage==2&&game_patient_treating(i)?1:reveal?2:0,i);
   patient_feedback(g,i,x,y);
   if(game.pat[i].queue)box(g,game.pat[i].x+.38f,game.pat[i].y+.38f,game.pat[i].x+.62f,game.pat[i].y+.62f,.02f,.10f,255,190,55);
   if(game.pat[i].vip)box(g,x-.06f,y-.05f,x+.06f,y+.05f,.70f,.78f,255,205,55);
