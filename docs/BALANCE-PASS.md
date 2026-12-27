@@ -39,8 +39,9 @@ diseases, progression tracks, save fields, or new simulation subsystems.
   unchanged. Happiness now helps determine which idle worker is selected.
 
 ### Research and upgrades
-- Cure research generation remains tied to disease class (1 + disease index), so
-  harder cases remain a better research source.
+- Cure research generation now scales as 1 + ceil(disease index / 2), producing
+  1–4 points per cure instead of 1–6. Harder cases remain more valuable, while
+  repeated easy cures no longer accelerate room upgrades as quickly.
 - Existing project costs, durations, unlock order, and room-upgrade cash/research
   costs are deliberately unchanged. This preserves the established progression
   gates while the demand and reward curves are adjusted around them.
