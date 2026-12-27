@@ -15,7 +15,7 @@ static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC 
  "PATIENT IN THE WAY","NOT ENOUGH CASH","NOT ENOUGH RESEARCH","MAX LEVEL","ROOM UPGRADED",
  "CROSS: CONFIRM  CIRCLE: CANCEL","EQUIPMENT REPAIRED","REPAIR COSTS 100","DEMOLISH CANCELLED","TILE NOT AVAILABLE","STAFF FIRED - 50% REFUND","RESEARCH STARTED","RESEARCH COMPLETE","FORCED TO TREATMENT","NO PATIENT IN DIAGNOSIS"};
 
-static int buildSize=1;
+static int buildSize=1,layoutMode=0,layoutTool=1,layoutRot=0;
 static int menu=0,choice=0,note=0,note_time=0,bulldozePending=0,helpPage=0;
 static int tip=-1,tipFrames=0;
 static u32 prev=0;
@@ -92,7 +92,7 @@ void ui_input(u32 buttons){
   return;
  }
  int pan=(buttons & PAD_L2) && (buttons & (PAD_UP|PAD_DOWN|PAD_LEFT|PAD_RIGHT));
- if(pan){
+ if(pan&&!layoutMode){
   int sx=((buttons&PAD_RIGHT)?1:0)-((buttons&PAD_LEFT)?1:0);
   int sy=((buttons&PAD_DOWN)?1:0)-((buttons&PAD_UP)?1:0);
   camera_pan(sx,sy);return;
@@ -104,9 +104,19 @@ void ui_input(u32 buttons){
  }else cursor_repeat=0;
  /* Hold either trigger to orbit. L2 + D-pad is reserved for panning. */
  int orbit=((buttons & PAD_L2)?1:0)-((buttons & PAD_R2)?1:0);
- if(orbit)camera_rotate(orbit);
+ if(orbit&&!layoutMode)camera_rotate(orbit);
  if(hit & (PAD_L2|PAD_R2))audio_play(SFX_MOVE);
  if(hit & PAD_SQUARE){camera_zoom();audio_play(SFX_MOVE);}
+ if(hit & PAD_R3){layoutMode=!layoutMode;audio_play(SFX_MOVE);return;}
+ if(layoutMode){
+  if(hit & PAD_L1)layoutTool=(layoutTool+5)%6;
+  if(hit & PAD_R1)layoutTool=(layoutTool+1)%6;
+  if(hit & PAD_L2)layoutRot=(layoutRot+3)%4;
+  if(hit & PAD_R2)layoutRot=(layoutRot+1)%4;
+  if(hit & PAD_CROSS)report(game_layout_edit(layoutTool,layoutRot),SFX_BUILD);
+  if(hit & PAD_CIRCLE)layoutMode=0;
+  return;
+ }
  if((buttons & PAD_L1)&&(buttons & PAD_R1)&&(hit & (PAD_L1|PAD_R1))){buildSize=3-buildSize;audio_play(SFX_MOVE);}
  else if(!(buttons & PAD_L1)||!(buttons & PAD_R1)){
   if(hit & PAD_L1){game.mode=(game.mode+6)%7;audio_play(SFX_MOVE);}
@@ -207,6 +217,13 @@ void ui_draw(GSGLOBAL *g){
  top_bar(g,white);
  disease_legend(g);
  bottom_bar(g,white);
+ if(layoutMode&&!menu){
+  static const char *tools[6]={"ERASE","SERVICE BED","PLANT","BENCH","LAMP","DOOR"};
+  static const char *dirs[4]={"N","E","S","W"};
+  rect(g,70,72,500,40,col(35,55,70));
+  text(g,82,77,"ROOM EDIT",2,col(100,220,170));text(g,205,77,tools[layoutTool],2,white);text(g,385,77,dirs[layoutRot],2,white);
+  text(g,82,96,"L1/R1 TOOL  L2/R2 ROTATE  X PLACE  O EXIT",1,white);
+ }
  if(menu)menu_panel(g,white);
  if(menu && helpPage){
   rect(g,105,45,430,360,col(32,49,65));
