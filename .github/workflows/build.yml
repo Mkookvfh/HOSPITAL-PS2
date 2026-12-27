@@ -37,6 +37,10 @@ jobs:
           /tmp/hospital-save-fixtures
       - name: Run FIFO, Tick and Save regression contracts
         run: python3 tests/test_contracts.py
+      - name: Run balance telemetry unit tests
+        run: |
+          gcc -std=c99 -Wall -Wextra -Isrc tests/test_balance_telemetry.c src/balance_telemetry.c -o /tmp/hospital-balance-telemetry-tests
+          /tmp/hospital-balance-telemetry-tests
       - name: Compile
         run: |
           export PS2DEV=/usr/local/ps2dev
