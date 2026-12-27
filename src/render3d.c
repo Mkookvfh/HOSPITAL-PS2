@@ -293,6 +293,12 @@ static void staff_and_patients(GSGLOBAL *g){
   if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,walk,-1,0);
   if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,walk,-1,0);
  }
+ for(int n=0;n<2;n++){
+  StaffMember *staff=n?game.nurse_staff:game.doctor_staff;
+  StaffExtra *extra=n?game.nurse_extra:game.doctor_extra;
+  for(int i=0;i<MAX_STAFF;i++)if(staff[i].active&&staff[i].state==STAFF_RESTING&&extra[i].x>=0&&extra[i].x<W&&extra[i].y>=0&&extra[i].y<H)
+   actor(g,extra[i].x+.5f,extra[i].y+.5f,n?2:1,(game.tick+i)&3,-1,0);
+ }
  for(int j=0;j<MAX_JANITORS;j++)if(game.janitor[j].active)actor(g,game.janitor[j].x+.5f,game.janitor[j].y+.5f,3,(game.tick+j)&3,-1,0);
   for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
   float x,y;
