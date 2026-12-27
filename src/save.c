@@ -326,7 +326,21 @@ int load_game(int *music_on){
   }
  }
  memcpy(game.doctor_staff,s->doctor_staff,sizeof(game.doctor_staff));memcpy(game.nurse_staff,s->nurse_staff,sizeof(game.nurse_staff));
- game.janitors=s->janitors;memcpy(game.janitor,s->janitor,sizeof(game.janitor));memcpy(game.dirt,s->dirt,sizeof(game.dirt));game_queue_reset();
+ game.janitors=s->janitors;memcpy(game.janitor,s->janitor,sizeof(game.janitor));memcpy(game.dirt,s->dirt,sizeof(game.dirt));
+ /* Staff-to-patient links and walking reservations are transient.
+    Rebuild them on the next FIFO tick instead of restoring orphaned
+    STAFF_TREATING states or stale destinations. */
+ for(int i=0;i<MAX_STAFF;i++){
+  if(game.doctor_staff[i].state==STAFF_TREATING)game.doctor_staff[i].state=STAFF_IDLE;
+  if(game.nurse_staff[i].state==STAFF_TREATING)game.nurse_staff[i].state=STAFF_IDLE;
+ }
+ for(int i=0;i<MAX_PAT;i++){
+  Patient *p=&game.pat[i];
+  if(p->active&&p->stage>=0&&p->stage<=2){
+   p->tx=p->x;p->ty=p->y;p->queue=1;
+  }
+ }
+ game_queue_reset();
  for(int i=0;i<MAX_STAFF;i++){
   game.doctor_extra[i].specialty=s->version>=13?data.v13.doctorSpec[i]:0;
   game.nurse_extra[i].specialty=s->version>=13?data.v13.nurseSpec[i]:0;
