@@ -365,6 +365,8 @@ void patient_step(void){
    }
    if(p->diagnosisSteps>=game_disease_diagnosis_steps(p->disease)&&
       p->diagnosisConfidence>=game_disease_diagnosis_threshold(p->disease)){
+    /* Research-specialist doctors generate one research point per completed diagnosis. */
+    if(game.doctor_extra[si].specialty==2)game.research++;
     staff_release_patient(p);p->stage=2;p->wait=0;p->queue=0;p->ticket=ticket_next();
     audio_play(SFX_DIAG_READY);
    }
