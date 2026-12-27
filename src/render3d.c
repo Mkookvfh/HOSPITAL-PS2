@@ -183,6 +183,32 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   box(g,x+.40f,y+.30f,x+.49f,y+.39f,.18f,.42f,115,85,55);
   box(g,x+.22f,y+.16f,x+.69f,y+.53f,.34f,.58f,70,170,100);
   return;
+ }else if(t==9||t==10){
+  floor_tile(g,x,y,247,225,190);
+  if(t==9){
+   box(g,x+.18f,y+.25f,x+.82f,y+.65f,.14f,.24f,175,115,75);
+   box(g,x+.18f,y+.23f,x+.82f,y+.32f,.24f,.48f,195,140,95);
+   box(g,x+.22f,y+.30f,x+.30f,y+.60f,0,.15f,100,95,85);
+   box(g,x+.70f,y+.30f,x+.78f,y+.60f,0,.15f,100,95,85);
+  }else{
+   box(g,x+.35f,y+.35f,x+.65f,y+.65f,0,.08f,100,110,125);
+   box(g,x+.46f,y+.46f,x+.54f,y+.54f,.08f,.62f,120,130,145);
+   box(g,x+.27f,y+.27f,x+.73f,y+.73f,.62f,.78f,255,220,125);
+  }
+  return;
+ }else if(t>=6&&t<=8){
+  int base=t-5;
+  floor_tile(g,x,y,base==1?255:base==2?190:255,base==1?224:base==2?239:214,base==1?178:base==2?235:222);
+  /* Additional furnishing on the extension tile. */
+  int ax,ay;game_room_anchor(x,y,&ax,&ay);
+  if(x==ax+1&&y==ay){
+   box(g,x+.18f,y+.18f,x+.78f,y+.45f,0,.32f,155,180,185);
+   box(g,x+.25f,y+.20f,x+.68f,y+.40f,.32f,.42f,80,150,170);
+  }else if(x==ax&&y==ay+1){
+   box(g,x+.20f,y+.22f,x+.80f,y+.70f,0,.18f,135,175,190);
+   box(g,x+.20f,y+.20f,x+.80f,y+.30f,.18f,.40f,170,205,215);
+  }
+  return;
  }else{ /* corridor floor */
   floor_tile(g,x,y,247,225,190);
   if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
