@@ -243,6 +243,19 @@ static void hospital_status_bar(GSGLOBAL *g){
  text(g,535,50,"ยาก",1,white);
  number(g,570,50,game_difficulty()+1,1,game_difficulty()>=2?red:gold);
 }
+static void bottom_bar(GSGLOBAL *g,u64 white){
+ static const char *names[7]={"ต้อนรับ","ตรวจ","รักษา","พัก","ต้นไม้","ม้านั่ง","โคมไฟ"};
+ rect(g,0,410,640,38,col(25,43,59));
+ rect(g,0,410,640,2,col(65,190,170));
+ for(int i=0;i<7;i++){
+  int x=5+i*82;
+  rect(g,x,416,78,25,i==game.mode?tab_color(i):col(55,75,85));
+  text(g,x+4,422,names[i],1,white);
+ }
+ number(g,580,422,build_cost[game.mode]*((buildSize==2&&(game.mode==1||game.mode==2))?4:1),1,white);
+ text(g,580,433,buildSize==2?"2X2":"1X1",1,white);
+ if(buildSize==2&&(game.mode==1||game.mode==2)&&game_star_count()<1)text(g,510,395,"ต้องมี 1 ดาวก่อน",1,col(255,205,80));
+}
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"บันทึกเกม","โหลดเกม","จ้างแพทย์ 200","จ้างพยาบาล 150","เลิกจ้างแพทย์ +100","เลิกจ้างพยาบาล +75","อัปเกรดต้อนรับ","อัปเกรดห้องตรวจ","อัปเกรดห้องรักษา","ฝึกแพทย์","ฝึกพยาบาล","ส่งผู้ป่วยไปรักษาทันที","จ้างภารโรง 250","เริ่มโครงการวิจัย","เพลง","วิธีเล่น","เป้าหมายโรงพยาบาล","กลับเข้าเกม"};
  rect(g,105,45,430,360,col(27,45,62));rect(g,105,45,430,27,col(35,88,96));text(g,125,51,"จัดการโรงพยาบาล",2,white);text(g,345,51,"ความสบาย",1,white);number(g,438,51,game_room_comfort(),1,col(100,220,170));
