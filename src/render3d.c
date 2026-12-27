@@ -260,6 +260,8 @@ static void staff_and_patients(GSGLOBAL *g){
   for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){
   float x,y;
   patient_pos(i,&x,&y);
+  /* Skip all character geometry and feedback when safely off screen. */
+  if(!visible(x,y))continue;
   actor(g,x,y,0,patient_walk_phase(i),game.pat[i].disease,game.pat[i].mood);
   patient_feedback(g,i,x,y);
   switch(game.pat[i].disease){
