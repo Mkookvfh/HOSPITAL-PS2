@@ -149,6 +149,7 @@ void game_step(void){
  staff_begin_tick(game.doctor_staff,0);staff_begin_tick(game.nurse_staff,1);
  if(game.tick%4==0)for(int i=0;i<MAX_PAT;i++)if(game.pat[i].active){int x=game.pat[i].x,y=game.pat[i].y;if(x>=0&&x<W&&y>=0&&y<H&&floor_tile(x,y)&&game.dirt[y][x]<100)game.dirt[y][x]++;}
  janitor_step();
+ economy_progression_tick();
  economy_payroll_tick();
  patient_arrivals_tick();
  events_tick();
