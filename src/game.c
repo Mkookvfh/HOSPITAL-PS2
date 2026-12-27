@@ -26,27 +26,27 @@ void game_queue_reset(void){
 typedef struct {
  const char *name,*description,*symptom,*treatment,*announcement;
  int room,diagnosticRooms,baseTime,baseCost,cureFee,severity,patienceDrain;
- int contagious,minReputation,minUpgradePoints;
+ int contagious,minReputation,minUpgradePoints,diagnosisThreshold,diagnosisSteps;
 } DiseaseDef;
 static const DiseaseDef diseaseDefs[DISEASES]={
  {"Routine","A suspiciously ordinary case. The patient insists it is probably nothing.",
   "A tiny green check mark and a very serious expression.","Polite Plaster And Tea","ROUTINE CASE AT CURE LAB",
-  2,DIAG_RECEPTION,5,25,120,1,1,0,0,0},
+  3,DIAG_RECEPTION,5,25,120,1,1,0,0,0,60,1},
  {"Eyebrow Rebellion","Both eyebrows have started giving separate opinions.",
   "One eyebrow points north while the other points at the snack machine.","Brow Alignment Tuning Fork","EYEBROW REBELLION IN CLINIC",
-  2,DIAG_RECEPTION|DIAG_CLINIC,8,45,220,2,1,0,20,1},
+  3,DIAG_RECEPTION|DIAG_CLINIC,8,45,220,2,1,0,20,1,70,1},
  {"Retro Pixelitis","The patient is slowly rendering in chunky eight-bit squares.",
   "Blocky pixel patches and a flickering outline.","Pixel Recalibration Booth","PIXELITIS NEEDS A WARD",
-  3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,12,100,420,3,2,0,40,2},
+  3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,12,100,420,3,2,0,40,2,85,2},
  {"Critical Case","A rare case that has promoted itself to hospital manager.",
   "A flashing red warning symbol above the patient's head.","Emergency Bubble Wrap Stabilizer","CRITICAL CASE ALERT",
-  3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,17,180,760,4,3,1,75,4},
+  3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,17,180,760,4,3,1,75,4,95,2},
  {"Bouncy Brain Syndrome","The patient's thoughts arrive before the rest of the head.",
   "A springy head bob and an enthusiastic dancing walk.","Cushion Helmet Spring Reset","BOING BRAIN IN THE CURE LAB",
-  2,DIAG_RECEPTION|DIAG_CLINIC,7,40,190,2,1,0,30,1},
+  3,DIAG_RECEPTION|DIAG_CLINIC,7,40,190,2,1,0,30,1,75,1},
  {"Moonlight Fever","The patient glows softly and believes every lamp is a moon.",
   "A floating lightbulb-like glow above the head.","Moonbeam Rebalancer","MOONLIGHT FEVER IN THE WARD",
-  3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,10,85,360,3,2,0,60,3}
+  3,DIAG_RECEPTION|DIAG_CLINIC|DIAG_WARD,10,85,360,3,2,0,60,3,90,2}
 };
 const char *game_disease_name(int d){return d>=0&&d<DISEASES?diseaseDefs[d].name:"Unknown";}
 int game_disease_room(int d){return d>=0&&d<DISEASES?diseaseDefs[d].room:2;}
@@ -58,6 +58,8 @@ const char *game_disease_symptom(int d){return d>=0&&d<DISEASES?diseaseDefs[d].s
 const char *game_disease_treatment(int d){return d>=0&&d<DISEASES?diseaseDefs[d].treatment:"General treatment";}
 const char *game_disease_announcement(int d){return d>=0&&d<DISEASES?diseaseDefs[d].announcement:"PATIENT ARRIVED";}
 int game_disease_diagnostic_mask(int d){return d>=0&&d<DISEASES?diseaseDefs[d].diagnosticRooms:DIAG_RECEPTION;}
+int game_disease_diagnosis_threshold(int d){return d>=0&&d<DISEASES?diseaseDefs[d].diagnosisThreshold:60;}
+int game_disease_diagnosis_steps(int d){return d>=0&&d<DISEASES?diseaseDefs[d].diagnosisSteps:1;}
 int game_disease_cost(int d){return d>=0&&d<DISEASES?diseaseDefs[d].baseCost:25;}
 int game_disease_severity(int d){return d>=0&&d<DISEASES?diseaseDefs[d].severity:1;}
 int game_disease_patience_drain(int d){return d>=0&&d<DISEASES?diseaseDefs[d].patienceDrain:1;}
@@ -208,9 +210,14 @@ static int duration(const Patient *p,int roomLevel,int fatigue,int skill){
  work+=fatigue/30;
  return work<2?2:work;
 }
-static int treatment_failure_chance(int fatigue,int skill){
- int chance=2+fatigue/18-skill/20;
- if(chance<0)chance=0;if(chance>10)chance=10;return chance;
+static int diagnosis_step_duration(const Patient *p,const StaffMember *worker){
+ int work=4+p->severity-game.level[1]-(worker?worker->skill/50:0);
+ if(game.researchMask&(1<<0))work--;
+ return work<2?2:work;
+}
+static int treatment_failure_chance(int fatigue,int skill,int confidence){
+ int chance=2+fatigue/18-skill/20+(100-confidence)/12;
+ if(chance<0)chance=0;if(chance>35)chance=35;return chance;
 }
 static void staff_skill_up(StaffMember *staff,int index){
  if(index>=0&&staff[index].skill<100)staff[index].skill++;
@@ -238,6 +245,19 @@ static void staff_release_patient(const Patient *p){
   if(doctorPatient[i]==slot){doctorPatient[i]=-1;if(game.doctor_staff[i].state==STAFF_TREATING)game.doctor_staff[i].state=game.doctor_staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;}
   if(nursePatient[i]==slot){nursePatient[i]=-1;if(game.nurse_staff[i].state==STAFF_TREATING)game.nurse_staff[i].state=game.nurse_staff[i].fatigue>=90?STAFF_RESTING:STAFF_IDLE;}
  }
+}
+ActionResult game_force_treatment(void){
+ Patient *best=NULL;
+ for(int i=0;i<MAX_PAT;i++){
+  Patient *p=&game.pat[i];
+  if(p->active&&p->stage==1&&(!best||p->ticket<best->ticket))best=p;
+ }
+ if(!best)return ACT_NO_PATIENT;
+ staff_release_patient(best);
+ best->stage=2;best->wait=0;best->queue=0;best->diagnosisProgress=0;
+ best->diagnosisForced=1;best->ticket=ticket_next();
+ queue_room_set(best,0);
+ return ACT_OK;
 }
 static int staff_assign(StaffMember *staff,int nurse,Patient *p){
  int slot=patient_slot(p);if(slot<0)return -1;
@@ -438,19 +458,40 @@ void game_step(void){
   if(p->x!=p->tx||p->y!=p->ty){p->wait++;patience_tick(p);continue;}
   if(p->queue){p->wait++;patience_tick(p);continue;}
   if(ox!=p->x||oy!=p->y){p->wait=0;continue;}
-  if(p->stage==0){p->stage=game_disease_room(p->disease)-1;p->wait=0;p->ticket=ticket_next();continue;}
-  if(p->stage==1||p->stage==2){
-   int nurse=p->stage==2,roomType=p->stage+1;
-   StaffMember *team=nurse?game.nurse_staff:game.doctor_staff;
-   int si=staff_assign(team,nurse,p);if(si<0){p->wait++;patience_tick(p);continue;}
-   StaffMember *worker=&team[si];
+  if(p->stage==0){
+   /* Reception is registration only. Every patient then goes to the Clinic for diagnosis. */
+   p->stage=1;p->wait=0;p->ticket=ticket_next();
+   p->diagnosisConfidence=0;p->diagnosisSteps=0;p->diagnosisProgress=0;p->diagnosisForced=0;
+   continue;
+  }
+  if(p->stage==1){
+   int si=staff_assign(game.doctor_staff,0,p);
+   if(si<0){p->wait++;patience_tick(p);continue;}
+   StaffMember *worker=&game.doctor_staff[si];
+   int target=diagnosis_step_duration(p,worker);
+   int gain=10+worker->skill/25+game.level[1]*2+((game.researchMask&(1<<0))?4:0);
+   p->diagnosisConfidence+=gain;if(p->diagnosisConfidence>100)p->diagnosisConfidence=100;
+   staff_worked(game.doctor_staff,si);
+   if(++p->diagnosisProgress>=target){
+    if(p->diagnosisSteps<game_disease_diagnosis_steps(p->disease))p->diagnosisSteps++;
+    p->diagnosisProgress=0;staff_skill_up(game.doctor_staff,si);
+   }
+   if(p->diagnosisSteps>=game_disease_diagnosis_steps(p->disease)&&
+      p->diagnosisConfidence>=game_disease_diagnosis_threshold(p->disease)){
+    staff_release_patient(p);p->stage=2;p->wait=0;p->queue=0;p->ticket=ticket_next();
+   }
+  }else if(p->stage==2){
+   int roomType=3;
+   int si=staff_assign(game.nurse_staff,1,p);
+   if(si<0){p->wait++;patience_tick(p);continue;}
+   StaffMember *worker=&game.nurse_staff[si];
    int target=duration(p,game.level[roomType-1],worker->fatigue,worker->skill);
-   staff_worked(team,si);
+   staff_worked(game.nurse_staff,si);
    if(++p->wait>=target){
-    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill)){
+    if((random_next()%100u)<(unsigned)treatment_failure_chance(worker->fatigue,worker->skill,p->diagnosisConfidence)){
      p->wait=target-1;reputation_change(-1);if(p->satisfaction>8)p->satisfaction-=8;patient_mood(p);
     }else{
-     staff_skill_up(team,si);
+     staff_skill_up(game.nurse_staff,si);
      staff_release_patient(p);
      cure(p,worker,roomType);
     }
