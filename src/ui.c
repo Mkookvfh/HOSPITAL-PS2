@@ -293,8 +293,9 @@ void ui_draw(GSGLOBAL *g){
   text(g,130,370,"CROSS / CIRCLE: BACK",2,green);
  }
  if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,170,68,405,20,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,180,73,game_disease_announcement(game.eventNotice-8),1,white);else if(game.eventNotice<8)text(g,180,73,events[game.eventNotice],1,white);else if(game.eventNotice>=14&&game.eventNotice<=20)text(g,180,73,events[game.eventNotice],1,white);}
-  if(!menu && (game_queue_count(2)>=4||game_queue_count(3)>=4)){rect(g,65,92,510,20,col(105,55,35));text(g,78,97,game_queue_count(2)>=3?"CLINIC OVERLOADED: ADD DIAGNOSIS CAPACITY":"WARD OVERLOADED: ADD TREATMENT CAPACITY",1,col(255,225,170));}
+  if(!menu && (game_queue_count(2)>=3||game_queue_count(3)>=3)){rect(g,65,92,510,20,col(105,55,35));text(g,78,97,game_queue_count(2)>=3?"CLINIC OVERLOADED: ADD DIAGNOSIS CAPACITY":"WARD OVERLOADED: ADD TREATMENT CAPACITY",1,col(255,225,170));}
   else if(!menu && game_cleanliness()<55){rect(g,65,92,510,20,col(95,65,35));text(g,78,97,"CLEANLINESS LOW: PATIENT SATISFACTION AND ROOM QUALITY FALL",1,col(255,225,170));}
+  else if(!menu && game_ghost(0,0)>0){rect(g,65,92,510,20,col(55,75,90));text(g,78,97,"GHOST NEARBY: PATIENT AND STAFF HAPPINESS MAY FALL",1,col(165,245,235));}
  /* Non-blocking, one-shot tips. Timers use frames, not simulation speed. */
  if(!menu && !game.paused){
   if(tipFrames>0 && --tipFrames==0)tip=-1;
