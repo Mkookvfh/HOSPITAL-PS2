@@ -151,21 +151,53 @@ static void walls(GSGLOBAL *g,float x,float y,int r,int gr,int b){
 }
 static void room_walls(GSGLOBAL *g,int x,int y,int r,int gr,int b){
  int ax,ay,t=game_room_anchor(x,y,&ax,&ay);
- if((t==2||t==3)&&ax+1<W&&game.tile[ay][ax+1]==t+5){
-  if(x!=ax||y!=ay)return;
-  /* Open doorway on the west edge of the lower-left tile. */
-  float north=cam_c>0?.75f:.14f,south=cam_c>0?.14f:.75f;
-  float west=cam_s>0?.75f:.14f,east=cam_s>0?.14f:.75f;
-  box(g,ax+.04f,ay+.04f,ax+1.96f,ay+.11f,0,north,r,gr,b);
-  box(g,ax+.04f,ay+1.89f,ax+1.96f,ay+1.96f,0,south,r,gr,b);
-  box(g,ax+.04f,ay+.11f,ax+.11f,ay+.95f,0,west,r,gr,b);
-  box(g,ax+1.89f,ay+.11f,ax+1.96f,ay+1.89f,0,east,r,gr,b);
- }else walls(g,x,y,r,gr,b);
+ if(!game_layout_big(x,y)){walls(g,x,y,r,gr,b);return;}
+ if(x!=ax||y!=ay)return;
+ float north=cam_c>0?.75f:.14f,south=cam_c>0?.14f:.75f;
+ float west=cam_s>0?.75f:.14f,east=cam_s>0?.14f:.75f;
+ for(int k=0;k<2;k++){
+  if(game.door[ay][ax+k]!=1)box(g,ax+k,ay+.04f,ax+k+1,ay+.11f,0,north,r,gr,b);
+  if(game.door[ay+1][ax+k]!=3)box(g,ax+k,ay+1.89f,ax+k+1,ay+1.96f,0,south,r,gr,b);
+  if(game.door[ay+k][ax]!=4)box(g,ax+.04f,ay+k,ax+.11f,ay+k+1,0,west,r,gr,b);
+  if(game.door[ay+k][ax+1]!=2)box(g,ax+1.89f,ay+k,ax+1.96f,ay+k+1,0,east,r,gr,b);
+ }
+}
+static void interior_object(GSGLOBAL *g,int x,int y,int type,int rot,int roomType){
+ /* Rotate local coordinates in quarter turns around the tile center. */
+ #define OBJ(a,b,c,d,z,h,R,G,B) do { \
+ float u=(a),v=(b),w=(c),q=(d); \
+ for(int turn=0;turn<rot;turn++){float nu=1-q,nv=u,nw=1-v,nq=w;u=nu;v=nv;w=nw;q=nq;} \
+ box(g,x+u,y+v,x+w,y+q,z,h,R,G,B); }while(0)
+ if(type==1){
+  OBJ(.24f,.16f,.76f,.84f,0,.20f,110,125,140);
+  OBJ(.26f,.38f,.74f,.82f,.20f,.28f,100,165,225);
+  OBJ(.29f,.20f,.71f,.36f,.20f,.30f,245,245,225);
+  OBJ(.24f,.13f,.76f,.19f,0,.43f,140,95,65);
+ }else if(type==2){
+  OBJ(.30f,.30f,.70f,.70f,0,.20f,180,110,75);
+  OBJ(.20f,.20f,.80f,.80f,.22f,.58f,70,170,100);
+ }else if(type==3){
+  OBJ(.15f,.25f,.85f,.70f,.15f,.25f,175,115,75);
+  OBJ(.15f,.20f,.85f,.30f,.25f,.48f,195,140,95);
+ }else if(type==4){
+  OBJ(.32f,.32f,.68f,.68f,0,.08f,100,110,125);
+  OBJ(.46f,.46f,.54f,.54f,.08f,.62f,120,130,145);
+  OBJ(.27f,.27f,.73f,.73f,.62f,.78f,255,220,125);
+ }
+ #undef OBJ
 }
 static void floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
  slab(g,x,y,x+1,y+1,0,shade(r,gr,b,(x+y)&1?92:100));
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
+ if(game_layout_big(x,y)){
+  int ax,ay,base=game_room_anchor(x,y,&ax,&ay);
+  floor_tile(g,x,y,base==2?190:255,base==2?239:214,base==2?235:222);
+  room_walls(g,x,y,base==2?111:247,base==2?204:155,base==2?206:177);
+  interior_object(g,x,y,game.furniture[y][x],game.rotation[y][x],base);
+  return;
+ }
+
  if(t==1){ /* reception: desk and monitor */
   floor_tile(g,x,y,255,224,178);
   room_walls(g,x,y,255,174,118);
