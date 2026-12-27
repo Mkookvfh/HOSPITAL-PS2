@@ -2,6 +2,11 @@
 #include "game.h"
 #include "map.h"
 
+static const int direction_x[4]={1,-1,0,0};
+static const int direction_y[4]={0,0,1,-1};
+int map_direction_x(int index){return index>=0&&index<4?direction_x[index]:0;}
+int map_direction_y(int index){return index>=0&&index<4?direction_y[index]:0;}
+
 int game_room_anchor(int x,int y,int *ax,int *ay){
  if(x<0||x>=W||y<0||y>=H)return 0;
  int t=game.tile[y][x];
