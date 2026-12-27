@@ -107,7 +107,7 @@ static int spawn_position(int *sx,int *sy){
   int v=q[head++],x=v%W,y=v/W;
   if(!occupied(x,y,0)){*sx=x;*sy=y;return 1;}
   for(int k=0;k<4;k++){
-   int nx=x+dx[k],ny=y+dy[k];
+   int nx=x+map_direction_x(k),ny=y+map_direction_y(k);
    if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny)||!can_cross(x,y,nx,ny))continue;
    int n=ny*W+nx;if(seen[n])continue;
    seen[n]=1;q[tail++]=n;
@@ -142,7 +142,7 @@ static int route(Patient *p,int type,int move,int staffAvailable){
  while(head<tail){
   int v=q[head++],x=v%W,y=v/W;
   for(int k=0;k<4;k++){
-   int nx=x+dx[k],ny=y+dy[k];if(nx<0||nx>=W||ny<0||ny>=H)continue;
+   int nx=x+map_direction_x(k),ny=y+map_direction_y(k);if(nx<0||nx>=W||ny<0||ny>=H)continue;
    int n=ny*W+nx;
    if(!can_cross(x,y,nx,ny))continue;
    if(service_type(nx,ny)==type){
