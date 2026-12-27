@@ -154,31 +154,31 @@ static void floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
 }
 static void room(GSGLOBAL *g,int x,int y,int t){
  if(t==1){ /* reception: desk and monitor */
-  floor_tile(g,x,y,170,235,207);
-  walls(g,x,y,95,195,170);
+  floor_tile(g,x,y,255,224,178);
+  walls(g,x,y,255,174,118);
   box(g,x+.22f,y+.48f,x+.78f,y+.68f,0,.28f,170,112,72);
   box(g,x+.40f,y+.52f,x+.60f,y+.58f,.28f,.48f,55,80,95);
  }else if(t==2){ /* clinic: exam table and cabinet */
-  floor_tile(g,x,y,190,222,250);
-  walls(g,x,y,132,170,231);
+  floor_tile(g,x,y,190,239,235);
+  walls(g,x,y,111,204,206);
   box(g,x+.34f,y+.26f,x+.66f,y+.76f,0,.22f,95,130,145);
   box(g,x+.32f,y+.24f,x+.68f,y+.78f,.22f,.29f,225,240,235);
   box(g,x+.36f,y+.27f,x+.64f,y+.40f,.29f,.35f,130,205,200);
   box(g,x+.72f,y+.14f,x+.88f,y+.34f,0,.55f,235,235,225);
  }else if(t==3){ /* ward: bed, blanket, pillow, headboard */
-  floor_tile(g,x,y,255,230,185);
-  walls(g,x,y,245,180,110);
+  floor_tile(g,x,y,255,214,222);
+  walls(g,x,y,247,155,177);
   box(g,x+.28f,y+.20f,x+.72f,y+.80f,0,.20f,110,125,140);
   box(g,x+.30f,y+.40f,x+.70f,y+.79f,.20f,.28f,100,165,225);
   box(g,x+.33f,y+.23f,x+.67f,y+.37f,.20f,.29f,245,245,225);
   box(g,x+.28f,y+.15f,x+.72f,y+.20f,0,.45f,140,95,65);
  }else if(t==4){ /* Staff lounge: passable, with sofa and coffee table */
-  floor_tile(g,x,y,225,194,224);
+  floor_tile(g,x,y,255,227,173);
   box(g,x+.12f,y+.12f,x+.85f,y+.38f,0,.18f,170,105,175);
   box(g,x+.12f,y+.12f,x+.85f,y+.20f,.18f,.38f,205,140,200);
   box(g,x+.32f,y+.56f,x+.68f,y+.78f,0,.16f,230,175,115);
  }else{ /* corridor floor */
-  floor_tile(g,x,y,125,145,155);
+  floor_tile(g,x,y,247,225,190);
   if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
   return;
  }
@@ -218,6 +218,21 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   }
   break;
  }
+ /* Distinctive wall accents for each room. */
+ if(t==1){
+  box(g,x+.08f,y+.09f,x+.27f,y+.14f,.40f,.63f,255,235,165);
+  box(g,x+.12f,y+.14f,x+.23f,y+.16f,.46f,.55f,245,105,85);
+ }else if(t==2){
+  box(g,x+.10f,y+.09f,x+.29f,y+.15f,.40f,.63f,245,250,220);
+  box(g,x+.17f,y+.15f,x+.22f,y+.17f,.43f,.60f,75,175,185);
+  box(g,x+.12f,y+.15f,x+.27f,y+.17f,.49f,.54f,75,175,185);
+ }else if(t==3){
+  box(g,x+.09f,y+.09f,x+.25f,y+.15f,.42f,.60f,255,232,155);
+  box(g,x+.12f,y+.15f,x+.22f,y+.17f,.45f,.56f,245,150,90);
+ }else if(t==4){
+  box(g,x+.42f,y+.10f,x+.62f,y+.16f,.40f,.63f,255,245,205);
+  box(g,x+.46f,y+.16f,x+.58f,y+.18f,.44f,.57f,235,145,85);
+ }
  /* Simple readable room signs. */
  {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"TRIAGE":t==2?"DIAG":t==3?"TREAT":"LOUNGE";
   gsKit_prim_sprite(g,sign.x-16,sign.y-16,sign.x+17,sign.y-5,Z_OVERLAY+2,t==1?col(45,145,110):t==2?col(55,120,185):col(190,125,45));
@@ -254,8 +269,8 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  int angry=role==0&&mood==3;
  int walking=stride!=0;
  int phase=(stride&1)?1:-1;
- float step=walking?phase*.055f:0.0f;
- float armSwing=walking?phase*.052f:(((game.tick/14)&1)?.012f:-.012f);
+ float step=walking?phase*.070f:0.0f;
+ float armSwing=walking?phase*.065f:(((game.tick/14)&1)?.012f:-.012f);
  float sway=0.0f;
  if(role==0&&walking){
   if(disease==DISEASE_BOUNCY)sway=phase*.075f;
@@ -263,10 +278,10 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   else if(disease==DISEASE_COMPLEX)sway=phase*.045f;
   else if(disease==DISEASE_CRITICAL)sway=phase*.012f;
  }
- float bob=walking&&((stride&2)!=0)?.022f:0.0f;
+ float bob=walking&&((stride&2)!=0)?.035f:0.0f;
  if(role==0&&disease==DISEASE_BOUNCY)bob+=((game.tick/3)&1)?.045f:0.0f;
  if(celebrate)bob+=((game.tick/3)&1)?.055f:0.0f;
- bob+=((game.tick/10+(int)(x*3)+(int)(y*5))&1)?.008f:0.0f;
+ bob+=((game.tick/10+(int)(x*3)+(int)(y*5))&1)?.014f:0.0f;
  int variant=((int)(x*7)+(int)(y*11)+role*3)&3;
  /* Legs alternate; illness changes gait without changing movement rules. */
  box(g,x-.075f+sway,y-.04f+step,x-.012f+sway,y+.04f+step,.02f,.20f,47,61,76);
@@ -282,7 +297,7 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
  box(g,x-.14f+sway,y-.035f-armSwing,x-.095f+sway,y+.035f-armSwing,armLow,armHigh,r,gr,b);
  box(g,x+.095f+sway,y-.035f+armSwing,x+.14f+sway,y+.035f+armSwing,armLow,armHigh,r,gr,b);
  /* Friendly rounded head, varied hair and skin tones. */
- box(g,x-.085f+sway,y-.075f,x+.085f+sway,y+.075f,.43f+bob,.59f+bob,
+ box(g,x-.10f+sway,y-.085f,x+.10f+sway,y+.085f,.43f+bob,.59f+bob,
      variant==0?238:variant==1?190:variant==2?216:247,
      variant==0?188:variant==1?139:variant==2?161:205,
      variant==0?148:variant==1?103:variant==2?119:169);
@@ -363,6 +378,10 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   }else{
    box(g,x-.018f+sway,y+.15f,x+.018f+sway,y+.16f,.47f+bob,.48f+bob,135,65,75);
   }
+ }
+ if(role==0&&happy&&disease!=DISEASE_MODERATE){
+  box(g,x-.09f+sway,y+.085f,x-.065f+sway,y+.10f,.485f+bob,.505f+bob,255,145,135);
+  box(g,x+.065f+sway,y+.085f,x+.09f+sway,y+.10f,.485f+bob,.505f+bob,255,145,135);
  }
  if(role==0&&disease==DISEASE_ROUTINE){
   box(g,x-.015f+sway,y-.04f,x+.015f+sway,y+.005f,.65f+bob,.69f+bob,90,235,145);
@@ -494,7 +513,7 @@ void world_draw(GSGLOBAL *g){
     box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
     box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
    }
-  }else{floor_tile(g,x,y,250,230,195);
+  }else{floor_tile(g,x,y,255,237,207);
    if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
    else if(game.tile[y][x]==0&&((x*7+y*13)%31==6)&&!game_patient_uses(x,y)&&!(x==game.px&&y==game.py))corridor_decoration(g,x,y);
   }
