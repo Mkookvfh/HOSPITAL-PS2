@@ -143,6 +143,11 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   box(g,x+.30f,y+.40f,x+.70f,y+.79f,.20f,.28f,100,165,225);
   box(g,x+.33f,y+.23f,x+.67f,y+.37f,.20f,.29f,245,245,225);
   box(g,x+.28f,y+.15f,x+.72f,y+.20f,0,.45f,140,95,65);
+ }else if(t==4){ /* Staff lounge: passable, with sofa and coffee table */
+  floor_tile(g,x,y,225,194,224);
+  box(g,x+.12f,y+.12f,x+.85f,y+.38f,0,.18f,170,105,175);
+  box(g,x+.12f,y+.12f,x+.85f,y+.20f,.18f,.38f,205,140,200);
+  box(g,x+.32f,y+.56f,x+.68f,y+.78f,0,.16f,230,175,115);
  }else{ /* corridor floor */
   floor_tile(g,x,y,125,145,155);
   if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
@@ -333,4 +338,14 @@ void world_draw(GSGLOBAL *g){
  box(g,px,py,px+1,py+.055f,0,.09f,cr,cg,cb);box(g,px,py+.945f,px+1,py+1,0,.09f,cr,cg,cb);
  box(g,px,py+.055f,px+.055f,py+.945f,0,.09f,cr,cg,cb);box(g,px+.945f,py+.055f,px+1,py+.945f,0,.09f,cr,cg,cb);
  staff_and_patients(g);
+ int gx,gy,life=game_ghost(&gx,&gy);
+ if(life>0){
+  Point q=project(gx+.5f,gy+.5f,.65f+(45-life)*.014f);
+  if(on_screen(q)){
+   gsKit_prim_sprite(g,q.x-7,q.y-7,q.x+7,q.y+5,Z_OVERLAY,col(205,235,250));
+   gsKit_prim_sprite(g,q.x-5,q.y-10,q.x+5,q.y-6,Z_OVERLAY,col(225,245,255));
+   gsKit_prim_sprite(g,q.x-4,q.y-5,q.x-2,q.y-2,Z_OVERLAY+1,col(70,90,115));
+   gsKit_prim_sprite(g,q.x+2,q.y-5,q.x+4,q.y-2,Z_OVERLAY+1,col(70,90,115));
+  }
+ }
 }
