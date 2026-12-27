@@ -100,6 +100,8 @@ const char *game_research_unlock(int tech);
 int game_research_cost(int tech);
 int game_research_duration(int tech);
 int game_cleanliness(void);
+int game_room_comfort(void);
+int game_ghost(int *x,int *y);
 int game_janitor_hire(void);
 int game_staff_train(int nurse);
 const char *game_staff_action(int state);
