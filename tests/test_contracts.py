@@ -50,7 +50,7 @@ class RegressionContracts(unittest.TestCase):
         offsets = [step.index(item) for item in ordered]
         self.assertEqual(offsets, sorted(offsets))
         self.assertIn("if(game.paused)return;", step)
-        self.assertIn("if(game.outage>0)return;", step)
+        self.assertIn("if(game.outage>0){balance_telemetry_tick();return;}", step.replace(" ", ""))
 
     def test_training_menu_prices_match_simulation_costs(self):
         self.assertIn("BALANCE_DOCTOR_TRAINING_COST", self.ui)
