@@ -437,6 +437,30 @@ static void actor_limb(GSGLOBAL *g,float x,float y,float shoulder,float angle,
  gsKit_prim_triangle_3d(g,a.x,a.y,a.z,bb.x,bb.y,bb.z,c.x,c.y,c.z,k);
  gsKit_prim_triangle_3d(g,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z,k);
 }
+static void actor_arm(GSGLOBAL *g,float sx,float y,float shoulder,
+                       float angle,float flex,float length,
+                       int r,int gr,int b){
+ float ex=sx+sinf(angle)*length*.52f;
+ float eh=shoulder+cosf(angle)*length*.52f;
+ actor_limb(g,sx,y,shoulder,angle,length*.55f,.026f,r,gr,b);
+ actor_limb(g,ex,y,eh,angle+flex,length*.48f,.021f,r,gr,b);
+ /* Small elbow joint hides the seam between upper and lower arm. */
+ box(g,ex-.027f,y-.025f,ex+.027f,y+.025f,eh-.025f,eh+.025f,
+     r>200?245:r,gr>200?205:gr,b>200?190:b);
+}
+static void actor_head_joint(GSGLOBAL *g,float x,float y,float h,float pitch,
+                             int r,int gr,int b){
+ /* Head pitch is a genuine depth/height rotation around the neck pivot. */
+ float half=.072f,depth=.105f;
+ float dy=sinf(pitch)*depth,dh=cosf(pitch)*depth;
+ Point a=project(x-half,y-dy,h+dh);
+ Point bb=project(x+half,y-dy,h+dh);
+ Point c=project(x+half,y+dy,h-dh);
+ Point d=project(x-half,y+dy,h-dh);
+ u64 k=col(r,gr,b);
+ gsKit_prim_triangle_3d(g,a.x,a.y,a.z,bb.x,bb.y,bb.z,c.x,c.y,c.z,k);
+ gsKit_prim_triangle_3d(g,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z,k);
+}
 /* People, centred on (x,y). role: 0 patient, 1 doctor, 2 nurse.
  * stride swaps which foot is forward; they face +y. */
 static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,int mood,int pose,int identity){
@@ -498,12 +522,25 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   rightAngle=-leftAngle;
  }
  if(role==0&&pose==2){leftAngle=.72f;rightAngle=-.72f;}
- actor_limb(g,x-.105f+sway,y,.405f+bob,leftAngle,.205f,.026f,r,gr,b);
- actor_limb(g,x+.105f+sway,y,.405f+bob,rightAngle,.205f,.026f,r,gr,b);
+ float elbowFlex=walking?.18f:0.0f;
+ if(role==0&&pose==1)elbowFlex=.48f;
+ if(role==0&&pose==2)elbowFlex=-.28f;
+ if(role==0&&worried)elbowFlex=.35f;
+ actor_arm(g,x-.105f+sway,y,.405f+bob,leftAngle,elbowFlex,.205f,r,gr,b);
+ actor_arm(g,x+.105f+sway,y,.405f+bob,rightAngle,-elbowFlex,.205f,r,gr,b);
  box(g,x-.14f+sway,y-.025f,x-.095f+sway,y+.025f,.22f+bob,.27f+bob,245,190,145);
  box(g,x+.095f+sway,y-.025f,x+.14f+sway,y+.025f,.22f+bob,.27f+bob,245,190,145);
  /* Friendly rounded head, varied hair and skin tones. */
  box(g,x-.085f+sway,y-.075f,x+.085f+sway,y+.075f,.43f+bob,.59f+bob,
+     variant==0?238:variant==1?190:variant==2?216:247,
+     variant==0?188:variant==1?139:variant==2?161:205,
+     variant==0?148:variant==1?103:variant==2?119:169);
+ float headPitch=0.0f;
+ if(role==0&&pose==1)headPitch=.34f;       /* tense reaction */
+ else if(role==0&&pose==2)headPitch=-.22f; /* relieved head lift */
+ else if(role==0&&worried)headPitch=.20f;
+ else if(role==0&&happy)headPitch=-.12f;
+ actor_head_joint(g,x+sway,y,.515f+bob,headPitch,
      variant==0?238:variant==1?190:variant==2?216:247,
      variant==0?188:variant==1?139:variant==2?161:205,
      variant==0?148:variant==1?103:variant==2?119:169);
