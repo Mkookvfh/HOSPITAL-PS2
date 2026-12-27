@@ -48,7 +48,7 @@ static int lounge_step(StaffExtra *e,int nurse,int index){
   }
   for(int k=0;k<4;k++){
    int nx=x+dx[k],ny=y+dy[k];
-   if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny))continue;
+   if(nx<0||nx>=W||ny<0||ny>=H||!floor_tile(nx,ny)||!can_cross(x,y,nx,ny))continue;
    int n=ny*W+nx;
    if(first[n]>=0||lounge_reserved(nx,ny,nurse,index))continue;
    first[n]=v==start?n:first[v];q[tail++]=n;
