@@ -107,7 +107,7 @@ Memory-card saves use a versioned format. The current patient data includes diag
 
 ## Balance tuning
 
-The current simulation balance constants are centralized in `src/balance.h`. The latest balance decisions and manual validation checklist are documented in [`docs/BALANCE-PASS.md`](docs/BALANCE-PASS.md).
+The current simulation balance constants are centralized in `src/balance.h`. Open Start → Hospital Goals → Right to view live session telemetry (patient arrivals/cures/departures, peak queues, staff fatigue, cash pressure, payroll shortfalls, ghost activity, research and stars). The metric definitions and full-session validation checklist are documented in [`docs/BALANCE-PASS.md`](docs/BALANCE-PASS.md).
 
 ## Source layout
 
@@ -130,6 +130,7 @@ The current simulation balance constants are centralized in `src/balance.h`. The
 | `src/fx.c`, `src/fx.h` | Bounded visual effects, cure sparkles and floating money feedback |
 | `src/gfx.c`, `src/gfx.h` | Shared GS drawing helpers, pixel font and UI primitives |
 | `src/balance.h` | Centralized integer balance/tuning constants shared by simulation systems |
+| `src/balance_telemetry.c`, `src/balance_telemetry.h` | Lightweight, non-save session metrics for balance review |
 | `Makefile` | PS2 ELF build, source/object list and host-side `make test` targets |
 | `tests/` | Host regression tests for map, construction, FIFO, save fixtures and source contracts |
 | `docs/` | Balance notes, architecture guidance, testing notes, HUD notes and PS2 performance guidance |
