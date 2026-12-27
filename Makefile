@@ -20,12 +20,16 @@ test:
 	gcc -std=c99 -Wall -Wextra -Isrc tests/test_balance_telemetry.c src/balance_telemetry.c -o /tmp/hospital-balance-telemetry-tests
 	/tmp/hospital-balance-telemetry-tests
 
+src/thai_font.h: assets/fonts/NotoSansThai-Regular.ttf.b64 tools/gen_thai_font.py
+	python3 tools/gen_thai_font.py
+
+src/gfx.o: src/thai_font.h
 $(EE_OBJS): $(wildcard src/*.h) Makefile
 src/audio.o: src/audsrv_irx.h
 src/audsrv_irx.h: $(PS2SDK)/iop/irx/audsrv.irx
 	( echo 'static unsigned char audsrv_irx[] __attribute__((aligned(16))) = {'; od -An -v -tu1 $< | awk '{for(i=1;i<=NF;i++) printf "%s,", $$i}'; echo '};' ) > $@
 
 clean:
-	rm -f $(EE_BIN) $(EE_OBJS) src/audsrv_irx.h
+	rm -f $(EE_BIN) $(EE_OBJS) src/audsrv_irx.h src/thai_font.h assets/fonts/NotoSansThai-Regular.ttf
 include $(PS2SDK)/samples/Makefile.pref
 include $(PS2SDK)/samples/Makefile.eeglobal
