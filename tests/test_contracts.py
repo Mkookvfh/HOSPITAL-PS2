@@ -75,7 +75,7 @@ class RegressionContracts(unittest.TestCase):
         self.assertIn("pan_x=clampf(pan_x+screen_right*cam_c+screen_down*cam_s", compact)
         self.assertIn("pan_y=clampf(pan_y-screen_right*cam_s+screen_down*cam_c", compact)
         self.assertIn("floatspeed=0.090f/scale", compact)
-        self.assertIn("pan_response=0.34f", compact)
+        self.assertIn("?0.34f:0.20f", compact)
         self.assertIn("pan_response=0.38f", compact)
 
     def test_camera_pan_and_cursor_input_do_not_conflict(self):
