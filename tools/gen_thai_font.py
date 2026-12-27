@@ -23,29 +23,27 @@ def render(text):
     ImageDraw.Draw(image).text((0, -2), text, font=font, fill=255)
     return image
 
-base_k = render("ก")
 rows = []
 for cp in range(FIRST, LAST + 1):
+    # Render each code point independently. This deliberately avoids
+    # requiring libraqm/complex-text support on the PS2 build runner.
+    image = render(chr(cp))
     if cp in MARKS:
-        # Render a real Thai cluster, then isolate the combining mark pixels.
-        cluster = render("ก" + chr(cp))
-        image = Image.new("L", (W, H), 0)
-        mark_pixels = []
+        pixels = []
         for y in range(H):
             for x in range(W):
-                value = max(0, cluster.getpixel((x, y)) - base_k.getpixel((x, y)))
+                value = image.getpixel((x, y))
                 if value >= 96:
-                    mark_pixels.append((x, y, value))
-        if not mark_pixels:
-            raise SystemExit("Could not shape Thai mark U+%04X" % cp)
-        left = min(pixel[0] for pixel in mark_pixels)
-        right = max(pixel[0] for pixel in mark_pixels)
-        width = right - left + 1
-        offset = max(0, (W - width) // 2)
-        for x, y, value in mark_pixels:
-            image.putpixel((x - left + offset, y), value)
-    else:
-        image = render(chr(cp))
+                    pixels.append((x, y, value))
+        if pixels:
+            left = min(pixel[0] for pixel in pixels)
+            right = max(pixel[0] for pixel in pixels)
+            width = right - left + 1
+            offset = max(0, (W - width) // 2)
+            centered = Image.new("L", (W, H), 0)
+            for x, y, value in pixels:
+                centered.putpixel((x - left + offset, y), value)
+            image = centered
     glyph = []
     for y in range(H):
         bits = 0
