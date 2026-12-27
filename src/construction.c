@@ -24,7 +24,8 @@ static int layout_valid(int ax,int ay){
  int doorX=-1,doorY=-1,doors=0,empty=0,services=0;
  for(int y=ay;y<ay+2;y++)for(int x=ax;x<ax+2;x++){
   int d=game.door[y][x],f=game.furniture[y][x];
-  if(!f)empty++;if(f==1)services++;
+  if(!f)empty++;
+  if(f==1)services++;
   if(d){int nx=x+dx4[d-1],ny=y+dy4[d-1];
    if(f||nx<0||nx>=W||ny<0||ny>=H||game_room_anchor(nx,ny,0,0)||!floor_tile(nx,ny))return 0;
    doorX=x;doorY=y;doors++;
@@ -50,7 +51,8 @@ static int layout_valid(int ax,int ay){
 /* tool: 0 remove, 1 service station, 2 plant, 3 bench, 4 lamp, 5 door.
    Rotation is clockwise: north, east, south, west. */
 ActionResult game_layout_edit(int tool,int rot){
- int x=game.px,y=game.py,ax,ay,t=game_room_anchor(x,y,&ax,&ay);
+ int x=game.px,y=game.py,ax,ay;
+ game_room_anchor(x,y,&ax,&ay);
  if(!game_layout_big(x,y)||tool<0||tool>5||rot<0||rot>3)return ACT_BLOCKED;
  for(int yy=ay;yy<ay+2;yy++)for(int xx=ax;xx<ax+2;xx++)if(game_patient_uses(xx,yy))return ACT_PATIENT_HERE;
  unsigned char f[2][2],r[2][2],d[2][2];
