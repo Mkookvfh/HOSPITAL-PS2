@@ -683,7 +683,8 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   world_number(g,s.x-3,s.y-49,p->diagnosisConfidence,1,Z_OVERLAY+4,col(245,250,255));
   label(g,s.x+18,s.y-49,"%",1,Z_OVERLAY+4,dxColor);
    int need=game_disease_diagnosis_threshold(p->disease);
-   label(g,s.x-16,s.y-28,p->diagnosisConfidence>=need?"READY":"NEEDS",1,Z_OVERLAY+4,p->diagnosisConfidence>=need?col(95,235,155):col(255,205,95));
+   int ready=p->diagnosisSteps>=game_disease_diagnosis_steps(p->disease)&&p->diagnosisConfidence>=need;
+   label(g,s.x-16,s.y-28,ready?"READY":"DIAG",1,Z_OVERLAY+4,ready?col(95,235,155):col(255,205,95));
    if(p->diagnosisConfidence<need){world_number(g,s.x+12,s.y-28,need,1,Z_OVERLAY+4,col(255,225,155));label(g,s.x+21,s.y-28,"%",1,Z_OVERLAY+4,col(255,225,155));}
   gsKit_prim_sprite(g,s.x-18,s.y-39,s.x+18,s.y-35,Z_OVERLAY+3,col(25,40,55));
   /* Completed diagnostic steps, shown separately from confidence. */
