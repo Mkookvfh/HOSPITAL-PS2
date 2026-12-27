@@ -6,6 +6,12 @@ EE_LDFLAGS += -L$(GSKIT)/lib
 EE_LIBS += -lgskit -ldmakit -lpad -lmc -laudsrv -lpatches -lm
 all: $(EE_BIN)
 
+.PHONY: test
+test:
+	gcc -std=c99 -Wall -Wextra -Isrc tests/test_map.c src/map.c -o /tmp/hospital-map-tests
+	/tmp/hospital-map-tests
+	python3 tests/test_contracts.py
+
 $(EE_OBJS): $(wildcard src/*.h) Makefile
 src/audio.o: src/audsrv_irx.h
 src/audsrv_irx.h: $(PS2SDK)/iop/irx/audsrv.irx

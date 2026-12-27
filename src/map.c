@@ -39,6 +39,7 @@ int service_type(int x,int y){
  return x==ax&&y==ay?t:0;
 }
 int floor_tile(int x,int y){
+ if(x<0||x>=W||y<0||y>=H)return 0;
  int t=game.tile[y][x];
  return t==0||t==4||(game_layout_big(x,y)&&game.furniture[y][x]==0);
 }
