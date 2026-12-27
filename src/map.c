@@ -47,7 +47,10 @@ int floor_tile(int x,int y){
 }
 int can_cross(int x,int y,int nx,int ny){
  if(x<0||x>=W||y<0||y>=H||nx<0||nx>=W||ny<0||ny>=H)return 0;
- int ax,ay,bx,by;
+ /* Traversal is one cardinal tile at a time; never bypass a doorway. */
+ int dx=nx-x,dy=ny-y;
+ if(!((dx==0&&(dy==1||dy==-1))||(dy==0&&(dx==1||dx==-1))))return 0;
+ int ax=0,ay=0,bx=0,by=0;
  game_room_anchor(x,y,&ax,&ay);game_room_anchor(nx,ny,&bx,&by);
  int bigA=game_layout_big(x,y),bigB=game_layout_big(nx,ny);
  if(bigA&&bigB&&ax==bx&&ay==by)return 1;
