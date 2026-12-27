@@ -348,7 +348,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   if(starting||retry){
    Point q=project(x+.85f,y+.20f,.88f);
    gsKit_prim_sprite(g,q.x-20,q.y-8,q.x+20,q.y+1,Z_OVERLAY+2,col(35,55,68));
-   label(g,q.x-10,q.y-7,retry?"RETRY":"ON!",1,Z_OVERLAY+3,retry?col(255,165,75):col(125,245,165));
+   label(g,q.x-10,q.y-7,retry?"ซ้ำ":"เปิด",1,Z_OVERLAY+3,retry?col(255,165,75):col(125,245,165));
   }
   float rise=(float)(beat==0?0:beat==1?1:beat==2?2:1)*.035f;
   if(d==DISEASE_ROUTINE){
