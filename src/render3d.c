@@ -42,60 +42,86 @@ void patient_visual_update(void){
  }
 }
 int patient_walk_phase(int slot){return slot>=0&&slot<MAX_PAT?patientStride[slot]:0;}
-/* Orbit around a stable focus. Angles are unwrapped while easing, then
-   rebased together so crossing 0 degrees never reverses the camera. */
-static float orbit_target=45.0f,pan_vx=0.0f,pan_vy=0.0f,pan_ix=0.0f,pan_iy=0.0f;
+/* Camera motion is kept continuous: orbit speed eases toward the current
+   trigger input, while screen-space pan is transformed through the live yaw.
+   No quarter-turn camera state is used by the renderer. */
+static float orbit_velocity=0.0f;
+static int orbit_input=0;
+static int cursor_turn=0;
+static float pan_vx=0.0f,pan_vy=0.0f,pan_ix=0.0f,pan_iy=0.0f;
 static float clampf(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
 static float ease(float from,float to,float rate){return from+(to-from)*rate;}
 void camera_rotate(int direction){
- if(!direction)return;
- /* Called while the trigger is held; no quarter-turn snapping. */
- orbit_target+=direction>0?1.65f:-1.65f;
- if(angle>=405.0f){angle-=360.0f;orbit_target-=360.0f;}
- if(angle<45.0f-360.0f){angle+=360.0f;orbit_target+=360.0f;}
+ orbit_input=direction>0?1:direction<0?-1:0;
 }
-int camera_cursor_turn(void){
- int turn=(int)floorf((angle-45.0f)/90.0f+0.5f);
- return (turn%4+4)%4;
+/* Grid cursor directions are cardinal, so keep their orientation stable with
+   a small hysteresis band instead of flipping exactly at a 45-degree boundary. */
+static void camera_update_cursor_turn(void){
+ float offset=angle-(45.0f+90.0f*(float)cursor_turn);
+ while(offset>180.0f)offset-=360.0f;
+ while(offset< -180.0f)offset+=360.0f;
+ while(offset>55.0f){cursor_turn=(cursor_turn+1)&3;offset-=90.0f;}
+ while(offset< -55.0f){cursor_turn=(cursor_turn+3)&3;offset+=90.0f;}
 }
+int camera_cursor_turn(void){return cursor_turn;}
 void camera_cursor_moved(void){
  Point p=project(game.px+0.5f,game.py+0.5f,0);
  if(p.x<75||p.x>565||p.y<75||p.y>380){
-  pan_x=game.px+0.5f;pan_y=game.py+0.5f;
-  pan_vx=pan_vy=0;
+  pan_x=clampf(game.px+0.5f,0.5f,W-0.5f);
+  pan_y=clampf(game.py+0.5f,0.5f,H-0.5f);
+  pan_ix=pan_iy=0.0f;
+  pan_vx=pan_vy=0.0f;
  }
 }
 void camera_zoom(void){
  int old=camzoom;
+ if(old<0||old>=ZOOM_LEVELS)old=camzoom=0;
  camzoom=(camzoom+1)%ZOOM_LEVELS;
  if(camzoom==0){pan_x=W*.5f;pan_y=H*.5f;}
  else if(old==0){pan_x=game.px+.5f;pan_y=game.py+.5f;}
- pan_vx=pan_vy=0;
+ pan_ix=pan_iy=0.0f;
 }
 void camera_pan(int sx,int sy){
- float k=(sx&&sy)?0.7071f:1.0f;
- pan_ix=sx*k;pan_iy=sy*k;
+ if(sx>1)sx=1;if(sx< -1)sx=-1;
+ if(sy>1)sy=1;if(sy< -1)sy=-1;
+ /* Equal speed in every screen direction, including diagonals. */
+ float k=(sx&&sy)?0.70710678f:1.0f;
+ pan_ix=(float)sx*k;
+ pan_iy=(float)sy*k;
 }
 void camera_update(void){
  static const float zooms[ZOOM_LEVELS]={1.0f,1.30f,1.65f,2.05f};
- angle=ease(angle,orbit_target,0.14f);
- if(fabsf(orbit_target-angle)<0.015f)angle=orbit_target;
- /* Rebase both values together, preserving the angular error. */
- if(angle>=405.0f){angle-=360.0f;orbit_target-=360.0f;}
- if(angle< -315.0f){angle+=360.0f;orbit_target+=360.0f;}
- float r=angle*0.0174533f;
- cam_s=sinf(r);cam_c=cosf(r);
- pan_vx=ease(pan_vx,pan_ix,0.22f);pan_vy=ease(pan_vy,pan_iy,0.22f);
- if(fabsf(pan_vx)<0.002f)pan_vx=0;
- if(fabsf(pan_vy)<0.002f)pan_vy=0;
- /* Inverse of project()'s yaw transform: screen-right/down stay
-    screen-right/down at every orbit angle. */
+ /* Smooth acceleration and braking. Reversing direction brakes first rather
+    than snapping the orbit target through the camera's current angle. */
+ float desired=(float)orbit_input*1.20f;
+ float response=desired==0.0f?0.20f:0.18f;
+ if(desired*orbit_velocity<0.0f)response=0.28f;
+ orbit_velocity=ease(orbit_velocity,desired,response);
+ if(fabsf(orbit_velocity)<0.003f)orbit_velocity=0.0f;
+ angle+=orbit_velocity;
+ orbit_input=0; /* input is sampled per frame; a missed pad read means release */
+ /* Keep the angle bounded without changing its direction or easing state. */
+ if(angle>=405.0f)angle-=360.0f;
+ if(angle< -315.0f)angle+=360.0f;
+ camera_update_cursor_turn();
+ float radians=angle*0.01745329252f;
+ cam_s=sinf(radians);cam_c=cosf(radians);
+ /* Pan input is screen-space. Convert it through the inverse of project()'s
+    yaw/pitch basis so RIGHT and DOWN stay screen-right/down at every angle. */
+ float input_x=pan_ix,input_y=pan_iy;
+ pan_ix=pan_iy=0.0f; /* consume one frame of input; do not keep stale directions */
+ pan_vx=ease(pan_vx,input_x,0.24f);
+ pan_vy=ease(pan_vy,input_y,0.24f);
+ if(fabsf(pan_vx)<0.002f)pan_vx=0.0f;
+ if(fabsf(pan_vy)<0.002f)pan_vy=0.0f;
  float speed=0.105f/scale;
- float u=pan_vx*speed,v=pan_vy*speed/CAM_PITCH_SIN;
- pan_x=clampf(pan_x+u*cam_c+v*cam_s,0.5f,W-0.5f);
- pan_y=clampf(pan_y-u*cam_s+v*cam_c,0.5f,H-0.5f);
+ float screen_right=pan_vx*speed;
+ float screen_down=pan_vy*speed/CAM_PITCH_SIN;
+ pan_x=clampf(pan_x+screen_right*cam_c+screen_down*cam_s,0.5f,W-0.5f);
+ pan_y=clampf(pan_y-screen_right*cam_s+screen_down*cam_c,0.5f,H-0.5f);
  target_x=ease(target_x,pan_x,0.18f);
  target_y=ease(target_y,pan_y,0.18f);
+ if(camzoom<0||camzoom>=ZOOM_LEVELS)camzoom=0;
  scale=ease(scale,zooms[camzoom],0.14f);
  center_y=ease(center_y,camzoom?215.0f:185.0f,0.14f);
 }
