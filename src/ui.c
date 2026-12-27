@@ -185,10 +185,10 @@ static void top_bar(GSGLOBAL *g,u64 white){
  text(g,260,10,"พยาบาล",1,white);
  number(g,325,10,game.nurses,1,green);
  text(g,188,26,"รักษาหาย",1,white);
- number(g,250,26,game.treated,1,green);
- text(g,291,26,"วิจัย",1,white);
- number(g,337,26,game.tech,1,gold);
- text(g,365,26,"/12",1,white);
+ number(g,269,26,game.treated,1,green);
+ text(g,306,26,"วิจัย",1,white);
+ number(g,350,26,game.tech,1,gold);
+ text(g,379,26,"/12",1,white);
 
  /* Compact live goal card in the top-right corner. */
  hud_panel(g,428,3,204,38,col(100,185,235));
@@ -229,13 +229,13 @@ static void hospital_status_bar(GSGLOBAL *g){
  rect(g,8,43,624,21,col(105,190,194));
  rect(g,10,45,620,17,col(30,65,79));
  text(g,15,50,"คิวตรวจ",1,white);
- number(g,70,50,game_queue_count(2),1,game_queue_count(2)>=3?red:gold);
+ number(g,74,50,game_queue_count(2),1,game_queue_count(2)>=3?red:gold);
  text(g,99,50,"คิวรักษา",1,white);
- number(g,160,50,game_queue_count(3),1,game_queue_count(3)>=3?red:gold);
+ number(g,170,50,game_queue_count(3),1,game_queue_count(3)>=3?red:gold);
  text(g,190,50,"สะอาด",1,white);
  number(g,235,50,game_cleanliness(),1,game_cleanliness()<55?red:green);
  text(g,265,50,"สบาย",1,white);
- number(g,305,50,game_room_comfort(),1,game_room_comfort()<45?gold:green);
+ number(g,315,50,game_room_comfort(),1,game_room_comfort()<45?gold:green);
  text(g,355,50,"ผี",1,white);
  text(g,380,50,ghost?"พบ":"ไม่พบ",1,ghost?col(135,245,235):green);
  text(g,440,50,"ไฟ",1,white);
