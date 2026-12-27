@@ -96,7 +96,9 @@ static int route(Patient *p,int type,int move,int staffAvailable){
    if(service_type(nx,ny)==type){
     int ax,ay;game_room_anchor(nx,ny,&ax,&ay);
     if(game.broken[ay][ax])continue;
-    int roomBusy=occupiedMask[ny][nx]!=0;
+    /* A station is reserved from assignment until the patient leaves.
+       Physical occupancy also prevents stepping onto another patient. */
+    int roomBusy=occupiedMask[ny][nx]!=0||patient_station_owner(nx,ny,p)>=0;
     if(!roomBusy&&staffAvailable){
      /* Keep a reachable station reservation stable while walking.
         Other patients see this destination in occupiedMask. */
