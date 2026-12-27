@@ -243,18 +243,53 @@ static void hospital_status_bar(GSGLOBAL *g){
  text(g,535,50,"ยาก",1,white);
  number(g,570,50,game_difficulty()+1,1,game_difficulty()>=2?red:gold);
 }
+/* Small procedural icons use the same GS primitives as the HUD. */
+static void build_icon(GSGLOBAL *g,int x,int y,int mode){
+ u64 ink=col(30,55,68),paper=col(235,245,240),teal=col(85,210,195),
+     gold=col(255,200,90),blue=col(110,180,245),green=col(110,205,120);
+ switch(mode){
+ case 0: /* reception desk */
+  rect(g,x+1,y+7,17,10,gold);rect(g,x,y+6,19,3,paper);
+  rect(g,x+5,y+1,8,5,blue);rect(g,x+8,y+5,2,2,ink);break;
+ case 1: /* clinic */
+  rect(g,x+1,y+2,17,16,paper);rect(g,x+7,y+4,5,12,teal);
+  rect(g,x+3,y+8,13,4,teal);break;
+ case 2: /* ward bed */
+  rect(g,x+1,y+3,3,15,paper);rect(g,x+15,y+9,3,9,paper);
+  rect(g,x+4,y+8,12,7,blue);rect(g,x+4,y+6,5,3,paper);break;
+ case 3: /* staff room chair */
+  rect(g,x+3,y+2,13,9,gold);rect(g,x+2,y+10,16,5,gold);
+  rect(g,x+4,y+15,3,3,paper);rect(g,x+13,y+15,3,3,paper);break;
+ case 4: /* plant */
+  rect(g,x+7,y+10,5,5,green);rect(g,x+2,y+3,8,8,green);
+  rect(g,x+10,y+1,7,9,teal);rect(g,x+4,y+14,12,4,gold);break;
+ case 5: /* bench */
+  rect(g,x+1,y+3,17,7,blue);rect(g,x,y+10,19,4,paper);
+  rect(g,x+2,y+14,3,4,ink);rect(g,x+14,y+14,3,4,ink);break;
+ default: /* lamp */
+  rect(g,x+5,y+2,10,7,gold);rect(g,x+8,y+9,4,8,paper);
+  rect(g,x+4,y+17,12,2,gold);break;
+ }
+}
 static void bottom_bar(GSGLOBAL *g,u64 white){
  static const char *names[7]={"ต้อนรับ","ตรวจ","รักษา","พัก","ต้นไม้","ม้านั่ง","โคมไฟ"};
- rect(g,0,410,640,38,col(25,43,59));
- rect(g,0,410,640,2,col(65,190,170));
+ u64 gold=col(255,205,85),edge=col(105,190,194),dark=col(25,43,59),green=col(100,225,165);
+ rect(g,0,404,640,44,dark);rect(g,0,404,640,2,edge);
  for(int i=0;i<7;i++){
-  int x=5+i*82;
-  rect(g,x,416,78,25,i==game.mode?tab_color(i):col(55,75,85));
-  text(g,x+4,422,names[i],1,white);
+  int x=5+i*78,selected=i==game.mode;
+  rect(g,x,408,74,36,selected?gold:edge);
+  rect(g,x+2,410,70,32,selected?tab_color(i):col(42,70,83));
+  build_icon(g,x+4,415,i);
+  text(g,x+26,414,names[i],1,white);
+  int price=build_cost[i]*((buildSize==2&&(i==1||i==2))?4:1);
+  text(g,x+26,429,"$",1,gold);
+  number(g,x+35,429,price,1,selected?green:white);
  }
- number(g,580,422,build_cost[game.mode]*((buildSize==2&&(game.mode==1||game.mode==2))?4:1),1,white);
- text(g,580,433,buildSize==2?"2X2":"1X1",1,white);
- if(buildSize==2&&(game.mode==1||game.mode==2)&&game_star_count()<1)text(g,510,395,"ต้องมี 1 ดาวก่อน",1,col(255,205,80));
+ text(g,558,410,"ขนาด",1,white);
+ text(g,558,424,buildSize==2?"2X2":"1X1",1,gold);
+ text(g,598,424,"L1/R1",1,white);
+ if(buildSize==2&&(game.mode==1||game.mode==2)&&game_star_count()<1)
+  text(g,510,389,"ต้องมี 1 ดาวก่อน",1,gold);
 }
 static void menu_panel(GSGLOBAL *g,u64 white){
  static const char *items[ITEMS]={"บันทึกเกม","โหลดเกม","จ้างแพทย์ 200","จ้างพยาบาล 150","เลิกจ้างแพทย์ +100","เลิกจ้างพยาบาล +75","อัปเกรดต้อนรับ","อัปเกรดห้องตรวจ","อัปเกรดห้องรักษา","ฝึกแพทย์","ฝึกพยาบาล","ส่งผู้ป่วยไปรักษาทันที","จ้างภารโรง 250","เริ่มโครงการวิจัย","เพลง","วิธีเล่น","เป้าหมายโรงพยาบาล","กลับเข้าเกม"};
