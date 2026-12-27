@@ -344,6 +344,16 @@ void ui_draw(GSGLOBAL *g){
  hospital_status_bar(g);
  disease_legend(g);
  bottom_bar(g,white);
+ if(!menu && !layoutMode){
+  int cost=0;ActionResult a=game_build_preview(buildSize,&cost);
+  u64 green=col(100,225,165),red=col(255,100,85),gold=col(255,205,85);
+  hud_panel(g,8,340,300,40,a==ACT_OK?green:red);
+  text(g,16,348,a==ACT_OK?"วางได้":a==ACT_NO_MONEY?"เงินไม่พอ":a==ACT_NEED_STAR?"ต้องมี 1 ดาว":a==ACT_NEED_CLINIC?"ต้องสร้างห้องก่อน":a==ACT_PATIENT_HERE?"ผู้ป่วยขวาง":"พื้นที่ใช้ไม่ได้",1,a==ACT_OK?green:red);
+  text(g,16,365,"ราคา",1,white);number(g,54,365,cost,1,gold);
+  text(g,112,365,"เงินคงเหลือ",1,white);
+  if(game.money>=cost)number(g,205,365,game.money-cost,1,green);
+  else {text(g,205,365,"ขาด",1,red);number(g,240,365,cost-game.money,1,red);}
+ }
  if(layoutMode&&!menu){
   static const char *tools[6]={"ลบ","เตียงบริการ","ต้นไม้","ม้านั่ง","โคมไฟ","ประตู"};
   static const char *dirs[4]={"N","E","S","W"};
@@ -360,6 +370,16 @@ void ui_draw(GSGLOBAL *g){
    text(g,x+5,103,tools[i],1,white);
   }
   text(g,82,130,"L1/R1 เลือก   L2/R2 หมุน   X วาง   O ออก",1,white);
+  if(game_layout_big(game.px,game.py)){
+   int ax,ay,services=0,doors=0;game_room_anchor(game.px,game.py,&ax,&ay);
+   for(int y=ay;y<ay+2;y++)for(int x=ax;x<ax+2;x++){
+    services+=game.furniture[y][x]==1;doors+=game.door[y][x]!=0;
+   }
+   hud_panel(g,70,151,260,28,gold);
+   text(g,82,159,"จุดบริการ",1,white);number(g,150,159,services,1,services?teal:gold);
+   text(g,170,159,"ประตู",1,white);number(g,218,159,doors,1,doors?teal:gold);
+   if(!services||!doors)text(g,82,171,"ยังขาดอุปกรณ์",1,gold);
+  }
  }
  if(!menu && game.emergencyResult==1){
   rect(g,8,68,150,20,col(75,55,45));
@@ -448,3 +468,5 @@ void ui_draw(GSGLOBAL *g){
   text(g,180,y+8,notes[note],2,white);
  }
 }
+
+int ui_build_size(void){return buildSize;}
