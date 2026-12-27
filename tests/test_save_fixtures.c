@@ -8,6 +8,8 @@
 #include <string.h>
 #include "../src/save.c"
 
+Game game;
+
 static unsigned char fixture[SAVE_SIZE];
 static int fixture_size;
 static int pending_result;
