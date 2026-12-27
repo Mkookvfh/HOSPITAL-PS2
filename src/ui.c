@@ -18,7 +18,7 @@ static const char *notes[]={"SAVED","LOADED","CARD ERROR","HIRED","BUILD CLINIC 
 static int menu=0,choice=0,note=0,note_time=0,bulldozePending=0,helpPage=0;
 static int tip=-1,tipFrames=0;
 static u32 prev=0;
-static int researchChoice=0,lastTech=-1;
+static int researchChoice=0,lastTech=-1,trainingSpecialty[2]={0,0};
 
 int ui_menu_open(void){return menu;}
 static void notify(Note n){note=n;note_time=150;}
@@ -52,7 +52,7 @@ static void select_item(void){
   break;
  case ITEM_JANITOR:r=game_janitor_hire();report(r,SFX_HIRE);if(r==ACT_OK)notify(NOTE_HIRED);break;
   case ITEM_TRAIN_DOCTOR: case ITEM_TRAIN_NURSE:
-  r=game_staff_train(choice==ITEM_TRAIN_NURSE);report(r,SFX_UPGRADE);if(r==ACT_OK)notify(NOTE_HIRED);break;
+  r=game_staff_train(choice==ITEM_TRAIN_NURSE,trainingSpecialty[choice==ITEM_TRAIN_NURSE]);report(r,SFX_UPGRADE);if(r==ACT_OK)notify(NOTE_HIRED);break;
  case ITEM_FORCE_TREAT:
   r=game_force_treatment();report(r,SFX_UPGRADE);if(r==ACT_OK){notify(NOTE_FORCED);audio_play(SFX_UPGRADE);}break;
  case ITEM_RESEARCH:r=game_start_project(researchChoice);report(r,SFX_UPGRADE);if(r==ACT_OK)notify(NOTE_RESEARCH_STARTED);break;
@@ -76,6 +76,7 @@ void ui_input(u32 buttons){
  if(menu){
   if(helpPage){if(hit & (PAD_CIRCLE|PAD_CROSS))helpPage=0;return;}
   if(hit & (PAD_UP|PAD_DOWN)){choice=(choice+(hit & PAD_UP?ITEMS-1:1))%ITEMS;audio_play(SFX_MOVE);}
+  if((choice==ITEM_TRAIN_DOCTOR||choice==ITEM_TRAIN_NURSE)&&(hit & (PAD_LEFT|PAD_RIGHT))){int n=choice==ITEM_TRAIN_NURSE;trainingSpecialty[n]=(trainingSpecialty[n]+((hit & PAD_LEFT)?SPECIALTIES-1:1))%SPECIALTIES;audio_play(SFX_MOVE);}
   if(choice==ITEM_RESEARCH && (hit & (PAD_LEFT|PAD_RIGHT))){researchChoice=(researchChoice+((hit & PAD_LEFT)?TECH_COUNT-1:1))%TECH_COUNT;audio_play(SFX_MOVE);}
   if(hit & PAD_CIRCLE)menu=0;
   if(hit & PAD_CROSS)select_item();
@@ -167,11 +168,11 @@ static void menu_panel(GSGLOBAL *g,u64 white){
   if(d->active){text(g,125,y,"D",1,white);number(g,134,y,i+1,1,white);text(g,143,y,"F",1,white);number(g,151,y,d->fatigue,1,col(255,205,80));text(g,164,y,"S",1,white);number(g,172,y,d->skill,1,col(100,220,170));text(g,185,y,"H",1,white);number(g,193,y,d->happiness,1,col(100,220,170));text(g,205,y,"$",1,white);number(g,213,y,d->salary,1,col(255,205,80));text(g,230,y,game_staff_action(d->state),1,white);}
   if(n->active){text(g,335,y,"N",1,white);number(g,344,y,i+1,1,white);text(g,353,y,"F",1,white);number(g,361,y,n->fatigue,1,col(255,205,80));text(g,374,y,"S",1,white);number(g,382,y,n->skill,1,col(100,220,170));text(g,395,y,"H",1,white);number(g,403,y,n->happiness,1,col(100,220,170));text(g,415,y,"$",1,white);number(g,423,y,n->salary,1,col(255,205,80));text(g,440,y,game_staff_action(n->state),1,white);}
  }
- text(g,125,155,"FATIGUE / SKILL / HAPPINESS / ACTION",1,white);
+ text(g,125,155,"F/S/H/ACTION - LEFT RIGHT: TRAIN SPECIALTY",1,white);
  for(int i=0;i<ITEMS;i++){
   int y=166+i*14;rect(g,120,y,400,14,i==choice?col(45,125,120):col(52,72,88));text(g,130,y+3,items[i],1,white);
   if(i>=ITEM_UP_RECEPTION&&i<=ITEM_UP_WARD){int room=i-ITEM_UP_RECEPTION;if(game.level[room]>=MAX_LEVEL)text(g,330,y+4,"MAX",1,white);else{number(g,310,y+4,game_upgrade_money(room),1,col(80,220,145));number(g,360,y+4,game_upgrade_research(room),1,col(255,205,80));text(g,385,y+4,"RESEARCH",1,white);}}
-  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE)text(g,390,y+4,(game.researchMask&(1<<11))?"30 TICKS / +15":(game.researchMask&(1<<9))?"30 TICKS / +10":"30 TICKS / +5",1,white);
+  if(i==ITEM_TRAIN_DOCTOR||i==ITEM_TRAIN_NURSE){int n=i==ITEM_TRAIN_NURSE;text(g,350,y+3,game_specialty_name(n,trainingSpecialty[n]),1,col(100,220,170));}
   if(i==ITEM_RESEARCH){if(game.researchTime>0){text(g,390,y+4,"LEFT",1,white);number(g,425,y+4,game.researchTime,1,col(255,205,80));}else if(game.tech>=TECH_COUNT)text(g,390,y+4,"COMPLETE",1,white);else text(g,390,y+4,"SELECT",1,white);}
   if(i==ITEM_MUSIC)text(g,330,y+4,audio_music()?"ON":"OFF",1,white);if(i==ITEM_JANITOR)number(g,390,y+4,game.janitors,1,col(100,220,170));
  }
