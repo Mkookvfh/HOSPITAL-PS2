@@ -45,6 +45,15 @@ void fx_update(void){
   Particle *p=spawn(x+((clock_/32)&1?.06f:-.06f),y,.72f,36,1);
   if(p)p->disease=s->disease;
  }
+ /* A nurse actively treating a patient produces occasional mint sparkles.
+    These use the reserved non-ambient portion of the fixed pool. */
+ for(int i=0;i<MAX_PAT;i++){
+  const Patient *p=&game.pat[i];
+  if(!p->active||p->stage!=2||!game_patient_treating(i)||(clock_+i*5)%8)continue;
+  float x,y;patient_pos(i,&x,&y);
+  Particle *spark=spawn(x+(((clock_+i)&1)?.10f:-.10f),y,.76f,16,0);
+  if(spark){spark->vx=(((clock_+i)&1)?.009f:-.009f);spark->vy=-.004f;spark->kind=2;spark->disease=p->disease;}
+ }
  for(int i=0;i<MAX_FX;i++)if(fx[i].life>0){
   fx[i].life--;
   fx[i].x+=fx[i].vx;fx[i].y+=fx[i].vy;
