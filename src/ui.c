@@ -8,6 +8,7 @@
 #include "fx.h"
 #include "render3d.h"
 #include "balance.h"
+#include "balance_telemetry.h"
 
 enum { ITEM_SAVE, ITEM_LOAD, ITEM_DOCTOR, ITEM_NURSE, ITEM_FIRE_DOCTOR, ITEM_FIRE_NURSE,
        ITEM_UP_RECEPTION, ITEM_UP_CLINIC, ITEM_UP_WARD, ITEM_TRAIN_DOCTOR, ITEM_TRAIN_NURSE, ITEM_FORCE_TREAT, ITEM_JANITOR, ITEM_RESEARCH, ITEM_MUSIC, ITEM_HELP, ITEM_GOALS, ITEM_RESUME, ITEMS };
@@ -86,7 +87,7 @@ void ui_input(u32 buttons){
  camera_rotate(0); /* orbit input is per-frame; menus always release it */
  if(hit & PAD_START){menu=!menu;choice=0;bulldozePending=0;helpPage=0;audio_play(SFX_MOVE);return;}
  if(menu){
-  if(helpPage){if(hit & (PAD_CIRCLE|PAD_CROSS))helpPage=0;return;}
+  if(helpPage){if(helpPage==2&&(hit&PAD_RIGHT))helpPage=3;else if(helpPage==3&&(hit&PAD_LEFT))helpPage=2;else if(hit&(PAD_CIRCLE|PAD_CROSS))helpPage=0;return;}
   if(hit & (PAD_UP|PAD_DOWN)){choice=(choice+(hit & PAD_UP?ITEMS-1:1))%ITEMS;audio_play(SFX_MOVE);}
   if((choice==ITEM_TRAIN_DOCTOR||choice==ITEM_TRAIN_NURSE)&&(hit & (PAD_LEFT|PAD_RIGHT))){int n=choice==ITEM_TRAIN_NURSE;trainingSpecialty[n]=(trainingSpecialty[n]+((hit & PAD_LEFT)?SPECIALTIES-1:1))%SPECIALTIES;audio_play(SFX_MOVE);}
   if(choice==ITEM_RESEARCH && (hit & (PAD_LEFT|PAD_RIGHT))){researchChoice=(researchChoice+((hit & PAD_LEFT)?TECH_COUNT-1:1))%TECH_COUNT;audio_play(SFX_MOVE);}
@@ -292,7 +293,26 @@ void ui_draw(GSGLOBAL *g){
    }
   }
   text(g,130,345,"STAFF LIMIT PER ROLE",1,white);number(g,300,345,game_staff_limit(),1,gold);
-  text(g,130,370,"CROSS / CIRCLE: BACK",2,green);
+  text(g,130,370,"RIGHT: SESSION TELEMETRY / CROSS: BACK",2,green);
+ }
+ if(menu && helpPage==3){
+  const BalanceTelemetry *t=balance_telemetry_get();
+  u64 green=col(100,220,170),gold=col(255,205,80),red=col(255,110,90);
+  rect(g,105,45,430,360,col(32,49,65));
+  text(g,130,62,"SESSION BALANCE TELEMETRY",2,white);
+  text(g,130,82,"LIVE SESSION / RESET WHEN NEW GAME STARTS",1,col(165,195,210));
+  text(g,130,112,"ARRIVALS",2,white);number(g,260,112,t->arrivals,2,green);
+  text(g,330,112,"CURED",2,white);number(g,420,112,t->cures,2,green);
+  text(g,130,140,"PATIENTS LEFT",2,white);number(g,260,140,t->escapes,2,t->escapes?red:green);
+  text(g,330,140,"PEAK ACTIVE",2,white);number(g,455,140,t->peakPatients,2,gold);
+  text(g,130,176,"PEAK CLINIC QUEUE",2,white);number(g,330,176,t->peakClinicQueue,2,t->peakClinicQueue>=3?red:gold);
+  text(g,130,204,"PEAK WARD QUEUE",2,white);number(g,330,204,t->peakWardQueue,2,t->peakWardQueue>=3?red:gold);
+  text(g,130,232,"PEAK STAFF FATIGUE",2,white);number(g,330,232,t->peakFatigue,2,t->peakFatigue>=75?red:gold);
+  text(g,130,260,"PAYROLL SHORTFALLS",2,white);number(g,330,260,t->payrollShortfalls,2,t->payrollShortfalls?red:green);
+  text(g,130,288,"LOW CASH TICKS (<100)",2,white);number(g,360,288,t->lowCashTicks,2,t->lowCashTicks?gold:green);
+  text(g,130,316,"GHOST ACTIVE TICKS",2,white);number(g,330,316,t->ghostTicks,2,col(150,235,235));
+  text(g,130,344,"RESEARCH / STARS",2,white);number(g,330,344,t->researchCompletions,2,green);text(g,365,344,"/",2,white);number(g,390,344,t->starsEarned,2,gold);
+  text(g,130,374,"LEFT: GOALS   O / X: BACK",2,green);
  }
  if(!menu && game.eventNotice>0&&game.eventNoticeTime>0){rect(g,170,68,405,20,col(75,55,45));if(game.eventNotice>=8&&game.eventNotice<8+DISEASES)text(g,180,73,game_disease_announcement(game.eventNotice-8),1,white);else if(game.eventNotice<8)text(g,180,73,events[game.eventNotice],1,white);else if(game.eventNotice>=14&&game.eventNotice<=20)text(g,180,73,events[game.eventNotice],1,white);}
   if(!menu && (game_queue_count(2)>=3||game_queue_count(3)>=3)){rect(g,65,92,510,20,col(105,55,35));text(g,78,97,game_queue_count(2)>=3?"CLINIC OVERLOADED: ADD DIAGNOSIS CAPACITY":"WARD OVERLOADED: ADD TREATMENT CAPACITY",1,col(255,225,170));}
