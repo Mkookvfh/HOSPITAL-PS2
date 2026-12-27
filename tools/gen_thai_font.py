@@ -30,10 +30,20 @@ for cp in range(FIRST, LAST + 1):
         # Render a real Thai cluster, then isolate the combining mark pixels.
         cluster = render("ก" + chr(cp))
         image = Image.new("L", (W, H), 0)
+        mark_pixels = []
         for y in range(H):
             for x in range(W):
                 value = max(0, cluster.getpixel((x, y)) - base_k.getpixel((x, y)))
-                image.putpixel((x, y), value)
+                if value >= 96:
+                    mark_pixels.append((x, y, value))
+        if not mark_pixels:
+            raise SystemExit("Could not shape Thai mark U+%04X" % cp)
+        left = min(pixel[0] for pixel in mark_pixels)
+        right = max(pixel[0] for pixel in mark_pixels)
+        width = right - left + 1
+        offset = max(0, (W - width) // 2)
+        for x, y, value in mark_pixels:
+            image.putpixel((x - left + offset, y), value)
     else:
         image = render(chr(cp))
     glyph = []
