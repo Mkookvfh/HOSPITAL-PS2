@@ -10,7 +10,7 @@ FONT_TTF = ROOT / "assets/fonts/NotoSansThai-Regular.ttf"
 OUT = ROOT / "src/thai_font.h"
 FIRST, LAST = 32, 0x0E5B
 W, H, SIZE = 10, 12, 12
-MARKS = set(range(0x0E31, 0x0E3B)) | set(range(0x0E47, 0x0E4F))
+MARKS = {0x0E31, 0x0E34, 0x0E35, 0x0E36, 0x0E37, 0x0E38, 0x0E39, 0x0E3A} | set(range(0x0E47, 0x0E4F))
 
 FONT_TTF.write_bytes(base64.b64decode(FONT_B64.read_text()))
 try:
