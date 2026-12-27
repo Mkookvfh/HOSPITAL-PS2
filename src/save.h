@@ -1,4 +1,4 @@
-/* Memory card save/load (slot 1); legacy versions migrate to v8. */
+/* Memory card save/load (slot 1); versions 1-11 migrate into the v12 layout. */
 #ifndef SAVE_H
 #define SAVE_H
 
