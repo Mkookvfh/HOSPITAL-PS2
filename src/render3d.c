@@ -42,33 +42,51 @@ void patient_visual_update(void){
  }
 }
 int patient_walk_phase(int slot){return slot>=0&&slot<MAX_PAT?patientStride[slot]:0;}
-void camera_pan(int sx,int sy){
- /* Invert the current camera rotation so pan follows screen directions,
-  * including while the camera is easing between orientations. */
- float x=(float)sx,y=(float)sy;
- float speed=(sx && sy)?.0318f:.045f;
- float wx=x*cam_c+y*cam_s,wy=-x*cam_s+y*cam_c;
- pan_x+=wx*speed;pan_y+=wy*speed;
- if(pan_x>7.0f)pan_x=7.0f;if(pan_x< -7.0f)pan_x=-7.0f;
- if(pan_y>5.0f)pan_y=5.0f;if(pan_y< -5.0f)pan_y=-5.0f;
+/* Continuous orbit target avoids wraparound and reversals at 0/360. */
+static float orbit_target=45.0f,pan_vx=0.0f,pan_vy=0.0f,pan_ix=0.0f,pan_iy=0.0f;
+static float clampf(float v,float lo,float hi){return v<lo?lo:v>hi?hi:v;}
+void camera_rotate(int direction){
+ if(!direction)return;
+ camturn=(camturn+(direction>0?1:3))%4;
+ orbit_target+=direction>0?90.0f:-90.0f;
+ /* Keep angles bounded without changing the remaining turn. */
+ if(orbit_target>=405.0f){orbit_target-=360.0f;angle-=360.0f;}
+ if(orbit_target< -315.0f){orbit_target+=360.0f;angle+=360.0f;}
 }
-
-static float ease(float from,float to){return from+(to-from)*0.14f;}
+void camera_zoom(void){
+ camzoom=(camzoom+1)%ZOOM_LEVELS;
+ /* Return to the overview without carrying an old pan offset. */
+ if(camzoom==0){pan_x=0;pan_y=0;pan_vx=pan_vy=0;}
+}
+void camera_pan(int sx,int sy){
+ /* Normalize diagonals; input is in screen space, not world axes. */
+ float k=(sx&&sy)?0.7071f:1.0f;
+ pan_ix=sx*k;pan_iy=sy*k;
+}
+static float ease(float from,float to,float rate){return from+(to-from)*rate;}
 void camera_update(void){
- static const float zooms[ZOOM_LEVELS]={1.0f,1.7f,2.5f};
- float diff=45.0f+90.0f*camturn-angle;
- while(diff>180)diff-=360;
- while(diff<-180)diff+=360;
- angle+=(diff>-0.08f&&diff<0.08f)?diff:diff*0.14f;
- /* Keep the angle bounded without changing its orientation. */
- if(angle>=360.0f)angle-=360.0f;
- if(angle<0.0f)angle+=360.0f;
+ static const float zooms[ZOOM_LEVELS]={1.0f,1.30f,1.65f,2.05f};
+ angle=ease(angle,orbit_target,0.105f);
+ if(fabsf(orbit_target-angle)<0.025f)angle=orbit_target;
  float r=angle*0.0174533f;
  cam_s=sinf(r);cam_c=cosf(r);
- target_x=ease(target_x,(camzoom?game.px+0.5f:W*0.5f)+pan_x);
- target_y=ease(target_y,(camzoom?game.py+0.5f:H*0.5f)+pan_y);
- scale=ease(scale,zooms[camzoom]);
- center_y=ease(center_y,camzoom?226.0f:185.0f);
+ /* Velocity in screen space gives a short, soft stop. */
+ pan_vx=ease(pan_vx,pan_ix,0.22f);pan_vy=ease(pan_vy,pan_iy,0.22f);
+ if(fabsf(pan_vx)<0.002f)pan_vx=0;
+ if(fabsf(pan_vy)<0.002f)pan_vy=0;
+ float speed=0.105f/scale;
+ float u=pan_vx*speed,v=pan_vy*speed/CAM_PITCH_SIN;
+ pan_x+=u*cam_c+v*cam_s;
+ pan_y+=-u*cam_s+v*cam_c;
+ float anchor_x=camzoom?game.px+0.5f:W*0.5f;
+ float anchor_y=camzoom?game.py+0.5f:H*0.5f;
+ /* Clamp the actual focus, not just the offset, at map boundaries. */
+ pan_x=clampf(pan_x,0.5f-anchor_x,W-0.5f-anchor_x);
+ pan_y=clampf(pan_y,0.5f-anchor_y,H-0.5f-anchor_y);
+ target_x=ease(target_x,anchor_x+pan_x,0.18f);
+ target_y=ease(target_y,anchor_y+pan_y,0.18f);
+ scale=ease(scale,zooms[camzoom],0.14f);
+ center_y=ease(center_y,camzoom?215.0f:185.0f,0.14f);
 }
 /* World: x = tile column, y = tile row, h = height. One tile = 1 unit. */
 Point project(float x,float y,float h){
