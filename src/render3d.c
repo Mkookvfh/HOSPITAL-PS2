@@ -641,6 +641,33 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   box(g,x-.015f+sway,y-.04f,x+.015f+sway,y+.005f,.65f+bob,.69f+bob,90,235,145);
   box(g,x-.035f+sway,y-.005f,x+.005f+sway,y+.025f,.65f+bob,.69f+bob,90,235,145);
  }
+ /* Role accessories add distinct silhouettes with a few flat boxes. */
+ if(role==1){ /* doctor coat lapels, stethoscope and ID badge */
+  box(g,x-.018f+sway,y+.055f,x-.006f+sway,y+.067f,.30f+bob,.405f+bob,90,165,175);
+  box(g,x+.006f+sway,y+.055f,x+.018f+sway,y+.067f,.30f+bob,.405f+bob,90,165,175);
+  box(g,x+.035f+sway,y+.061f,x+.065f+sway,y+.075f,.34f+bob,.39f+bob,255,215,105);
+  box(g,x-.055f+sway,y-.078f,x+.055f+sway,y-.045f,.665f+bob,.69f+bob,65,145,185);
+ }else if(role==2){ /* nurse cap with a tiny coral medical cross */
+  box(g,x-.075f+sway,y-.055f,x+.075f+sway,y+.035f,.665f+bob,.70f+bob,250,250,235);
+  box(g,x-.012f+sway,y-.012f,x+.012f+sway,y+.012f,.701f+bob,.708f+bob,225,95,105);
+  box(g,x-.035f+sway,y+.058f,x+.035f+sway,y+.068f,.31f+bob,.34f+bob,255,235,220);
+ }else if(role==3){ /* janitor cap and broom handle */
+  box(g,x-.07f+sway,y-.045f,x+.07f+sway,y+.025f,.665f+bob,.70f+bob,245,185,75);
+  box(g,x+.085f+sway,y-.02f,x+.105f+sway,y+.015f,.08f,.39f,135,95,65);
+  box(g,x+.075f+sway,y-.025f,x+.115f+sway,y+.02f,.08f,.13f,105,175,125);
+ }
+ /* Stable hair silhouettes distinguish characters at a glance. */
+ if(role==0||role==1){
+  if(variant==0)box(g,x-.105f+sway,y-.025f,x-.075f+sway,y+.045f,.56f+bob,.625f+bob,hairR,hairG,hairB);
+  else if(variant==1)box(g,x+.065f+sway,y-.055f,x+.105f+sway,y+.035f,.55f+bob,.625f+bob,hairR,hairG,hairB);
+  else if(variant==2)box(g,x-.045f+sway,y-.085f,x+.045f+sway,y-.045f,.635f+bob,.675f+bob,hairR,hairG,hairB);
+  else box(g,x-.085f+sway,y-.035f,x+.085f+sway,y+.015f,.635f+bob,.675f+bob,hairR,hairG,hairB);
+ }
+ /* Gentle idle breathing makes waiting characters feel alive. */
+ if(!walking&&!celebrate){
+  float breath=((game.tick/18+identity*3)&1)?.012f:0.0f;
+  box(g,x-.045f+sway,y-.045f,x+.045f+sway,y+.045f,.405f+bob,.415f+bob+breath,r,gr,b);
+ }
 }void patient_pos(int slot,float *x,float *y){
  if(slot<0||slot>=MAX_PAT){*x=0.0f;*y=0.0f;return;}
  if(patientVisualActive[slot]){*x=patientVisualX[slot];*y=patientVisualY[slot];}
@@ -835,16 +862,22 @@ void world_draw(GSGLOBAL *g){
   bob=(bob<4?bob:8-bob)*.045f;
   Point q=project(gx+.5f,gy+.5f,.70f+bob);
   if(on_screen(q)){
-   /* A soft mint jelly ghost with a tiny wavy tail and friendly eyes. */
-   u64 mist=GS_SETREG_RGBAQ(155,235,225,0x58,0);
-   u64 light=GS_SETREG_RGBAQ(220,255,245,0x68,0);
-   gsKit_prim_sprite(g,q.x-8,q.y-6,q.x+8,q.y+4,Z_OVERLAY,mist);
-   gsKit_prim_sprite(g,q.x-6,q.y-10,q.x+6,q.y-5,Z_OVERLAY,light);
-   gsKit_prim_sprite(g,q.x-7,q.y+3,q.x-3,q.y+7,Z_OVERLAY,mist);
-   gsKit_prim_sprite(g,q.x+2,q.y+3,q.x+6,q.y+7,Z_OVERLAY,mist);
-   gsKit_prim_sprite(g,q.x-4,q.y-4,q.x-2,q.y-1,Z_OVERLAY+1,col(70,105,120));
-   gsKit_prim_sprite(g,q.x+2,q.y-4,q.x+4,q.y-1,Z_OVERLAY+1,col(70,105,120));
-   gsKit_prim_sprite(g,q.x-1,q.y+1,q.x+2,q.y+2,Z_OVERLAY+1,col(90,130,140));
+   /* Rounded friendly jelly ghost with a scalloped base and occasional wink. */
+   int drift=((game.tick/5)&1)?1:-1;
+   int wink=(game.tick%47)<3;
+   u64 mist=GS_SETREG_RGBAQ(165,240,225,0x64,0);
+   u64 light=GS_SETREG_RGBAQ(230,255,245,0x72,0);
+   gsKit_prim_sprite(g,q.x-6+drift,q.y-7,q.x+6+drift,q.y+5,Z_OVERLAY,mist);
+   gsKit_prim_sprite(g,q.x-4+drift,q.y-10,q.x+4+drift,q.y-5,Z_OVERLAY,light);
+   gsKit_prim_sprite(g,q.x-9+drift,q.y-3,q.x-5+drift,q.y+3,Z_OVERLAY,mist);
+   gsKit_prim_sprite(g,q.x+5+drift,q.y-3,q.x+9+drift,q.y+3,Z_OVERLAY,mist);
+   gsKit_prim_sprite(g,q.x-6+drift,q.y+3,q.x-2+drift,q.y+7,Z_OVERLAY,mist);
+   gsKit_prim_sprite(g,q.x+2+drift,q.y+3,q.x+6+drift,q.y+7,Z_OVERLAY,mist);
+   gsKit_prim_sprite(g,q.x-4+drift,q.y-4,q.x-2+drift,q.y-1,Z_OVERLAY+1,col(70,105,120));
+   gsKit_prim_sprite(g,q.x+2+drift,q.y-4,q.x+4+drift,q.y-1,Z_OVERLAY+1,col(70,105,120));
+   if(wink)gsKit_prim_sprite(g,q.x-4+drift,q.y-4,q.x-2+drift,q.y-3,Z_OVERLAY+1,col(70,105,120));
+   gsKit_prim_sprite(g,q.x-1+drift,q.y+1,q.x+2+drift,q.y+2,Z_OVERLAY+1,col(90,130,140));
+   gsKit_prim_sprite(g,q.x-2+drift,q.y+2,q.x-1+drift,q.y+3,Z_OVERLAY+1,col(245,165,165));
   }
  }
 }
