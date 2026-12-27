@@ -11,6 +11,7 @@
 #include "fx.h"
 #include "audio.h"
 #include "balance.h"
+#include "balance_telemetry.h"
 static int retryTicks[MAX_PAT];
 static int patientQueueRoom[MAX_PAT]; /* transient room grouping for 3D queue labels */
 int game_patient_retry_ticks(int slot){return slot>=0&&slot<MAX_PAT?retryTicks[slot]:0;}
@@ -258,6 +259,7 @@ static void cure(Patient *p,const StaffMember *worker,int roomType){
  else reputation_change(repGain);
  game.money+=pay-treatmentCost;if(game.money<0)game.money=0;
  game.treated++;
+ balance_telemetry_cure();
  game.research+=BALANCE_RESEARCH_BASE_POINTS+(p->disease+1)/BALANCE_RESEARCH_DISEASE_DIVISOR;
  p->stage=3;p->wait=0;p->queue=0;
  fx_money(p->x+.5f,p->y+.5f,pay);
@@ -290,7 +292,7 @@ void spawn_patient(int vip,int eventSpawn){
   p.patience=100;p.satisfaction=70;p.mood=0;p.scene=0;
   p.ticket=ticket_next();p.active=1;
   if(!route(&p,1,0,1))return;
-  game.pat[i]=p;route(&game.pat[i],1,0,1);audio_play(SFX_ARRIVE);
+  game.pat[i]=p;route(&game.pat[i],1,0,1);balance_telemetry_arrival();audio_play(SFX_ARRIVE);
   if(p.disease>=DISEASE_COMPLEX&&(random_next()%100u)<45u){game.eventNotice=8+p.disease;game.eventNoticeTime=150;}
   return;
  }
@@ -306,6 +308,7 @@ static void patience_tick(Patient *p){
  if((p->wait%2)==0&&p->satisfaction>0)p->satisfaction--;
  if(p->x>=0&&p->x<W&&p->y>=0&&p->y<H&&game.dirt[p->y][p->x]>=BALANCE_DIRT_PATIENCE_THRESHOLD&&p->satisfaction>0)p->satisfaction--;
  if(p->patience<=0){
+  balance_telemetry_escape();
   staff_release_patient(p);game.angry++;reputation_change(-3);
   if((random_next()%100u)<35u){p->scene=24;p->mood=3;p->stage=4;p->queue=0;audio_play(SFX_LEAVE);}
   else{ghost_from_angry_patient(p);p->active=0;audio_play(SFX_LEAVE);}
