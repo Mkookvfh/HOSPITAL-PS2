@@ -11,7 +11,20 @@ unsigned int random_next(void){
  game.eventSeed=game.eventSeed*1664525u+1013904223u;
  return game.eventSeed>>8;
 }
+int game_emergency_progress(void){
+ int n=game.treated-game.emergencyStart;
+ return n<0?0:n>3?3:n;
+}
 void events_tick(void){
+ if(game.emergencyResult==1){
+  if(game.emergencyTime>0)game.emergencyTime--;
+  if(game_emergency_progress()>=3){
+   game.emergencyResult=2;game.emergencyTime=0;game.money+=250;
+   game.eventNotice=19;game.eventNoticeTime=150;audio_play(SFX_UPGRADE);
+  }else if(game.emergencyTime<=0){
+   game.emergencyResult=3;game.eventNotice=20;game.eventNoticeTime=150;
+  }
+ }
  if(game.eventNoticeTime>0)game.eventNoticeTime--;
  if(game.outage>0){if(--game.outage==0){game.eventNotice=6;game.eventNoticeTime=150;audio_play(SFX_POWER_ON);}return;}
  if(game.eventWait>0&&--game.eventWait>0)return;
@@ -21,6 +34,7 @@ void events_tick(void){
  case 1:{
   int count=3+(int)(random_next()%3u),added=0;
   for(int n=0;n<count;n++){int before=game_active_patients();spawn_patient(0,1);if(game_active_patients()>before)added++;}
+  if(added>=3&&game.emergencyResult!=1){game.emergencyResult=1;game.emergencyTime=120;game.emergencyStart=game.treated;}
   game.eventNotice=added?2:7;game.eventNoticeTime=150;break;
  }
  case 2:{int before=game_active_patients();spawn_patient(1,1);if(game_active_patients()>before){game.eventNotice=3;audio_play(SFX_VIP);}else game.eventNotice=7;game.eventNoticeTime=150;break;}
