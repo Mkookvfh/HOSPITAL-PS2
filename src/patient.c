@@ -263,7 +263,11 @@ static void patience_tick(Patient *p){
  int level=game_difficulty();
  if(level>=2&&p->wait%(level>=3?3:4)==0)drain++;
  if(p->patience>0){p->patience-=drain;if(p->patience<0)p->patience=0;}
- if((p->wait%2)==0&&p->satisfaction>0)p->satisfaction--;
+ /* Waiting reduces satisfaction faster for severe cases. */
+ if((p->wait%2)==0&&p->satisfaction>0){
+  int loss=1+(p->severity>=4);
+  p->satisfaction-=loss;if(p->satisfaction<0)p->satisfaction=0;
+ }
  if(p->x>=0&&p->x<W&&p->y>=0&&p->y<H&&game.dirt[p->y][p->x]>=BALANCE_DIRT_PATIENCE_THRESHOLD&&p->satisfaction>0)p->satisfaction--;
  if(p->patience<=0){
   balance_telemetry_escape();
@@ -318,6 +322,11 @@ void patient_step(void){
    StaffMember *worker=&game.doctor_staff[si];
    int target=diagnosis_step_duration(p,worker);
    int gain=10+worker->skill/25+((game.doctor_extra[si].specialty==1)?3:0)+(worker->skill>=75?2:0)+game.level[1]*2+((game.researchMask&(1<<0))?4:0);
+   /* Fatigued doctors diagnose more slowly; a well-kept clinic helps.
+      Keep a positive gain so even a tired team can eventually finish. */
+   gain-=worker->fatigue/25;
+   gain+=game_room_prestige(p->x,p->y)-2;
+   if(gain<1)gain=1;
    p->diagnosisConfidence+=gain;if(p->diagnosisConfidence>100)p->diagnosisConfidence=100;
    staff_worked(game.doctor_staff,si);
    if(++p->diagnosisProgress>=target){
