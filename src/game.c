@@ -6,6 +6,13 @@
 
 Game game;
 static int retryTicks[MAX_PAT];
+static int ghostLife,ghostX,ghostY;
+int game_ghost(int *x,int *y){if(x)*x=ghostX;if(y)*y=ghostY;return ghostLife;}
+int game_room_comfort(void){
+ int lounge=game_room_count(4),up=game.level[0]+game.level[1]+game.level[2];
+ int v=game_cleanliness()/2+up*8+(lounge>3?3:lounge)*5;
+ return v>100?100:v;
+}
 int game_patient_retry_ticks(int slot){return slot>=0&&slot<MAX_PAT?retryTicks[slot]:0;}
 static int patientQueueRoom[MAX_PAT]; /* transient room grouping for 3D queue labels */
 static int doctorPatient[MAX_STAFF]; /* transient staff-to-patient assignments; not part of Save v4 */
@@ -90,7 +97,7 @@ const int build_cost[4]={100,250,350,25};
 static const int dx[4]={1,-1,0,0},dy[4]={0,0,1,-1};
 
 void game_init(void){
- memset(&game,0,sizeof(game));game.researchProject=-1;game_queue_reset();
+ ghostLife=0;memset(&game,0,sizeof(game));game.researchProject=-1;game_queue_reset();
  game.px=5;game.py=5;game.money=1500;game.doctors=1;game.nurses=1;
  game.doctor_staff[0].active=1;game.doctor_staff[0].skill=50;game.doctor_staff[0].salary=80;game.doctor_staff[0].happiness=100;
  game.nurse_staff[0].active=1;game.nurse_staff[0].skill=50;game.nurse_staff[0].salary=60;game.nurse_staff[0].happiness=100;
@@ -238,7 +245,7 @@ static void staff_begin_tick(StaffMember *staff,int nurse){
    }
   }
   if(staff[i].state==STAFF_TRAINING){if(staff[i].training>0)staff[i].training--;if(staff[i].training<=0){staff[i].skill+=((game.researchMask&(1<<11))?15:((game.researchMask&(1<<9))?10:5));if(staff[i].skill>100)staff[i].skill=100;staff[i].state=STAFF_IDLE;staff[i].happiness+=3;if(staff[i].happiness>100)staff[i].happiness=100;}}
-  else if(staff[i].state==STAFF_RESTING){if(staff[i].fatigue>3)staff[i].fatigue-=3;else staff[i].fatigue=0;if(staff[i].fatigue<90)staff[i].state=STAFF_IDLE;}
+  else if(staff[i].state==STAFF_RESTING){if(staff[i].fatigue>3)staff[i].fatigue-=game_room_count(4)>0?5:3;else staff[i].fatigue=0;if(staff[i].fatigue<0)staff[i].fatigue=0;if(staff[i].fatigue<90)staff[i].state=STAFF_IDLE;}
   else if(staff[i].state==STAFF_IDLE){if(staff[i].fatigue>0)staff[i].fatigue--;if(game.tick%10==0&&staff[i].happiness<100)staff[i].happiness++;}
  }
 }
@@ -298,7 +305,7 @@ static void patient_mood(Patient *p){
 }
 static void cure(Patient *p,const StaffMember *worker,int roomType){
  int skill=worker?worker->skill:50,level=game.level[roomType-1];
- int quality=skill/8+level*7-(worker?worker->fatigue/20:0)-(p->severity-1)*2;
+ int quality=skill/8+level*7+game_room_comfort()/25-(worker?worker->fatigue/20:0)-(p->severity-1)*2;
  quality+=(game_cleanliness()-70)/10;
  p->satisfaction+=quality;
  if(p->satisfaction>100)p->satisfaction=100;
@@ -413,12 +420,13 @@ static void patience_tick(Patient *p){
  if(p->patience<=0){
   staff_release_patient(p);game.angry++;reputation_change(-3);
   if((random_next()%100u)<35u){p->scene=24;p->mood=3;p->stage=4;p->queue=0;audio_play(SFX_LEAVE);}
-  else{p->active=0;audio_play(SFX_LEAVE);}
+  else{ghostX=p->x;ghostY=p->y;ghostLife=45;p->active=0;audio_play(SFX_LEAVE);}
  }else patient_mood(p);
 }
 void game_step(void){
  for(int i=0;i<MAX_PAT;i++)if(retryTicks[i]>0)retryTicks[i]--;
  if(game.paused)return;
+ if(ghostLife>0)ghostLife--;
  if(++game.frame<(game.fast?6:12))return;
  game.frame=0;game.tick++;
  if(game.researchTime>0&&--game.researchTime==0){if(game.researchProject>=0&&game.researchProject<TECH_COUNT){game.researchMask|=1<<game.researchProject;game.tech++;}game.researchProject=-1;audio_play(SFX_UPGRADE);}
