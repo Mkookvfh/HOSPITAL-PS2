@@ -23,7 +23,7 @@ void staff_skill_up(StaffMember *staff,int index){
  if(index>=0&&staff[index].skill<100)staff[index].skill++;
 }
 const char *game_specialty_name(int nurse,int specialty){
- static const char *names[2][SPECIALTIES]={{"GENERAL","DIAGNOSIS","RESEARCH"},{"GENERAL","WARD","SUPPORT"}};
+ static const char *names[2][SPECIALTIES]={{"ทั่วไป","วินิจฉัย","วิจัย"},{"ทั่วไป","ห้องรักษา","สนับสนุน"}};
  return names[!!nurse][specialty>=0&&specialty<SPECIALTIES?specialty:0];
 }
 static StaffExtra *staff_extra(int nurse){return nurse?game.nurse_extra:game.doctor_extra;}
@@ -120,7 +120,7 @@ int game_average_skill(int nurse){
 int game_average_happiness(int nurse){StaffMember *s=nurse?game.nurse_staff:game.doctor_staff;int t=0,n=0;for(int i=0;i<MAX_STAFF;i++)if(s[i].active){t+=s[i].happiness;n++;}return n?(t+n/2)/n:0;}
 int game_total_salary(void){int t=game.janitors*50;for(int i=0;i<MAX_STAFF;i++){if(game.doctor_staff[i].active)t+=game.doctor_staff[i].salary;if(game.nurse_staff[i].active)t+=game.nurse_staff[i].salary;}return t;}
 int game_janitor_hire(void){if(game.janitors>=MAX_JANITORS)return ACT_MAX;if(game.money<250)return ACT_NO_MONEY;for(int i=0;i<MAX_JANITORS;i++)if(!game.janitor[i].active){game.janitor[i].active=1;game.janitor[i].x=0;game.janitor[i].y=H-1;game.janitor[i].fatigue=0;game.janitors++;game.money-=250;audio_play(SFX_HIRE);return ACT_OK;}return ACT_MAX;}
-const char *game_staff_action(int s){switch(s){case STAFF_TREATING:return "TREAT";case STAFF_RESTING:return "REST";case STAFF_TRAINING:return "TRAIN";default:return "IDLE";}}
+const char *game_staff_action(int s){switch(s){case STAFF_TREATING:return "กำลังรักษา";case STAFF_RESTING:return "กำลังพัก";case STAFF_TRAINING:return "กำลังฝึก";default:return "ว่าง";}}
 ActionResult game_staff_train(int nurse,int specialty){StaffMember *s=nurse?game.nurse_staff:game.doctor_staff;int cost=nurse?BALANCE_NURSE_TRAINING_COST:BALANCE_DOCTOR_TRAINING_COST,best=-1;if(specialty<0||specialty>=SPECIALTIES)return ACT_BLOCKED;if(game.money<cost)return ACT_NO_MONEY;for(int i=0;i<MAX_STAFF;i++)if(s[i].active&&s[i].state==STAFF_IDLE&&(best<0||s[i].skill<s[best].skill))best=i;if(best<0)return ACT_BLOCKED;if(s[best].skill>=100)return ACT_MAX;game.money-=cost;staff_extra(nurse)[best].specialty=specialty;s[best].state=STAFF_TRAINING;s[best].training=30;return ACT_OK;}
 ActionResult game_hire(int nurse){
  int *count=nurse?&game.nurses:&game.doctors,price=nurse?150:200;StaffMember *staff=nurse?game.nurse_staff:game.doctor_staff;
