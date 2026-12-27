@@ -63,7 +63,7 @@ typedef struct {
 
 typedef enum {
  ACT_OK, ACT_NO_MONEY, ACT_NO_RESEARCH, ACT_MAX, ACT_PATIENT_HERE,
- ACT_NEED_CLINIC, ACT_BLOCKED, ACT_NO_PATIENT
+ ACT_NEED_CLINIC, ACT_BLOCKED, ACT_NO_PATIENT, ACT_NEED_STAR
 } ActionResult;
 
 extern Game game;
@@ -101,6 +101,7 @@ int game_average_happiness(int nurse);
 int game_total_salary(void);
 int game_period_funding(void);
 int game_star_count(void);
+int game_staff_limit(void);
 void economy_progression_tick(void);
 int game_emergency_progress(void);
 int game_goal_progress(int goal);
