@@ -8,7 +8,6 @@
 
 typedef struct { float x,y; int z; } Point;
 
-extern int camturn; /* 0..3 quarter turns */
 extern int camzoom; /* 0..ZOOM_LEVELS-1; zoomed views follow the cursor */
 
 void camera_update(void);
