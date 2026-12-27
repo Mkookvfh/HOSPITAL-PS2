@@ -7,6 +7,7 @@
 #include "economy.h"
 #include "fx.h"
 #include "audio.h"
+#include "balance.h"
 int clamp_reputation(int value){
  if(value<0)return 0;
  if(value>100)return 100;
@@ -15,7 +16,7 @@ int clamp_reputation(int value){
 void reputation_change(int amount){
  game.reputation=clamp_reputation(game.reputation+amount);
 }
-int game_period_funding(void){return 20+clamp_reputation(game.reputation)/2+10*game_star_count();}
+int game_period_funding(void){return BALANCE_FUNDING_BASE+clamp_reputation(game.reputation)/BALANCE_FUNDING_REPUTATION_DIVISOR+BALANCE_FUNDING_PER_STAR*game_star_count();}
 int game_upgrade_money(int room){return 400*(game.level[room]+1);}
 int game_upgrade_research(int room){return 10*(game.level[room]+1);}
 ActionResult game_upgrade(int room){
