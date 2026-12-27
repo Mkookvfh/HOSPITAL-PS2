@@ -213,6 +213,8 @@ static int duration(const Patient *p,int roomLevel,int fatigue,int skill){
 static int diagnosis_step_duration(const Patient *p,const StaffMember *worker){
  int work=4+p->severity-game.level[1]-(worker?worker->skill/50:0);
  if(game.researchMask&(1<<0))work--;
+ if(game.researchMask&(1<<7))work-=2;
+ if(game.researchMask&(1<<8))work--;
  return work<2?2:work;
 }
 static int treatment_failure_chance(int fatigue,int skill,int confidence){
@@ -557,7 +559,7 @@ static const char *project_names[TECH_COUNT]={
 static const char *project_unlocks[TECH_COUNT]={
  "BROWS + BOUNCY DISEASES","MODERATE CARE FASTER","ROUTINE CARE FASTER",
  "PIXEL + MOON / ROOM UPGRADES","WARD CARE FASTER","WARD CARE FASTER",
- "CRITICAL / FASTER MACHINES","CLINIC CARE FASTER","ALL CARE FASTER",
+ "CRITICAL / FASTER MACHINES","DIAGNOSIS FASTER","ALL CARE FASTER",
  "TRAINING +10 SKILL","STAFF FATIGUE REDUCED","TRAINING +15 SKILL"};
 const char *game_research_name(int t){return t>=0&&t<TECH_COUNT?project_names[t]:"INVALID PROJECT";}
 const char *game_research_unlock(int t){return t>=0&&t<TECH_COUNT?project_unlocks[t]:"";}
