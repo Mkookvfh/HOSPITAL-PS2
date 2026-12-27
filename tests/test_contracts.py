@@ -120,6 +120,14 @@ class RegressionContracts(unittest.TestCase):
         self.assertIn("peakClinicQueue", (ROOT / "src/balance_telemetry.c").read_text())
         self.assertIn("peakWardQueue", (ROOT / "src/balance_telemetry.c").read_text())
 
+    def test_room_traversal_requires_cardinal_steps(self):
+        source = (ROOT / "src/map.c").read_text()
+        body = function_body(source, "int can_cross(")
+        self.assertIn("dx=nx-x,dy=ny-y", body)
+        self.assertIn("dy==1||dy==-1", body)
+        self.assertIn("dx==1||dx==-1", body)
+        self.assertIn("game.door", body)
+
     def test_all_legacy_save_versions_are_recognized(self):
         for version in range(1, 17):
             self.assertRegex(self.save, rf"version\s*==\s*{version}\b")
