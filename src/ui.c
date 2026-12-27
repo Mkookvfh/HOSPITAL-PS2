@@ -109,7 +109,7 @@ void ui_input(u32 buttons){
   else if(cursor_repeat>0)cursor_repeat--;
   else{move_cursor(buttons);cursor_repeat=5;}
  }else cursor_repeat=0;
- /* Hold either trigger to orbit. L2 + D-pad is reserved for panning. */
+ /* A shoulder alone orbits; shoulder + D-pad is reserved for panning. */
  int orbit=((buttons & PAD_L2)?1:0)-((buttons & PAD_R2)?1:0);
  camera_rotate(layoutMode?0:orbit);
  if(hit & (PAD_L2|PAD_R2))audio_play(SFX_MOVE);
