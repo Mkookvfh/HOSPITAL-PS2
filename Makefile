@@ -9,10 +9,9 @@ all: $(EE_BIN)
 
 .PHONY: test release
 release:
-\t$(MAKE) clean
-\t$(MAKE) FRAME_DIAG_ENABLED=0
+	$(MAKE) clean
+	$(MAKE) FRAME_DIAG_ENABLED=0
 
-test:
 test:
 	gcc -std=c99 -Wall -Wextra -Isrc tests/test_map.c src/map.c -o /tmp/hospital-map-tests
 	/tmp/hospital-map-tests
@@ -33,7 +32,7 @@ src/gfx.o: src/thai_font.h
 $(EE_OBJS): $(wildcard src/*.h) Makefile
 src/audio.o: src/audsrv_irx.h
 src/audsrv_irx.h: $(PS2SDK)/iop/irx/audsrv.irx
-	( echo 'static unsigned char audsrv_irx[] __attribute__((aligned(16))) = {'; od -An -v -tu1 $< | awk '{for(i=1;i<=NF;i++) printf "%s,", $$i}'; echo '};' ) > $@
+	( echo 'static unsigned char audsrv_irx[] __attribute__((aligned(16))) = {'; od -An -v -tu1 $< | awk '{for(i=1;i<=NF;i++) printf "%s,",$$i}'; echo '};' ) > $@
 
 clean:
 	rm -f $(EE_BIN) $(EE_OBJS) src/audsrv_irx.h src/thai_font.h assets/fonts/NotoSansThai-Regular.ttf
