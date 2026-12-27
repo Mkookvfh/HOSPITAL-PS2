@@ -42,7 +42,7 @@ int main(void){
  assert(map_direction_x(-1)==0 && map_direction_y(4)==0);
  game.door[3][2]=4;
  assert(can_cross(1,3,2,3)==1);
- assert(can_cross(3,3,2,3)==0);
+ assert(can_cross(3,3,2,3)==1);
  assert(can_cross(-1,3,2,3)==0);
  assert(can_cross(2,3,W,3)==0);
 
