@@ -708,7 +708,7 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
  }
  if(p->stage==1){
   u64 dxColor=col(90,175,245);
-  label(g,s.x-18,s.y-49,"DIAG",1,Z_OVERLAY+4,dxColor);
+  label(g,s.x-18,s.y-49,"ตรวจ",1,Z_OVERLAY+4,dxColor);
   world_number(g,s.x-3,s.y-49,p->diagnosisConfidence,1,Z_OVERLAY+4,col(245,250,255));
   label(g,s.x+18,s.y-49,"%",1,Z_OVERLAY+4,dxColor);
    int need=game_disease_diagnosis_threshold(p->disease);
