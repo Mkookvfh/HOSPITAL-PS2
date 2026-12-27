@@ -242,6 +242,7 @@ void ui_draw(GSGLOBAL *g){
  static const char *events[]={"","POWER OUTAGE","PATIENT INFLUX","VIP ARRIVED","EQUIPMENT FAILURE","REPUTATION UP","POWER RESTORED","HOSPITAL FULL","","","","","","","FUNDING RECEIVED / PAYROLL PAID","PAYROLL SHORTFALL","STAR 1 EARNED: +300","STAR 2 EARNED: +600","STAR 3 EARNED: +1000","EMERGENCY COMPLETE: +250","EMERGENCY TIME UP"};
  u64 white=col(235,245,245);
  top_bar(g,white);
+ hospital_status_bar(g);
  disease_legend(g);
  bottom_bar(g,white);
  if(layoutMode&&!menu){
