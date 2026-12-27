@@ -224,6 +224,16 @@ static int valid(const SaveV8 *s){
  }if(dc!=s->doctors||nc!=s->nurses)return 0;
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
   if(s->tiles[y][x]>10||s->broken[y][x]>1)return 0;
+  int t=s->tiles[y][x];
+  if(t>=6&&t<=8){
+   int found=0;
+   for(int dy=0;dy<=1;dy++)for(int dx=0;dx<=1;dx++){
+    int a=x-dx,b=y-dy;
+    if(a<0||b<0||a+1>=W||b+1>=H)continue;
+    if(s->tiles[b][a]==t-5&&s->tiles[b][a+1]==t&&s->tiles[b+1][a]==t&&s->tiles[b+1][a+1]==t)found=1;
+   }
+   if(!found)return 0;
+  }
   if(s->broken[y][x]&&s->tiles[y][x]!=2&&s->tiles[y][x]!=3)return 0;
  }
  for(int i=0;i<MAX_PAT;i++){const PatientV8 *p=&s->patients[i];if(!p->active)continue;
