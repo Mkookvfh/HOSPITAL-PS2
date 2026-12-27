@@ -404,7 +404,7 @@ static void room(GSGLOBAL *g,int x,int y,int t){
  }
  /* Simple readable room signs. */
  {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"รับ":t==2?"ตรวจ":t==3?"รักษา":"พัก";
-  gsKit_prim_sprite(g,sign.x-16,sign.y-16,sign.x+17,sign.y-5,Z_OVERLAY+2,t==1?col(45,145,110):t==2?col(55,120,185):col(190,125,45));
+  gsKit_prim_sprite(g,sign.x-26,sign.y-18,sign.x+27,sign.y-2,Z_OVERLAY+2,t==1?col(45,145,110):t==2?col(55,120,185):col(190,125,45));
   label(g,sign.x-12,sign.y-13,roomSign,1,Z_OVERLAY+3,col(255,250,225));}
  /* Extra equipment makes upgraded diagnosis and treatment rooms distinct. */
  if(t==2||t==3){
@@ -700,7 +700,7 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   }
   gsKit_prim_sprite(g,s.x-13,s.y-25,s.x-5,s.y-17,Z_OVERLAY+2,col(255,220,95));
   gsKit_prim_sprite(g,s.x+8,s.y-28,s.x+17,s.y-19,Z_OVERLAY+2,col(125,235,175));
-  label(g,s.x-13,s.y-39,"รักษาหาย",1,Z_OVERLAY+4,col(255,245,170));
+  label(g,s.x-13,s.y-39,"หายแล้ว",1,Z_OVERLAY+4,col(255,245,170));
  }else if(p->mood){
   u64 moodColor=p->mood==1?col(90,235,130):p->mood==2?col(255,175,55):col(245,65,65);
   gsKit_prim_sprite(g,s.x+8,s.y-23,s.x+19,s.y-12,Z_OVERLAY+2,moodColor);
