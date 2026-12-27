@@ -307,7 +307,7 @@ void ui_draw(GSGLOBAL *g){
   text(g,330,140,"PEAK ACTIVE",2,white);number(g,455,140,t->peakPatients,2,gold);
   text(g,130,176,"PEAK CLINIC QUEUE",2,white);number(g,330,176,t->peakClinicQueue,2,t->peakClinicQueue>=3?red:gold);
   text(g,130,204,"PEAK WARD QUEUE",2,white);number(g,330,204,t->peakWardQueue,2,t->peakWardQueue>=3?red:gold);
-  text(g,130,232,"PEAK STAFF FATIGUE",2,white);number(g,330,232,t->peakFatigue,2,t->peakFatigue>=75?red:gold);
+  text(g,130,232,"PEAK AVG FATIGUE",2,white);number(g,330,232,t->peakFatigue,2,t->peakFatigue>=75?red:gold);
   text(g,130,260,"PAYROLL SHORTFALLS",2,white);number(g,330,260,t->payrollShortfalls,2,t->payrollShortfalls?red:green);
   text(g,130,288,"LOW CASH TICKS (<100)",2,white);number(g,360,288,t->lowCashTicks,2,t->lowCashTicks?gold:green);
   text(g,130,316,"GHOST ACTIVE TICKS",2,white);number(g,330,316,t->ghostTicks,2,col(150,235,235));
