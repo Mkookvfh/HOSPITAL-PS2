@@ -82,10 +82,17 @@ void fx_draw(GSGLOBAL *g){
    if(p->kind){
     /* Four-point pixel star: bright centre, vertical and horizontal rays. */
     int size=p->life>22?5:p->life>12?4:3;
-    u64 glow=p->kind==1?col(255,225,115):col(135,245,220);
+    static const int confetti[4][3]={{255,210,95},{255,145,160},{115,225,195},{145,185,255}};
+    int ci=(i+p->disease+8)&3;
+    u64 glow=p->kind==1?col(confetti[ci][0],confetti[ci][1],confetti[ci][2]):col(135,245,220);
     gsKit_prim_sprite(g,s.x-1,s.y-1,s.x+size+1,s.y+size+1,Z_OVERLAY-1,col(65,85,95));
     gsKit_prim_sprite(g,s.x+size/2,s.y-2,s.x+size/2+2,s.y+size+2,Z_OVERLAY,glow);
-    gsKit_prim_sprite(g,s.x-2,s.y+size/2,s.x+size+2,s.y+size/2+2,Z_OVERLAY,glow);
+    if(p->kind==1&&(i&1)){
+     /* Little paper confetti rectangles mixed with starbursts. */
+     gsKit_prim_sprite(g,s.x-1,s.y,s.x+size+1,s.y+size-1,Z_OVERLAY,glow);
+    }else{
+     gsKit_prim_sprite(g,s.x-2,s.y+size/2,s.x+size+2,s.y+size/2+2,Z_OVERLAY,glow);
+    }
     gsKit_prim_sprite(g,s.x,s.y,s.x+size,s.y+size,Z_OVERLAY+1,col(255,250,220));
    }else{
     u64 c=col(diseaseColor[d][0],diseaseColor[d][1],diseaseColor[d][2]);
