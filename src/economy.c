@@ -15,7 +15,7 @@ int clamp_reputation(int value){
 void reputation_change(int amount){
  game.reputation=clamp_reputation(game.reputation+amount);
 }
-int game_period_funding(void){return 20+clamp_reputation(game.reputation)/2;}
+int game_period_funding(void){return 20+clamp_reputation(game.reputation)/2+10*game_star_count();}
 int game_upgrade_money(int room){return 400*(game.level[room]+1);}
 int game_upgrade_research(int room){return 10*(game.level[room]+1);}
 ActionResult game_upgrade(int room){
@@ -95,7 +95,7 @@ int game_goal_progress(int g){
  default:return 0;
  }
 }
-int game_star_count(void){
+static int current_goal_stars(void){
  int stars=0;
  for(int tier=0;tier<3;tier++){
   for(int j=0;j<3;j++){
@@ -105,4 +105,19 @@ int game_star_count(void){
   stars++;
  }
  return stars;
+}
+
+/* Stars are permanent once earned. Each tier pays its reward only once. */
+int game_star_count(void){
+ return game.earnedStars<0?0:game.earnedStars>3?3:game.earnedStars;
+}
+void economy_progression_tick(void){
+ static const int rewards[3]={300,600,1000};
+ int eligible=current_goal_stars();
+ while(game.earnedStars<eligible && game.earnedStars<3){
+  int tier=game.earnedStars++;
+  game.money+=rewards[tier];
+  game.eventNotice=16+tier;game.eventNoticeTime=180;
+  audio_play(SFX_UPGRADE);
+ }
 }
