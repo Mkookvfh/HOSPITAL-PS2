@@ -210,6 +210,8 @@ ActionResult game_build_size(int size){
  if((m==1||m==2)&&game_room_count(1)<1)return ACT_NEED_CLINIC;
  if(m==2&&game_room_count(2)<1)return ACT_NEED_CLINIC;
  int n=(size==2&&(m==1||m==2))?2:1;
+ /* Large clinical rooms unlock after the first hospital star. */
+ if(n==2&&game_star_count()<1)return ACT_NEED_STAR;
  if(x+n>W||y+n>H)return ACT_BLOCKED;
  for(int yy=y;yy<y+n;yy++)for(int xx=x;xx<x+n;xx++){
   if(game.tile[yy][xx])return ACT_BLOCKED;
