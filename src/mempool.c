@@ -6,9 +6,9 @@
 #ifndef MEMPOOL_DEBUG
 #define MEMPOOL_DEBUG 0
 #endif
-#define PB 64
+#define PB 128
 #define SB 48
-#define RB 128
+#define RB 96
 #define IB 8
 #define XB 8
 typedef union { long long align; void *ptr; unsigned char data[PB]; } PatientSlot;

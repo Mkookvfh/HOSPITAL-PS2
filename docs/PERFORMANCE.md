@@ -30,13 +30,13 @@ still has 12 patient slots, 8 staff slots and a 16x12 grid.
 
 | Pool | Capacity | Block bytes | Total bytes |
 |---|---:|---:|---:|
-| Patient | 40 | 64 | 2,560 |
+| Patient | 40 | 128 | 5,120 |
 | Staff | 32 | 48 | 1,536 |
-| Room | 64 | 128 | 8,192 |
+| Room | 64 | 96 | 6,144 |
 | Item | 256 | 8 | 2,048 |
 | Path | 64 | 8 | 512 |
 | Announcer | 16 | 8 | 128 |
-| **TOTAL** | | | **14,976 bytes** |
+| **TOTAL** | | | **15,488 bytes** |
 
 Pools are statically allocated and perform no heap allocation. Debug mode reports
 pool occupancy and detects double-free/leaks. These pools are not yet wired into
