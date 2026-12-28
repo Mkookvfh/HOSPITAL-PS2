@@ -4,6 +4,7 @@
 #include "render3d.h"
 #include "map.h"
 #include "ui.h"
+#include "room_assets.h"
 
 #define CAM_DIST 30.0f
 #define CAM_FOCAL 750.0f
@@ -217,6 +218,10 @@ static void interior_object(GSGLOBAL *g,int x,int y,int type,int rot,int roomTyp
   OBJ(.27f,.27f,.73f,.73f,.62f,.78f,255,220,125);
  }
  #undef OBJ
+}
+/* Public wrapper used by the modular room-asset library. */
+void render3d_box(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h0,float h1,int r,int green,int b){
+ box(g,x0,y0,x1,y1,h0,h1,r,green,b);
 }
 static void render_floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
  slab(g,x,y,x+1,y+1,0,shade(r,gr,b,(x+y)&1?92:100));
@@ -831,6 +836,7 @@ void world_draw(GSGLOBAL *g){
   if(!visible(x+.5f,y+.5f))continue;
   if(game.tile[y][x]){
    room(g,x,y,game.tile[y][x]);
+   room_assets_draw(g,x,y,game.tile[y][x]);
    if(game.tile[y][x]>=1&&game.tile[y][x]<=4){int prestige=game_room_prestige(x,y);
     Point pr=project(x+.82f,y+.12f,1.02f);
     label(g,pr.x-8,pr.y,"P",1,Z_OVERLAY+3,col(245,245,245));world_number(g,pr.x-1,pr.y,prestige,1,Z_OVERLAY+3,
