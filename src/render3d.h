@@ -4,7 +4,7 @@
 #include <gsKit.h>
 #include "game.h"
 
-#define ZOOM_LEVELS 4
+#define ZOOM_LEVELS 5
 
 typedef struct { float x,y; int z; } Point;
 
