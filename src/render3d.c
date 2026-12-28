@@ -4,6 +4,7 @@
 #include "render3d.h"
 #include "map.h"
 #include "ui.h"
+#include "room_assets.h"
 
 #define CAM_DIST 30.0f
 #define CAM_FOCAL 750.0f
@@ -68,7 +69,12 @@ static void camera_update_cursor_turn(void){
 int camera_cursor_turn(void){return cursor_turn;}
 void camera_cursor_moved(void){
  Point p=project(game.px+0.5f,game.py+0.5f,0);
- if(p.x<75||p.x>565||p.y<75||p.y>380){
+ /* At high magnification, keep the selected tile closer to the centre.
+     * The margins tighten gradually so the camera follows the inspected
+     * patient/room before it disappears beyond the viewport. */
+  int margin_x=75+camzoom*14;
+  int margin_y=75+camzoom*10;
+  if(p.x<margin_x||p.x>640-margin_x||p.y<margin_y||p.y>448-margin_y){
   pan_x=clampf(game.px+0.5f,0.5f,W-0.5f);
   pan_y=clampf(game.py+0.5f,0.5f,H-0.5f);
   pan_ix=pan_iy=0.0f;
@@ -92,7 +98,7 @@ void camera_pan(int sx,int sy){
  pan_iy=(float)sy*k;
 }
 void camera_update(void){
- static const float zooms[ZOOM_LEVELS]={1.0f,1.30f,1.65f,2.05f};
+ static const float zooms[ZOOM_LEVELS]={1.0f,1.25f,1.55f,1.95f,2.35f};
  /* Smooth acceleration and braking. Reversing direction brakes first rather
     than snapping the orbit target through the camera's current angle. */
  float desired=(float)orbit_input*0.78f; /* about 47 degrees/second at 60 Hz */
@@ -217,6 +223,10 @@ static void interior_object(GSGLOBAL *g,int x,int y,int type,int rot,int roomTyp
   OBJ(.27f,.27f,.73f,.73f,.62f,.78f,255,220,125);
  }
  #undef OBJ
+}
+/* Public wrapper used by the modular room-asset library. */
+void render3d_box(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h0,float h1,int r,int green,int b){
+ box(g,x0,y0,x1,y1,h0,h1,r,green,b);
 }
 static void render_floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
  slab(g,x,y,x+1,y+1,0,shade(r,gr,b,(x+y)&1?92:100));
@@ -831,6 +841,7 @@ void world_draw(GSGLOBAL *g){
   if(!visible(x+.5f,y+.5f))continue;
   if(game.tile[y][x]){
    room(g,x,y,game.tile[y][x]);
+   room_assets_draw(g,x,y,game.tile[y][x]);
    if(game.tile[y][x]>=1&&game.tile[y][x]<=4){int prestige=game_room_prestige(x,y);
     Point pr=project(x+.82f,y+.12f,1.02f);
     label(g,pr.x-8,pr.y,"P",1,Z_OVERLAY+3,col(245,245,245));world_number(g,pr.x-1,pr.y,prestige,1,Z_OVERLAY+3,
