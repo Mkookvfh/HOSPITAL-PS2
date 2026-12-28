@@ -49,13 +49,20 @@ jobs:
           /tmp/hospital-disease-tests
       - name: Run performance guardrail CI checks
         run: sh scripts/ci_check.sh
-      - name: Compile
+      - name: Build PCSX2 debug
         run: |
           export PS2DEV=/usr/local/ps2dev
           export PS2SDK=$PS2DEV/ps2sdk
           export GSKIT=$PS2DEV/gsKit
           export PATH=$PATH:$PS2DEV/bin:$PS2DEV/ee/bin:$PS2SDK/bin
-          make
+          make ps2-debug
+      - name: Build PS2 release
+        run: |
+          export PS2DEV=/usr/local/ps2dev
+          export PS2SDK=$PS2DEV/ps2sdk
+          export GSKIT=$PS2DEV/gsKit
+          export PATH=$PATH:$PS2DEV/bin:$PS2DEV/ee/bin:$PS2SDK/bin
+          make ps2
       - uses: actions/upload-artifact@v4
         with:
           name: HOSPITAL-ELF
