@@ -15,6 +15,7 @@
 #include "ui.h"
 #include "frame_diag.h"
 #include "profiler.h"
+#include "mempool.h"
 #include <stdio.h>
 
 static char padbuf[256] __attribute__((aligned(64)));
@@ -47,6 +48,7 @@ int main(void){
  SifInitRpc(0);
  SifLoadModule("rom0:SIO2MAN",0,NULL);SifLoadModule("rom0:PADMAN",0,NULL);
  SifLoadModule("rom0:MCMAN",0,NULL);SifLoadModule("rom0:MCSERV",0,NULL);
+ mempool_init();
  game_init();
  save_init();
  audio_init();
@@ -102,7 +104,7 @@ int main(void){
   /* The profiler overlay is emitted after ui_draw so it remains on top. */
   frame_diag_draw(g);
   frame_diag_stage_end(FRAME_DIAG_UI);
-  if(profiler_draw_calls()>100&&!draw_budget_warned){printf("[PERF] GS draw calls/frame: %u (budget 100)\\n",profiler_draw_calls());draw_budget_warned=1;}
+  if(profiler_draw_calls()>100&&!draw_budget_warned){printf("[PERF] GS draw calls/frame: %u (budget 100)\n",profiler_draw_calls());draw_budget_warned=1;}
   if(profiler_draw_calls()<=100)draw_budget_warned=0;
 
   frame_diag_stage_begin(FRAME_DIAG_GS_QUEUE);
