@@ -22,8 +22,7 @@ void patient_visual_update(void); /* once per frame; smooths tile movement */
 int patient_walk_phase(int slot);
 void patient_pos(int slot,float *x,float *y);
 void world_draw(GSGLOBAL *g);
-
-/* Shared low-poly box primitive for modular room assets. */
-void render3d_box(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h0,float h1,int r,int green,int b);
+void camera_follow_end(int zoom); /* leave follow mode, restore the zoom level */
+int patient_work_estimate(const Patient *p);
 
 #endif

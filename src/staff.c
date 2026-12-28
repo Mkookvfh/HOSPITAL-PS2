@@ -16,6 +16,14 @@ int game_patient_treating(int slot){
  for(int i=0;i<MAX_STAFF;i++)if((doctorPatient[i]==slot&&game.doctor_staff[i].active&&game.doctor_staff[i].state==STAFF_TREATING)||(nursePatient[i]==slot&&game.nurse_staff[i].active&&game.nurse_staff[i].state==STAFF_TREATING))return 1;
  return 0;
 }
+int game_patient_staff(int slot,int *nurse){
+ if(slot<0||slot>=MAX_PAT||!game.pat[slot].active)return -1;
+ for(int i=0;i<MAX_STAFF;i++){
+  if(doctorPatient[i]==slot&&game.doctor_staff[i].active&&game.doctor_staff[i].state==STAFF_TREATING){*nurse=0;return i;}
+  if(nursePatient[i]==slot&&game.nurse_staff[i].active&&game.nurse_staff[i].state==STAFF_TREATING){*nurse=1;return i;}
+ }
+ return -1;
+}
 void staff_queue_reset(void){
  for(int i=0;i<MAX_STAFF;i++){doctorPatient[i]=-1;nursePatient[i]=-1;game.doctor_extra[i].x=game.doctor_extra[i].y=-1;game.nurse_extra[i].x=game.nurse_extra[i].y=-1;game.doctor_extra[i].restingAtLounge=game.nurse_extra[i].restingAtLounge=0;}
 }

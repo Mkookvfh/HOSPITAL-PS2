@@ -1,6 +1,7 @@
 #include <libpad.h>
 #include "gfx.h"
 #include "ui.h"
+#include "focus.h"
 #include "game.h"
 #include "map.h"
 #include "save.h"
@@ -99,6 +100,10 @@ void ui_input(u32 buttons){
  if(bulldozePending){
   if(hit & PAD_CIRCLE){bulldozePending=0;notify(NOTE_CANCELLED);return;}
   if(hit & PAD_CROSS){bulldozePending=0;report(game_sell(),SFX_SELL);return;}
+  return;
+ }
+ if(focus_input(buttons,hit)){
+  if(focus_active())layoutMode=0;
   return;
  }
  /* Either shoulder plus D-pad pans. A shoulder by itself orbits;
@@ -344,7 +349,8 @@ void ui_draw(GSGLOBAL *g){
  hospital_status_bar(g);
  disease_legend(g);
  bottom_bar(g,white);
- if(!menu && !layoutMode){
+ if(!menu && focus_active())focus_panel(g);
+ if(!menu && !layoutMode && !focus_active()){
   int cost=0;ActionResult a=game_build_preview(buildSize,&cost);
   u64 green=col(100,225,165),red=col(255,100,85),gold=col(255,205,85);
   hud_panel(g,8,340,300,40,a==ACT_OK?green:red);
@@ -398,6 +404,7 @@ void ui_draw(GSGLOBAL *g){
   text(g,130,185,"3. สร้างห้องรักษา ให้พยาบาลดูแลผู้ป่วย",2,white);
   text(g,130,225,"4. ใช้เมนูเพื่อส่งผู้ป่วยไปรักษาทันทีได้",2,white);
   text(g,130,265,"5. วิจัย อัปเกรด และขยายโรงพยาบาล",2,white);
+  text(g,130,305,"L3: กล้องติดตามผู้ป่วย/แพทย์",2,white);
   text(g,130,360,"กากบาท / วงกลม: กลับ",2,col(100,220,170));
  }
  if(menu && helpPage==2){

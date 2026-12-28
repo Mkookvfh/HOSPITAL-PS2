@@ -31,8 +31,9 @@ static int gs_queue_percent(GSGLOBAL *g){
 static GSGLOBAL *video_init(void){
  dmaKit_init(D_CTRL_RELE_OFF,D_CTRL_MFD_OFF,D_CTRL_STS_UNSPEC,D_CTRL_STD_OFF,D_CTRL_RCYC_8,0);
  dmaKit_chan_init(DMA_CHANNEL_GIF);
- /* 3D needs more than the default 1 MB queue: a full map is about 2 MB. */
- GSGLOBAL *g=gsKit_init_global_custom(4*1024*1024,GS_RENDER_QUEUE_PER_POOLSIZE);
+ /* 3D needs more than the default 1 MB queue: furnished rooms covering the
+    whole map need several MB. */
+ GSGLOBAL *g=gsKit_init_global_custom(6*1024*1024,GS_RENDER_QUEUE_PER_POOLSIZE);
  g->Mode=GS_MODE_NTSC;g->Width=640;g->Height=448;
  gsKit_init_screen(g);gsKit_mode_switch(g,GS_ONESHOT);
  gsKit_clear(g,col(30,100,170));gsKit_queue_exec(g);gsKit_sync_flip(g);
@@ -55,7 +56,8 @@ int main(void){
   struct padButtonStatus status;
   if(pad && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&status)){
    u32 buttons=0xffff ^ status.btns;
-   frame_diag_input(buttons);
+   /* L3 follows a person in play; it toggles the profiler in the menu. */
+   if(ui_menu_open())frame_diag_input(buttons);
    ui_input(buttons);
   }
   if(!ui_menu_open()){

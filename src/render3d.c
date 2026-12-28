@@ -3,8 +3,8 @@
 #include "gfx.h"
 #include "render3d.h"
 #include "map.h"
+#include "focus.h"
 #include "ui.h"
-#include "room_assets.h"
 
 #define CAM_DIST 30.0f
 #define CAM_FOCAL 750.0f
@@ -69,12 +69,9 @@ static void camera_update_cursor_turn(void){
 int camera_cursor_turn(void){return cursor_turn;}
 void camera_cursor_moved(void){
  Point p=project(game.px+0.5f,game.py+0.5f,0);
- /* At high magnification, keep the selected tile closer to the centre.
-     * The margins tighten gradually so the camera follows the inspected
-     * patient/room before it disappears beyond the viewport. */
-  int margin_x=75+camzoom*14;
-  int margin_y=75+camzoom*10;
-  if(p.x<margin_x||p.x>640-margin_x||p.y<margin_y||p.y>448-margin_y){
+ /* At high magnification, keep the selected tile closer to the centre. */
+ int margin_x=75+camzoom*14,margin_y=75+camzoom*10;
+ if(p.x<margin_x||p.x>640-margin_x||p.y<margin_y||p.y>448-margin_y){
   pan_x=clampf(game.px+0.5f,0.5f,W-0.5f);
   pan_y=clampf(game.py+0.5f,0.5f,H-0.5f);
   pan_ix=pan_iy=0.0f;
@@ -96,6 +93,11 @@ void camera_pan(int sx,int sy){
  float k=(sx&&sy)?0.70710678f:1.0f;
  pan_ix=(float)sx*k;
  pan_iy=(float)sy*k;
+}
+void camera_follow_end(int zoom){
+ camzoom=zoom>=0&&zoom<ZOOM_LEVELS?zoom:0;
+ if(camzoom==0){pan_x=W*.5f;pan_y=H*.5f;}
+ else{pan_x=game.px+.5f;pan_y=game.py+.5f;}
 }
 void camera_update(void){
  static const float zooms[ZOOM_LEVELS]={1.0f,1.25f,1.55f,1.95f,2.35f};
@@ -131,6 +133,8 @@ void camera_update(void){
  float screen_down=pan_vy*speed/CAM_PITCH_SIN;
  pan_x=clampf(pan_x+screen_right*cam_c+screen_down*cam_s,0.5f,W-0.5f);
  pan_y=clampf(pan_y-screen_right*cam_s+screen_down*cam_c,0.5f,H-0.5f);
+ float fx,fy; /* following a person overrides panning */
+ if(focus_position(&fx,&fy)){pan_x=clampf(fx,0.5f,W-0.5f);pan_y=clampf(fy,0.5f,H-0.5f);}
  target_x=ease(target_x,pan_x,0.18f);
  target_y=ease(target_y,pan_y,0.18f);
  if(camzoom<0||camzoom>=ZOOM_LEVELS)camzoom=0;
@@ -167,7 +171,12 @@ static void slab(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h,u64 k){
  face(g,project(x0,y0,h),project(x1,y0,h),project(x1,y1,h),project(x0,y1,h),k);
 }
 /* Box between heights h0..h1: top and the sides that face the camera. */
+static int boxes_drawn;
+static void label_cross(GSGLOBAL *g,float x,float y,u64 c){
+ gsKit_prim_sprite(g,x-4,y-1,x+5,y+2,Z_OVERLAY+2,c);gsKit_prim_sprite(g,x-1,y-4,x+2,y+5,Z_OVERLAY+2,c);
+}
 static void box(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h0,float h1,int r,int gr,int b){
+ boxes_drawn++;
  slab(g,x0,y0,x1,y1,h1,shade(r,gr,b,100));
  Point t[4]={project(x0,y0,h1),project(x1,y0,h1),project(x1,y1,h1),project(x0,y1,h1)};
  Point l[4]={project(x0,y0,h0),project(x1,y0,h0),project(x1,y1,h0),project(x0,y1,h0)};
@@ -177,137 +186,11 @@ static void box(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h0,float h
   face(g,l[i],l[j],t[j],t[i],shade(r,gr,b,light[i]));
  }
 }
-/* Walls on the far sides are tall, near ones are cut away to show the inside. */
-static void walls(GSGLOBAL *g,float x,float y,int r,int gr,int b){
- const float a=0.04f,z=0.96f,t=0.07f;
- float north=cam_c>0?0.75f:0.14f,south=cam_c>0?0.14f:0.75f;
- float west=cam_s>0?0.75f:0.14f,east=cam_s>0?0.14f:0.75f;
- box(g,x+a,y+a,x+z,y+a+t,0,north,r,gr,b);
- box(g,x+a,y+z-t,x+z,y+z,0,south,r,gr,b);
- box(g,x+a,y+a+t,x+a+t,y+z-t,0,west,r,gr,b);
- box(g,x+z-t,y+a+t,x+z,y+z-t,0,east,r,gr,b);
-}
-static void room_walls(GSGLOBAL *g,int x,int y,int r,int gr,int b){
- int ax,ay,t=game_room_anchor(x,y,&ax,&ay);
- if(!game_layout_big(x,y)){walls(g,x,y,r,gr,b);return;}
- if(x!=ax||y!=ay)return;
- float north=cam_c>0?.75f:.14f,south=cam_c>0?.14f:.75f;
- float west=cam_s>0?.75f:.14f,east=cam_s>0?.14f:.75f;
- for(int k=0;k<2;k++){
-  if(game.door[ay][ax+k]!=1)box(g,ax+k,ay+.04f,ax+k+1,ay+.11f,0,north,r,gr,b);
-  if(game.door[ay+1][ax+k]!=3)box(g,ax+k,ay+1.89f,ax+k+1,ay+1.96f,0,south,r,gr,b);
-  if(game.door[ay+k][ax]!=4)box(g,ax+.04f,ay+k,ax+.11f,ay+k+1,0,west,r,gr,b);
-  if(game.door[ay+k][ax+1]!=2)box(g,ax+1.89f,ay+k,ax+1.96f,ay+k+1,0,east,r,gr,b);
- }
-}
-static void interior_object(GSGLOBAL *g,int x,int y,int type,int rot,int roomType){
- /* Rotate local coordinates in quarter turns around the tile center. */
- #define OBJ(a,b,c,d,z,h,R,G,B) do { \
- float u=(a),v=(b),w=(c),q=(d); \
- for(int turn=0;turn<rot;turn++){float nu=1-q,nv=u,nw=1-v,nq=w;u=nu;v=nv;w=nw;q=nq;} \
- box(g,x+u,y+v,x+w,y+q,z,h,R,G,B); }while(0)
- if(type==1){
-  OBJ(.24f,.16f,.76f,.84f,0,.20f,110,125,140);
-  OBJ(.26f,.38f,.74f,.82f,.20f,.28f,100,165,225);
-  OBJ(.29f,.20f,.71f,.36f,.20f,.30f,245,245,225);
-  OBJ(.24f,.13f,.76f,.19f,0,.43f,140,95,65);
- }else if(type==2){
-  OBJ(.30f,.30f,.70f,.70f,0,.20f,180,110,75);
-  OBJ(.20f,.20f,.80f,.80f,.22f,.58f,70,170,100);
- }else if(type==3){
-  OBJ(.15f,.25f,.85f,.70f,.15f,.25f,175,115,75);
-  OBJ(.15f,.20f,.85f,.30f,.25f,.48f,195,140,95);
- }else if(type==4){
-  OBJ(.32f,.32f,.68f,.68f,0,.08f,100,110,125);
-  OBJ(.46f,.46f,.54f,.54f,.08f,.62f,120,130,145);
-  OBJ(.27f,.27f,.73f,.73f,.62f,.78f,255,220,125);
- }
- #undef OBJ
-}
-/* Public wrapper used by the modular room-asset library. */
-void render3d_box(GSGLOBAL *g,float x0,float y0,float x1,float y1,float h0,float h1,int r,int green,int b){
- box(g,x0,y0,x1,y1,h0,h1,r,green,b);
-}
-static void render_floor_tile(GSGLOBAL *g,int x,int y,int r,int gr,int b){
- slab(g,x,y,x+1,y+1,0,shade(r,gr,b,(x+y)&1?92:100));
-}
-static void room(GSGLOBAL *g,int x,int y,int t){
- if(game_layout_big(x,y)){
-  int ax,ay,base=game_room_anchor(x,y,&ax,&ay);
-  render_floor_tile(g,x,y,base==2?185:255,base==2?240:211,base==2?222:218);
-  room_walls(g,x,y,base==2?105:250,base==2?204:158,base==2?184:165);
-  interior_object(g,x,y,game.furniture[y][x],game.rotation[y][x],base);
-  return;
- }
-
- if(t==1){ /* reception: desk and monitor */
-  render_floor_tile(g,x,y,255,225,170);
-  room_walls(g,x,y,255,174,118);
-  box(g,x+.22f,y+.48f,x+.78f,y+.68f,0,.28f,170,112,72);
-  box(g,x+.40f,y+.52f,x+.60f,y+.58f,.28f,.48f,55,80,95);
- }else if(t==2){ /* clinic: exam table and cabinet */
-  render_floor_tile(g,x,y,185,240,222);
-  room_walls(g,x,y,105,204,184);
-  box(g,x+.34f,y+.26f,x+.66f,y+.76f,0,.22f,95,130,145);
-  box(g,x+.32f,y+.24f,x+.68f,y+.78f,.22f,.29f,225,240,235);
-  box(g,x+.36f,y+.27f,x+.64f,y+.40f,.29f,.35f,130,205,200);
-  box(g,x+.72f,y+.14f,x+.88f,y+.34f,0,.55f,235,235,225);
- }else if(t==3){ /* ward: bed, blanket, pillow, headboard */
-  render_floor_tile(g,x,y,255,211,218);
-  room_walls(g,x,y,250,158,165);
-  box(g,x+.28f,y+.20f,x+.72f,y+.80f,0,.20f,110,125,140);
-  box(g,x+.30f,y+.40f,x+.70f,y+.79f,.20f,.28f,100,165,225);
-  box(g,x+.33f,y+.23f,x+.67f,y+.37f,.20f,.29f,245,245,225);
-  box(g,x+.28f,y+.15f,x+.72f,y+.20f,0,.45f,140,95,65);
- }else if(t==4){ /* Staff lounge: passable, with sofa and coffee table */
-  render_floor_tile(g,x,y,255,231,177);
-  box(g,x+.12f,y+.12f,x+.85f,y+.38f,0,.18f,170,105,175);
-  box(g,x+.12f,y+.12f,x+.85f,y+.20f,.18f,.38f,205,140,200);
-  box(g,x+.32f,y+.56f,x+.68f,y+.78f,0,.16f,230,175,115);
- }else if(t==5){ /* Decorative planter, passable floor tile */
-  render_floor_tile(g,x,y,247,225,190);
-  box(g,x+.28f,y+.20f,x+.62f,y+.48f,0,.18f,180,110,75);
-  box(g,x+.40f,y+.30f,x+.49f,y+.39f,.18f,.42f,115,85,55);
-  box(g,x+.22f,y+.16f,x+.69f,y+.53f,.34f,.58f,70,170,100);
-  return;
- }else if(t==9||t==10){
-  render_floor_tile(g,x,y,247,225,190);
-  if(t==9){
-   box(g,x+.18f,y+.25f,x+.82f,y+.65f,.14f,.24f,175,115,75);
-   box(g,x+.18f,y+.23f,x+.82f,y+.32f,.24f,.48f,195,140,95);
-   box(g,x+.22f,y+.30f,x+.30f,y+.60f,0,.15f,100,95,85);
-   box(g,x+.70f,y+.30f,x+.78f,y+.60f,0,.15f,100,95,85);
-  }else{
-   box(g,x+.35f,y+.35f,x+.65f,y+.65f,0,.08f,100,110,125);
-   box(g,x+.46f,y+.46f,x+.54f,y+.54f,.08f,.62f,120,130,145);
-   box(g,x+.27f,y+.27f,x+.73f,y+.73f,.62f,.78f,255,220,125);
-  }
-  return;
- }else if(t>=6&&t<=8){
-  int base=t-5;
-  int ax,ay;
-  if(game_room_anchor(x,y,&ax,&ay)&&x==ax+1&&y==ay+1&&(base==2||base==3)){
-   room(g,x,y,base);return; /* second service station */
-  }
-  render_floor_tile(g,x,y,base==1?255:base==2?190:255,base==1?225:base==2?240:211,base==1?178:base==2?222:218);
-  /* Additional furnishing on the extension tile. */
-  game_room_anchor(x,y,&ax,&ay);
-  if(x==ax+1&&y==ay){
-   box(g,x+.18f,y+.18f,x+.78f,y+.45f,0,.32f,155,180,185);
-   box(g,x+.25f,y+.20f,x+.68f,y+.40f,.32f,.42f,80,150,170);
-  }else if(x==ax&&y==ay+1){
-   box(g,x+.20f,y+.22f,x+.80f,y+.70f,0,.18f,135,175,190);
-   box(g,x+.20f,y+.20f,x+.80f,y+.30f,.18f,.40f,170,205,215);
-  }
-  return;
- }else{ /* corridor floor */
-  render_floor_tile(g,x,y,247,225,190);
-  if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
-  return;
- }
+/* Disease-specific equipment, drawn while a patient is being treated. */
+static void treatment_machine(GSGLOBAL *g,int x,int y){
  /* Original disease-specific treatment machines. They animate only while a nurse
     is actively treating the patient, so waiting queues stay visually calm. */
- for(int i=0;i<MAX_PAT;i++)if(t==3&&game.pat[i].active&&
+ for(int i=0;i<MAX_PAT;i++)if(game.tile[y][x]!=0&&game.pat[i].active&&
   (game.pat[i].stage==3||(game.pat[i].stage==2&&game_patient_treating(i)))&&
   game.pat[i].x==x&&game.pat[i].y==y){
   /* The cure timer is already part of the simulation. No extra service time
@@ -390,53 +273,8 @@ static void room(GSGLOBAL *g,int x,int y,int t){
   }
   break;
  }
- /* Distinctive wall accents for each room. */
- /* Small room-specific accents: a desk bell, diagnostic chart and ward pillow motif. */
- if(t==1){
-  box(g,x+.25f,y+.51f,x+.34f,y+.60f,.28f,.32f,255,205,95);
- }else if(t==2){
-  box(g,x+.73f,y+.15f,x+.86f,y+.29f,.55f,.59f,255,205,105);
- }else if(t==3){
-  box(g,x+.34f,y+.50f,x+.66f,y+.55f,.28f,.30f,255,205,125);
- }
- if(t==1){
-  box(g,x+.08f,y+.09f,x+.27f,y+.14f,.40f,.63f,255,235,165);
-  box(g,x+.12f,y+.14f,x+.23f,y+.16f,.46f,.55f,245,105,85);
- }else if(t==2){
-  box(g,x+.10f,y+.09f,x+.29f,y+.15f,.40f,.63f,245,250,220);
-  box(g,x+.17f,y+.15f,x+.22f,y+.17f,.43f,.60f,75,175,185);
-  box(g,x+.12f,y+.15f,x+.27f,y+.17f,.49f,.54f,75,175,185);
- }else if(t==3){
-  box(g,x+.09f,y+.09f,x+.25f,y+.15f,.42f,.60f,255,232,155);
-  box(g,x+.12f,y+.15f,x+.22f,y+.17f,.45f,.56f,245,150,90);
- }else if(t==4){
-  box(g,x+.42f,y+.10f,x+.62f,y+.16f,.40f,.63f,255,245,205);
-  box(g,x+.46f,y+.16f,x+.58f,y+.18f,.44f,.57f,235,145,85);
- }
- /* Simple readable room signs. */
- {Point sign=project(x+.5f,y+.08f,1.10f);const char *roomSign=t==1?"รับ":t==2?"ตรวจ":t==3?"รักษา":"พัก";
-  gsKit_prim_sprite(g,sign.x-26,sign.y-18,sign.x+27,sign.y-2,Z_OVERLAY+2,t==1?col(45,145,110):t==2?col(55,120,185):col(190,125,45));
-  label(g,sign.x-12,sign.y-13,roomSign,1,Z_OVERLAY+3,col(255,250,225));}
- /* Extra equipment makes upgraded diagnosis and treatment rooms distinct. */
- if(t==2||t==3){
-  int lv=game.level[t-1];
-  if(lv>=1){ /* monitor on a stand */
-   box(g,x+.74f,y+.38f,x+.80f,y+.44f,0,.42f,110,130,145);
-   box(g,x+.68f,y+.34f,x+.88f,y+.42f,.42f,.62f,55,80,100);
-   box(g,x+.70f,y+.33f,x+.86f,y+.35f,.45f,.59f,85,230,185);
-  }
-  if(lv>=2){ /* overhead scanner arch */
-   box(g,x+.20f,y+.48f,x+.27f,y+.57f,0,.75f,105,150,180);
-   box(g,x+.73f,y+.48f,x+.80f,y+.57f,0,.75f,105,150,180);
-   box(g,x+.20f,y+.48f,x+.80f,y+.57f,.70f,.80f,175,205,225);
-   box(g,x+.38f,y+.48f,x+.62f,y+.57f,.67f,.70f,100,245,205);
-  }
- }
- /* one gold marker per upgrade, on the corner posts */
- static const float corner[MAX_LEVEL][2]={{.02f,.02f},{.86f,.02f}};
- if(t<=ROOM_TYPES)for(int i=0;i<game.level[t-1];i++)
-  box(g,x+corner[i][0],y+corner[i][1],x+corner[i][0]+.12f,y+corner[i][1]+.12f,.75f,.88f,255,205,50);
 }
+#include "room_art.h"
 static void rim(GSGLOBAL *g,float x0,float y0,float x1,float y1){
  if(visible((x0+x1)*0.5f,(y0+y1)*0.5f))box(g,x0,y0,x1,y1,-.6f,0,95,145,105);
 }
@@ -539,6 +377,10 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
   rightAngle=-leftAngle;
  }
  if(role==0&&pose==2){leftAngle=.72f;rightAngle=-.72f;}
+ if(role!=0&&pose==3){ /* hands-on work: arms reach and tap alternately */
+  int beat=(game.tick/5+identity)&1;
+  leftAngle=beat?1.25f:1.75f;rightAngle=beat?-1.75f:-1.25f;
+ }
  float elbowFlex=walking?.18f:0.0f;
  if(role==0&&pose==1)elbowFlex=.48f;
  if(role==0&&pose==2)elbowFlex=-.28f;
@@ -684,7 +526,7 @@ static void actor(GSGLOBAL *g,float x,float y,int role,int stride,int disease,in
 static void world_number(GSGLOBAL *g,int x,int y,int value,int size,int z,u64 color){
  char digits[4];int n=0;if(value<0)value=0;do{digits[n++]='0'+value%10;value/=10;}while(value&&n<3);for(int i=0;i<n/2;i++){char t=digits[i];digits[i]=digits[n-1-i];digits[n-1-i]=t;}digits[n]=0;label(g,x,y,digits,size,z,color);
 }
-static int patient_work_estimate(const Patient *p){
+int patient_work_estimate(const Patient *p){
  int room=game_disease_room(p->disease);
  int nurse=room==3;
  int skill=game_average_skill(nurse),fatigue=game_average_fatigue(nurse);
@@ -757,9 +599,55 @@ static void patient_feedback(GSGLOBAL *g,int slot,float x,float y){
   if(total>1){label(g,s.x+2,s.y-12,"/",2,Z_OVERLAY+2,col(255,245,205));world_number(g,s.x+8,s.y-12,total,2,Z_OVERLAY+2,col(255,245,205));}
  }
 }
+/* A patient resting on the ward bed, head toward the headboard. */
+static void patient_lying(GSGLOBAL *g,int x,int y,int rot,int disease,int identity){
+ static const unsigned char gown[DISEASES][3]={{100,205,150},{75,175,205},{165,112,220},{245,115,105},{245,175,55},{75,205,205}};
+ const unsigned char *c=gown[disease>=0&&disease<DISEASES?disease:0];
+ float breathe=((game.tick/12+identity)&1)?.012f:0.0f;
+ rbox(g,x,y,rot,.40f,.38f,.60f,.55f,.26f,.33f+breathe,c[0],c[1],c[2]); /* chest */
+ rbox(g,x,y,rot,.42f,.55f,.58f,.76f,.26f,.30f,240,104,112);            /* legs under blanket */
+ rbox(g,x,y,rot,.43f,.25f,.57f,.38f,.29f,.39f,240,196,160);            /* head */
+ rbox(g,x,y,rot,.42f,.23f,.58f,.29f,.29f,.42f,70,50,42);               /* hair */
+ rbox(g,x,y,rot,.45f,.32f,.48f,.34f,.39f,.395f,60,50,60);              /* closed eyes */
+ rbox(g,x,y,rot,.52f,.32f,.55f,.34f,.39f,.395f,60,50,60);
+ if(!fine())return;
+ rbox(g,x,y,rot,.35f,.42f,.40f,.58f,.26f,.30f,240,196,160);            /* arms */
+ rbox(g,x,y,rot,.60f,.42f,.65f,.58f,.26f,.30f,240,196,160);
+}
+/* Scanner ring during diagnosis; drip and healing sparks during treatment. */
+static void service_effects(GSGLOBAL *g,int slot,float x,float y){
+ const Patient *p=&game.pat[slot];
+ int t=(game.tick+slot*5)%32;
+ if(p->stage==1){
+  float h=.08f+.62f*(t<16?t:31-t)/15.0f;
+  box(g,x-.22f,y-.22f,x+.22f,y-.19f,h,h+.02f,90,245,255);
+  box(g,x-.22f,y+.19f,x+.22f,y+.22f,h,h+.02f,90,245,255);
+  box(g,x-.22f,y-.19f,x-.19f,y+.19f,h,h+.02f,90,245,255);
+  box(g,x+.19f,y-.19f,x+.22f,y+.19f,h,h+.02f,90,245,255);
+  /* diagnosis pips: one lights up for every completed step */
+  int steps=game_disease_diagnosis_steps(p->disease);
+  Point q=project(x,y,.80f);
+  for(int i=0;i<steps&&i<6;i++){
+   float px=q.x-steps*4+i*8;
+   int on=i<p->diagnosisSteps,blink=i==p->diagnosisSteps&&((game.tick/8)&1);
+   gsKit_prim_sprite(g,px,q.y+8,px+6,q.y+13,Z_OVERLAY+2,on?col(95,240,150):blink?col(255,240,150):col(60,80,100));
+  }
+ }else if(p->stage==2){
+  int rot=game_layout_big(p->x,p->y)?game.rotation[p->y][p->x]:0;
+  float drop=.50f-.26f*(t%16)/16.0f;
+  rbox(g,p->x,p->y,rot,.23f,.21f,.26f,.24f,drop,drop+.035f,120,235,255);
+  for(int i=0;i<3;i++){
+   int k=(game.tick+i*11+slot*3)%33;
+   Point q=project(x+(i-1)*.20f,y+(i&1?.12f:-.08f),.35f+k*.014f);
+   label_cross(g,q.x,q.y,i&1?col(130,255,180):col(255,255,255));
+  }
+ }
+}
 static void staff_and_patients(GSGLOBAL *g){
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-  int t=game.tile[y][x];
+  int t=game.tile[y][x],busy=0;
+  for(int s=0;s<MAX_PAT;s++){int n;if(game.pat[s].active&&game.pat[s].x==x&&game.pat[s].y==y&&game_patient_staff(s,&n)>=0)busy=1;}
+  if(busy)continue; /* the working staff member is drawn at the bedside */
   if(t==1 && game.nurses>0)actor(g,x+.5f,y+.35f,2,0,-1,0,0,x+y*W);
   if(t==2 && game.doctors>0)actor(g,x+.21f,y+.55f,1,0,-1,0,0,x+y*W);
   if(t==3 && game.nurses>0)actor(g,x+.21f,y+.55f,2,0,-1,0,0,x+y*W);
@@ -807,7 +695,17 @@ static void staff_and_patients(GSGLOBAL *g){
     case DISEASE_WARD_ONLY: x+=beat==0?-.045f:beat==1?.045f:0;break; /* moonlight sway */
    }
   }
-  actor(g,x,y,0,stride,disease,reveal?4:game.pat[i].mood,game.pat[i].stage==2&&game_patient_treating(i)?1:reveal?2:0,i);
+  int nurse,worker=game_patient_staff(i,&nurse);
+  const Patient *p=&game.pat[i];
+  if(worker>=0&&p->stage==2&&game.tile[p->y][p->x]!=0)
+   patient_lying(g,p->x,p->y,game_layout_big(p->x,p->y)?game.rotation[p->y][p->x]:0,disease,i);
+  else actor(g,x,y,0,stride,disease,reveal?4:p->mood,worker>=0?1:reveal?2:0,i);
+  if(worker>=0){
+   float sx,sy;int walk;
+   staff_work_pos(i,&sx,&sy,&walk);
+   actor(g,sx,sy,nurse?2:1,walk,-1,0,walk?0:3,worker);
+   service_effects(g,i,x,y);
+  }
   patient_feedback(g,i,x,y);
   if(game.pat[i].queue)box(g,game.pat[i].x+.38f,game.pat[i].y+.38f,game.pat[i].x+.62f,game.pat[i].y+.62f,.02f,.10f,255,190,55);
   if(game.pat[i].vip)box(g,x-.06f,y-.05f,x+.06f,y+.05f,.70f,.78f,255,205,55);
@@ -832,51 +730,7 @@ static void corridor_decoration(GSGLOBAL *g,int x,int y){
   box(g,x+.17f,y+.14f,x+.24f,y+.20f,.15f,.38f,65,175,105);
  }
 }
-void world_draw(GSGLOBAL *g){
- for(int x=0;x<W;x++){rim(g,x,-.35f,x+1,0);rim(g,x,H,x+1,H+.35f);}
- for(int y=0;y<H;y++){rim(g,-.35f,y,0,y+1);rim(g,W,y,W+.35f,y+1);}
- rim(g,-.35f,-.35f,0,0);rim(g,W,-.35f,W+.35f,0);
- rim(g,-.35f,H,0,H+.35f);rim(g,W,H,W+.35f,H+.35f);
- for(int y=0;y<H;y++)for(int x=0;x<W;x++){
-  if(!visible(x+.5f,y+.5f))continue;
-  if(game.tile[y][x]){
-   room(g,x,y,game.tile[y][x]);
-   room_assets_draw(g,x,y,game.tile[y][x]);
-   if(game.tile[y][x]>=1&&game.tile[y][x]<=4){int prestige=game_room_prestige(x,y);
-    Point pr=project(x+.82f,y+.12f,1.02f);
-    label(g,pr.x-8,pr.y,"P",1,Z_OVERLAY+3,col(245,245,245));world_number(g,pr.x-1,pr.y,prestige,1,Z_OVERLAY+3,
-      prestige>=4?col(95,245,150):prestige>=2?col(255,210,90):col(205,205,205));}
-   if(game.tile[y][x]<=ROOM_TYPES){Point lv=project(x+.5f,y+.12f,1.02f);world_number(g,lv.x-3,lv.y,game.level[game.tile[y][x]-1]+1,2,Z_OVERLAY+3,col(255,225,95));}
-   if(game.broken[y][x]){
-    box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
-    box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
-   }
-  }else{render_floor_tile(g,x,y,255,232,193);
-   if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
-   else if(game.tile[y][x]==0&&((x*7+y*13)%31==6)&&!game_patient_uses(x,y)&&!(x==game.px&&y==game.py))corridor_decoration(g,x,y);
-  }
- }
- /* selected build tile: subtle mode-tinted frame with a gentle pulse */
- int px=game.px,py=game.py,pulse=(game.tick&1)?100:75;
- int cr=game.mode==0?70:game.mode==1?80:game.mode==2?245:145;
- int cg=game.mode==0?225:game.mode==1?165:game.mode==2?190:175;
- int cb=game.mode==0?175:game.mode==1?245:game.mode==2?85:185;
- int preview_cost=0;
- ActionResult placement;
- /* The UI owns the selected size; see ui_build_size(). */
- placement=game_build_preview(ui_build_size(),&preview_cost);
- if(placement==ACT_OK){cr=65;cg=235;cb=135;}else{cr=255;cg=80;cb=65;}
- cr=cr*pulse/100;cg=cg*pulse/100;cb=cb*pulse/100;
- int footprint=ui_build_size()==2&&(game.mode==1||game.mode==2)?2:1;
- for(int yy=py;yy<py+footprint&&yy<H;yy++)for(int xx=px;xx<px+footprint&&xx<W;xx++){
-  box(g,xx,yy,xx+1,yy+.045f,0,.09f,cr,cg,cb);
-  box(g,xx,yy+.955f,xx+1,yy+1,0,.09f,cr,cg,cb);
-  box(g,xx,yy+.045f,xx+.045f,yy+.955f,0,.09f,cr,cg,cb);
-  box(g,xx+.955f,yy+.045f,xx+1,yy+.955f,0,.09f,cr,cg,cb);
- }
- box(g,px,py,px+1,py+.055f,0,.09f,cr,cg,cb);box(g,px,py+.945f,px+1,py+1,0,.09f,cr,cg,cb);
- box(g,px,py+.055f,px+.055f,py+.945f,0,.09f,cr,cg,cb);box(g,px+.945f,py+.055f,px+1,py+.945f,0,.09f,cr,cg,cb);
- staff_and_patients(g);
+static void draw_ghost(GSGLOBAL *g){
  int gx,gy,life=game_ghost(&gx,&gy);
  if(life>0){
   float bob=(float)((game.tick/2)%8);
@@ -901,4 +755,57 @@ void world_draw(GSGLOBAL *g){
    gsKit_prim_sprite(g,q.x-2+drift,q.y+2,q.x-1+drift,q.y+3,Z_OVERLAY+1,col(245,165,165));
   }
  }
+}
+void world_draw(GSGLOBAL *g){
+ boxes_drawn=0;
+ for(int x=0;x<W;x++){rim(g,x,-.35f,x+1,0);rim(g,x,H,x+1,H+.35f);}
+ for(int y=0;y<H;y++){rim(g,-.35f,y,0,y+1);rim(g,W,y,W+.35f,y+1);}
+ rim(g,-.35f,-.35f,0,0);rim(g,W,-.35f,W+.35f,0);
+ rim(g,-.35f,H,0,H+.35f);rim(g,W,H,W+.35f,H+.35f);
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+  if(!visible(x+.5f,y+.5f))continue;
+  if(game.tile[y][x]){
+   room(g,x,y,game.tile[y][x]);
+   if(game.tile[y][x]>=1&&game.tile[y][x]<=4){int prestige=game_room_prestige(x,y);
+    Point pr=project(x+.82f,y+.12f,1.02f);
+    label(g,pr.x-8,pr.y,"P",1,Z_OVERLAY+3,col(245,245,245));world_number(g,pr.x-1,pr.y,prestige,1,Z_OVERLAY+3,
+      prestige>=4?col(95,245,150):prestige>=2?col(255,210,90):col(205,205,205));}
+   if(game.tile[y][x]<=ROOM_TYPES){Point lv=project(x+.5f,y+.12f,1.02f);world_number(g,lv.x-3,lv.y,game.level[game.tile[y][x]-1]+1,2,Z_OVERLAY+3,col(255,225,95));}
+   if(game.broken[y][x]){
+    box(g,x+.20f,y+.20f,x+.80f,y+.28f,.72f,.82f,210,45,45);
+    box(g,x+.46f,y+.08f,x+.54f,y+.42f,.72f,.82f,210,45,45);
+   }
+  }else{render_floor_tile(g,x,y,255,232,193);
+   if(game.dirt[y][x]>0){int d=game.dirt[y][x];box(g,x+.35f,y+.36f,x+.65f,y+.64f,.008f,.018f,105-d/3,82-d/4,55);}
+   else if(game.tile[y][x]==0&&((x*7+y*13)%31==6)&&!game_patient_uses(x,y)&&!(x==game.px&&y==game.py))corridor_decoration(g,x,y);
+  }
+ }
+ /* selected build tile: subtle mode-tinted frame with a gentle pulse */
+ int px=game.px,py=game.py,pulse=(game.tick&1)?100:75;
+ int cr=game.mode==0?70:game.mode==1?80:game.mode==2?245:145;
+ int cg=game.mode==0?225:game.mode==1?165:game.mode==2?190:175;
+ int cb=game.mode==0?175:game.mode==1?245:game.mode==2?85:185;
+ if(focus_active()){ /* no build cursor while watching someone */
+  staff_and_patients(g);
+  draw_ghost(g);
+  focus_marker(g);
+  return;
+ }
+ int preview_cost=0;
+ ActionResult placement;
+ /* The UI owns the selected size; see ui_build_size(). */
+ placement=game_build_preview(ui_build_size(),&preview_cost);
+ if(placement==ACT_OK){cr=65;cg=235;cb=135;}else{cr=255;cg=80;cb=65;}
+ cr=cr*pulse/100;cg=cg*pulse/100;cb=cb*pulse/100;
+ int footprint=ui_build_size()==2&&(game.mode==1||game.mode==2)?2:1;
+ for(int yy=py;yy<py+footprint&&yy<H;yy++)for(int xx=px;xx<px+footprint&&xx<W;xx++){
+  box(g,xx,yy,xx+1,yy+.045f,0,.09f,cr,cg,cb);
+  box(g,xx,yy+.955f,xx+1,yy+1,0,.09f,cr,cg,cb);
+  box(g,xx,yy+.045f,xx+.045f,yy+.955f,0,.09f,cr,cg,cb);
+  box(g,xx+.955f,yy+.045f,xx+1,yy+.955f,0,.09f,cr,cg,cb);
+ }
+ box(g,px,py,px+1,py+.055f,0,.09f,cr,cg,cb);box(g,px,py+.945f,px+1,py+1,0,.09f,cr,cg,cb);
+ box(g,px,py+.055f,px+.055f,py+.945f,0,.09f,cr,cg,cb);box(g,px+.945f,py+.055f,px+1,py+.945f,0,.09f,cr,cg,cb);
+ staff_and_patients(g);
+ draw_ghost(g);
 }

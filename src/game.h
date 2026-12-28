@@ -76,6 +76,7 @@ int game_difficulty(void); /* 0..BALANCE_DIFFICULTY_MAX */
 int game_patient_uses(int x,int y);
 int game_queue_room(int slot); /* room tile index + 1, zero when not queued */
 int game_patient_treating(int slot);
+int game_patient_staff(int slot,int *nurse); /* staff index working on the patient, or -1 */
 int game_patient_retry_ticks(int slot); /* transient treatment feedback */
 int game_queue_count(int roomType); /* room type: clinic diagnosis=2, ward treatment=3 */
 int game_patient_happiness(int slot); /* true only while assigned staff is treating this patient */
