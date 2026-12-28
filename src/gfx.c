@@ -1,4 +1,5 @@
 #include "gfx.h"
+#include "profiler.h"
 #include "thai_font.h"
 
 static unsigned int utf8_next(const unsigned char **p){
@@ -20,7 +21,7 @@ static void draw_glyph(GSGLOBAL *g,int x,int y,unsigned int cp,int scale,int z,u
    if(k>=10)break;
    int start=k;
    while(k<10&&(rows[r]&(1<<(9-k))))k++;
-   gsKit_prim_sprite(g,x+start*scale,y+r*scale,x+k*scale,y+(r+1)*scale,z,color);
+   profiler_draw_call_add(1);gsKit_prim_sprite(g,x+start*scale,y+r*scale,x+k*scale,y+(r+1)*scale,z,color);
   }
  }
 }

@@ -14,8 +14,11 @@
 #include "fx.h"
 #include "ui.h"
 #include "frame_diag.h"
+#include "profiler.h"
+#include <stdio.h>
 
 static char padbuf[256] __attribute__((aligned(64)));
+static int draw_budget_warned;
 
 /* Read the active gsKit oneshot queue before submitting the frame.
    This is a runtime diagnostic: it does not alter the draw queue. */
@@ -51,8 +54,9 @@ int main(void){
  frame_diag_init();
  int pad=padPortOpen(0,0,padbuf);
  while(1){
+  profiler_draw_calls_reset();
   frame_diag_begin_frame();
-  frame_diag_stage_begin(FRAME_DIAG_SIMULATION);
+  frame_diag_stage_begin(FRAME_DIAG_INPUT);
   struct padButtonStatus status;
   if(pad && padGetState(0,0)==PAD_STATE_STABLE && padRead(0,0,&status)){
    u32 buttons=0xffff ^ status.btns;
@@ -60,12 +64,16 @@ int main(void){
    if(ui_menu_open())frame_diag_input(buttons);
    ui_input(buttons);
   }
+  frame_diag_stage_end(FRAME_DIAG_INPUT);
+  frame_diag_stage_begin(FRAME_DIAG_SIMULATION);
   if(!ui_menu_open()){
    game_step();
    if(!game.paused)fx_update();
   }
   patient_visual_update();
+  frame_diag_stage_begin(FRAME_DIAG_AUDIO);
   audio_tick();
+  frame_diag_stage_end(FRAME_DIAG_AUDIO);
   camera_update();
   frame_diag_stage_end(FRAME_DIAG_SIMULATION);
 
@@ -94,6 +102,8 @@ int main(void){
   /* The profiler overlay is emitted after ui_draw so it remains on top. */
   frame_diag_draw(g);
   frame_diag_stage_end(FRAME_DIAG_UI);
+  if(profiler_draw_calls()>100&&!draw_budget_warned){printf("[PERF] GS draw calls/frame: %u (budget 100)\\n",profiler_draw_calls());draw_budget_warned=1;}
+  if(profiler_draw_calls()<=100)draw_budget_warned=0;
 
   frame_diag_stage_begin(FRAME_DIAG_GS_QUEUE);
   gsKit_queue_exec(g);

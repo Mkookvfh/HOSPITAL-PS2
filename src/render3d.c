@@ -1,6 +1,9 @@
 /* Perspective camera, flat-shaded boxes, GS Z-buffer. */
 #include <math.h>
 #include "gfx.h"
+#include "profiler.h"
+#define gsKit_prim_sprite(g,...) (profiler_draw_call_add(1),gsKit_prim_sprite(g,__VA_ARGS__))
+#define gsKit_prim_triangle_3d(g,...) (profiler_draw_call_add(1),gsKit_prim_triangle_3d(g,__VA_ARGS__))
 #include "render3d.h"
 #include "map.h"
 #include "focus.h"
