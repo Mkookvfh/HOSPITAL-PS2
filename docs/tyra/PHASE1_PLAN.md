@@ -1,0 +1,110 @@
+# HOSPITAL-PS2 — Tyra Hybrid Migration / Phase 1
+
+## Status
+
+Phase 1 is a compatibility and isolation phase. This branch is based on `develop`.
+The original C gameplay, save system, PS2SDK/gsKit renderer, and existing build
+workflow remain the reference implementation.
+
+**No existing source file is modified in Phase 1.** This document is the first,
+documentation-only commit on the experimental branch.
+
+## Goals
+
+1. Preserve the known-good HOSPITAL-PS2 implementation as the baseline.
+2. Verify the Tyra toolchain and its current build instructions independently.
+3. Produce a minimal Tyra-only PS2 test ELF in an isolated target.
+4. Measure whether a future renderer adapter is feasible before integrating it.
+5. Keep the current gsKit build and regression tests unchanged.
+
+## Non-goals
+
+- Do not port gameplay, patient/staff simulation, economy, events, queues, or save
+  data to C++.
+- Do not replace `src/main.c`, `src/render3d.c`, `src/gfx.c`, or the Makefile.
+- Do not submit Tyra and gsKit rendering commands in the same frame.
+- Do not merge experimental renderer code into `develop` or `main` during Phase 1.
+
+## Existing baseline (develop)
+
+- Language: C99 gameplay and platform code.
+- Build: PS2SDK + gsKit; output `HOSPITAL.ELF`.
+- Entry point and frame loop: `src/main.c`.
+- Renderer interface: `src/render3d.c` and related headers.
+- Existing host regression tests: `make test`.
+- Existing GitHub Actions workflow: `.github/workflows/build.yml`.
+
+The current renderer owns gsKit's GS/DMA submission and frame synchronization.
+Tyra has its own PS2 rendering/toolchain abstractions. A future bridge must
+therefore define explicit ownership of GS, DMA, VU resources, frame submission,
+and synchronization. A C/C++ ABI boundary alone does not make two renderers safe
+to run together.
+
+## Phase 1 work packages
+
+### P1.1 — Baseline and branch isolation
+
+- Base branch: `develop`.
+- Experiment branch: `experiment/tyra-phase1`.
+- Keep all current source files and the original build workflow untouched.
+- Run the existing `make test` and PS2 release build in CI as the baseline.
+
+### P1.2 — Tyra toolchain verification
+
+- Read the official Tyra README, supported compiler/toolchain version, examples,
+  and license.
+- Pin a known Tyra revision or release; do not build against an unpinned moving
+  branch in a reproducible workflow.
+- Confirm that the official Docker/toolchain image can build a minimal sample.
+- Record exact image tag, Tyra revision, compiler version, and build command.
+
+### P1.3 — Isolated smoke-test target
+
+- Place experimental files under `experiments/tyra/`.
+- Give the test a separate build entry point and output name, e.g.
+  `TYRA_SMOKE.ELF`.
+- The smoke test must not include or link the live HOSPITAL-PS2 gameplay modules.
+- Initial scene: clear screen, static 3D geometry, camera movement, then one
+  simple model/texture test if the official sample supports it.
+- Keep the existing `make` target producing `HOSPITAL.ELF`.
+
+### P1.4 — Validation
+
+Required checks:
+
+- Existing HOSPITAL host tests pass.
+- Existing HOSPITAL release build still produces `HOSPITAL.ELF`.
+- Tyra smoke target independently produces `TYRA_SMOKE.ELF`.
+- Test ELF starts in PCSX2/ArmSX2 without a black screen or freeze.
+- Camera and geometry render consistently for an extended test.
+- Record ELF size and any available frame-time/draw diagnostics.
+- No existing save format or gameplay behavior changes.
+
+### P1.5 — Go/no-go review
+
+Proceed to a later adapter prototype only if the smoke test is reproducible and
+the rendering/resource ownership model is understood. Otherwise keep gsKit as
+the production renderer and close or revise the experiment without merging it.
+
+## Future integration boundary (not implemented in Phase 1)
+
+If Phase 1 passes, a later phase may define a narrow C ABI, for example:
+
+- C gameplay calls a small renderer interface.
+- C++ Tyra implementation owns Tyra objects and translates renderer commands.
+- C-facing functions use fixed-width types and opaque handles.
+- No C++ STL types, exceptions, or compiler-specific object layouts cross the
+  boundary.
+- Ownership and lifetime of models, textures, camera state, and frame submission
+  are explicit.
+- The original gsKit path remains available as a fallback until parity is proven.
+
+This is a design direction only. No adapter or mixed-renderer execution is
+introduced by this Phase 1 commit.
+
+## Rollback
+
+Because this phase is isolated on `experiment/tyra-phase1` and begins with a
+documentation-only commit, rollback is simply to continue using `develop`.
+Do not cherry-pick or merge experimental commits into the production branch
+until the go/no-go review is approved.
