@@ -137,3 +137,21 @@ Audit references:
 - https://github.com/h4570/tyra/releases
 - https://github.com/h4570/tyra/blob/master/Dockerfile
 - https://github.com/h4570/tyra/blob/master/docker-compose.yml
+
+
+## Phase 1.2 checkpoint (2026-12-30)
+
+The upstream source audit is recorded in [UPSTREAM_AUDIT.md](UPSTREAM_AUDIT.md).
+
+- [x] Inspect the official README and the official Hello tutorial structure.
+- [x] Inspect the published release list; `v2.7.3` is the newest listed release returned by the GitHub releases endpoint and was published on 2024-02-12.
+- [x] Inspect repository license metadata and the README/license-file references.
+- [x] Inspect Dockerfile and Docker Compose for toolchain pinning.
+- [ ] Resolve the Apache-2.0 / MIT badge / missing root LICENSE discrepancy.
+- [ ] Resolve immutable Tyra, PS2DEV, VCLPP and container image revisions.
+- [ ] Build the official Hello sample in a reproducible environment and record compiler output.
+
+**Checkpoint result: upstream audit completed; toolchain verification is not yet passed.**
+The license and reproducibility items are blockers. Do not create or merge
+`TYRA_SMOKE.ELF` build integration until they are resolved. No Tyra source,
+build script, production source file, or existing workflow has been changed.
