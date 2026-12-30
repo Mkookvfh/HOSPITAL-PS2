@@ -108,3 +108,32 @@ Because this phase is isolated on `experiment/tyra-phase1` and begins with a
 documentation-only commit, rollback is simply to continue using `develop`.
 Do not cherry-pick or merge experimental commits into the production branch
 until the go/no-go review is approved.
+
+
+## Initial upstream audit (2026-12-30)
+
+The official `h4570/tyra` README documents a PS2 game engine with a C++20
+toolchain, VU1-based 3D rendering, 2D rendering, camera/mesh tutorials, OBJ/MD2
+models, PNG textures, audio, and controller support. These capabilities make a
+standalone renderer smoke test reasonable; they do not prove drop-in
+compatibility with this repository's gsKit renderer.
+
+Important items to resolve before adding Tyra as a dependency:
+
+- The README license text says Apache-2.0, while its badge says MIT.
+- A root `LICENSE` file was not available at the inspected `master` path.
+- The upstream Docker Compose file uses the untagged `h4570/tyra` image.
+- The upstream Dockerfile clones PS2DEV from its moving repository head rather
+  than pinning a specific commit.
+
+Therefore, Phase 1 must verify the exact tagged source, license text for the
+selected revision, and toolchain image digest before vendoring, submoduling,
+or relying on that image in CI. Do not copy Tyra source into HOSPITAL-PS2 until
+the license discrepancy is resolved. Prefer a pinned official revision and a
+reproducible build image.
+
+Audit references:
+- https://github.com/h4570/tyra
+- https://github.com/h4570/tyra/releases
+- https://github.com/h4570/tyra/blob/master/Dockerfile
+- https://github.com/h4570/tyra/blob/master/docker-compose.yml
