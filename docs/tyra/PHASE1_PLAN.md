@@ -155,3 +155,31 @@ The upstream source audit is recorded in [UPSTREAM_AUDIT.md](UPSTREAM_AUDIT.md).
 The license and reproducibility items are blockers. Do not create or merge
 `TYRA_SMOKE.ELF` build integration until they are resolved. No Tyra source,
 build script, production source file, or existing workflow has been changed.
+
+
+## Phase 1.2.1 checkpoint (2026-12-30)
+
+The exact Tyra release source is now identified:
+- Tag: `v2.7.3`
+- Commit: `1e396fb1a319f5f11832a4e05813cd895e0eb336` (GitHub-verified)
+- The inspected current upstream `master` is a different, later commit:
+  `b4be27a2f6f9bde4f3240cb3f3bfb70f18c1e050`.
+
+The official Hello sample build order is documented: build `engine` first, then
+build `tutorials/01-hello`. The sample target is `tutorial_01.elf`.
+
+License evidence is now described precisely in `UPSTREAM_AUDIT.md`: GitHub
+metadata and README state Apache-2.0; the README badge alt text says MIT; the
+root LICENSE file is absent at the inspected refs; and VCLPP's license metadata
+is unresolved. Do not vendor or redistribute third-party source/toolchain until
+the notice and dependency-license audit is complete.
+
+The official Dockerfile and workflow still rely on unpinned inputs (Ubuntu tag,
+PS2DEV branch, VCLPP branch, moving VCL URL, and untagged `h4570/tyra` image).
+Historical dependency SHAs are recorded as candidates only, not as validated
+compatibility pins.
+
+**Phase 1.2.1 status:** source pin and official build recipe documented.
+**Not passed:** immutable image/toolchain verification, actual compiler version,
+Hello ELF build, and emulator boot test. No Tyra code or build workflow has been
+added to HOSPITAL-PS2.
