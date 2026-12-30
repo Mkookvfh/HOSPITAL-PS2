@@ -1,83 +1,96 @@
-# Tyra upstream/toolchain audit — Phase 1.2
+# Tyra upstream audit — Phase 1.2.1
 
 Audit date: 2026-12-30
-Target repository: https://github.com/h4570/tyra
-Selected reference for initial investigation: `v2.7.3`
+Repository: https://github.com/h4570/tyra
 
-## Findings
+## 1. Exact Tyra source revision
 
-### 1. Repository and release
+The official release tag `v2.7.3` resolves directly to commit:
 
-- GitHub repository metadata identifies the project as a public PlayStation 2 game engine written primarily in C++.
-- The repository metadata reports the license as Apache License 2.0.
-- The releases endpoint currently returns `v2.7.3` as the newest listed release in the returned release list; it was published on 2024-02-12.
-- The release contains `assets.zip` and `ps2dev-intellisense.zip`. These are not required to vendor Tyra source into HOSPITAL-PS2.
-- The default branch has newer activity than the listed release. Do not assume the moving `master` branch and `v2.7.3` are equivalent.
+```
+1e396fb1a319f5f11832a4e05813cd895e0eb336
+```
 
-### 2. License status — BLOCKER before vendoring
+The tag commit is GitHub-verified. The release was published on 2024-02-12.
 
-There is a material inconsistency:
+The current upstream `master` at audit time resolves to:
 
-- GitHub repository metadata reports `Apache-2.0`.
-- The README license section says Apache License 2.0.
-- The README badge says MIT.
-- A root `LICENSE` file could not be retrieved at the inspected `master` or `v2.7.3` references.
+```
+b4be27a2f6f9bde4f3240cb3f3bfb70f18c1e050
+```
 
-The sample source header in `tutorials/01-hello/src/main.cpp` says Apache License 2.0, but that alone does not resolve the repository-wide discrepancy.
+That is a later commit (2026-10-19), not the same source as `v2.7.3`. Do not mix the release tag and moving branch when reproducing builds.
 
-**Decision:** do not copy/vendor Tyra source into HOSPITAL-PS2 and do not redistribute a bundled Tyra archive until the upstream license file/terms are confirmed. An external checkout used only for a local/CI experiment is still subject to the applicable license terms; this note is not legal advice.
+**Phase 1 source pin candidate:** `v2.7.3` / `1e396fb1a319f5f11832a4e05813cd895e0eb336`. This is a source pin only; no build-success claim is made.
 
-### 3. Build system and sample
+## 2. License evidence and remaining caution
 
-The official Hello tutorial is a C++ sample:
+For the repository, GitHub API metadata reports SPDX `Apache-2.0`. The README's License section states Apache License 2.0. The official Hello sample source also contains an Apache-2.0 copyright/license header.
 
-- `tutorials/01-hello/Makefile` sets `SRCEXT := cpp`.
-- It links `-ltyra` and includes `engine/inc` through `tutorials/Makefile.tutorials-base`.
-- `tutorials/01-hello/src/main.cpp` constructs `Tyra::Engine`, creates a tutorial game object, and calls `engine.run(&game)`.
-- The common `Makefile.base` links PS2SDK libraries including packet2, graph, draw, math3d, png, debug, pad, and audio.
+However:
+- The README badge's alternative text says `MIT License`, while its target is a dynamic GitHub license badge.
+- A root `LICENSE` file is absent at both `v2.7.3` and inspected `master` refs, despite the README telling readers to see that file.
+- The VCLPP dependency repository reports license metadata as `NOASSERTION` / `Other`; its license terms need separate review.
 
-This gives us an official sample structure to follow. It does **not** yet prove that the sample builds in our GitHub Actions environment.
+This is more precise than treating the badge alone as proof that Tyra is MIT-licensed. Current evidence points to Apache-2.0 for Tyra, but the missing license text and VCLPP's unresolved license metadata mean the third-party redistribution audit is incomplete.
 
-### 4. Container/toolchain reproducibility — BLOCKER before CI integration
+**Decision:** keep Tyra as an external, pinned checkout for an isolated experiment. Do not copy or vendor Tyra/VCLPP files into HOSPITAL-PS2, or redistribute a bundled toolchain, until the missing license texts and third-party notices are confirmed. This is an engineering caution, not legal advice.
 
-The upstream `docker-compose.yml` refers to image `h4570/tyra` without an explicit tag or digest.
+## 3. Official sample build structure
 
-The upstream `Dockerfile`:
-- starts from `ubuntu:20.04` without an immutable image digest;
-- clones `https://github.com/ps2dev/ps2dev.git` without checking out a fixed commit/tag;
-- clones `https://github.com/glampert/vclpp.git` without pinning a revision;
-- downloads VCL from the moving `master` path.
+At the pinned `v2.7.3` revision:
 
-Therefore, rebuilding this Dockerfile later may produce a different toolchain. The current upstream instructions are useful as a reference, but are not yet a reproducible CI dependency.
+- `tutorials/01-hello/Makefile` sets `SRCEXT := cpp`, links `-ltyra`, and includes `tutorials/Makefile.tutorials-base`.
+- `tutorials/Makefile.tutorials-base` links `engine/bin/libtyra.a` and adds `engine/inc`.
+- `engine/Makefile` builds `engine/bin/libtyra.a`.
+- `tutorials/01-hello/src/main.cpp` creates `Tyra::Engine`, creates the tutorial game object, and calls `engine.run(&game)`.
+- The official CI builds the engine first, then the Hello tutorial with `make clean all -C engine` and `make clean all -C tutorials/01-hello`.
 
-### 5. Phase 1 implementation decision
+The Hello sample output target is `tutorial_01.elf` in its `bin` directory. A later HOSPITAL smoke target may rename/copy the artifact to `TYRA_SMOKE.ELF`, but must keep its own output directory.
 
-Do not add a Tyra build job yet. First perform an isolated toolchain proof using an exact Tyra ref and record:
+## 4. Toolchain reproducibility findings
 
-1. Tyra ref and resolved commit SHA;
-2. Docker image tag and digest, if using a published image;
-3. PS2DEV and VCLPP revisions actually present in that image;
-4. compiler version output;
-5. exact sample build command;
-6. resulting ELF path and SHA-256.
+The pinned Tyra Dockerfile at `v2.7.3` does not pin its inputs:
 
-If the upstream image cannot be identified reproducibly, create a separately pinned experimental toolchain image in a later commit only after confirming licensing and build prerequisites.
+- `FROM ubuntu:20.04` uses a mutable image tag without a digest.
+- PS2DEV is cloned from the default branch without a commit checkout.
+- VCLPP is cloned from the default branch without a commit checkout.
+- VCL is downloaded from Tyra's moving `master/assets/vcl` URL rather than the pinned Tyra tag.
+- Tyra's official CI and Docker Compose use `h4570/tyra` without an explicit tag or digest (Docker therefore defaults to `latest`).
 
-## Isolation rules retained
+The following are **historical candidate revisions only**, not yet build-validated with Tyra:
+- PS2DEV commit near the Tyra v2.7.3 release date: `c66c4d65146d269fc451fd4a68ff53730c3aa0c4`.
+- VCLPP commit near that date: `6d787b640efaf793f5993ded336951e4136dc3d3`.
+- Tyra VCL binary should be taken from the pinned Tyra commit/tag, not from moving `master`.
 
-- Keep all experimental work on `experiment/tyra-phase1`.
-- Do not modify `src/`, the production Makefile, or the existing HOSPITAL workflow.
-- Do not link HOSPITAL gameplay modules into the Tyra smoke sample.
-- Keep the output separate as `TYRA_SMOKE.ELF`.
-- Do not submit Tyra and gsKit rendering commands in the same frame.
-- Do not merge this experiment into `develop` or `main` during Phase 1.
+Current dependency heads are substantially newer and must not be substituted without a compatibility test:
+- PS2DEV current inspected commit: `b8ca57a4b2db39f0d5eb045457ba7dcc3923d1e6`.
+- VCLPP current inspected commit: `95911cd3f6842978b403b6f3a9d1dbcdfe21f09e`.
 
-## Upstream references
+The actual compiler version and Docker image digest remain unverified. The repository's source-level workflow does not establish those values.
 
-- Repository: https://github.com/h4570/tyra
-- Release: https://github.com/h4570/tyra/releases/tag/v2.7.3
-- Hello sample Makefile: https://github.com/h4570/tyra/blob/v2.7.3/tutorials/01-hello/Makefile
-- Hello sample entry point: https://github.com/h4570/tyra/blob/v2.7.3/tutorials/01-hello/src/main.cpp
-- Common tutorial Makefile: https://github.com/h4570/tyra/blob/v2.7.3/tutorials/Makefile.tutorials-base
-- Dockerfile: https://github.com/h4570/tyra/blob/v2.7.3/Dockerfile
-- Docker Compose: https://github.com/h4570/tyra/blob/v2.7.3/docker-compose.yml
+## 5. Phase 1.2.1 result
+
+- [x] Resolve the Tyra release tag to an exact commit SHA.
+- [x] Distinguish the pinned release from current upstream master.
+- [x] Correctly identify the Tyra license evidence and outstanding notice gaps.
+- [x] Inspect the official Hello build commands and CI sequence.
+- [x] Identify the unpinned container and dependency inputs.
+- [ ] Verify an immutable container digest or build a fully pinned experimental image.
+- [ ] Record the actual compiler version from that image.
+- [ ] Build the official Hello ELF in GitHub Actions.
+- [ ] Confirm the resulting ELF starts in PCSX2/ArmSX2.
+
+**Result: source pin and build recipe are documented; reproducible toolchain and ELF build are NOT yet passed.**
+
+## Upstream files checked
+
+- https://github.com/h4570/tyra/tree/v2.7.3
+- https://github.com/h4570/tyra/blob/v2.7.3/README.MD
+- https://github.com/h4570/tyra/blob/v2.7.3/Dockerfile
+- https://github.com/h4570/tyra/blob/v2.7.3/docker-compose.yml
+- https://github.com/h4570/tyra/blob/v2.7.3/.github/workflows/master-build.yml
+- https://github.com/h4570/tyra/blob/v2.7.3/tutorials/01-hello/Makefile
+- https://github.com/h4570/tyra/blob/v2.7.3/tutorials/01-hello/src/main.cpp
+- https://github.com/ps2dev/ps2dev/commit/c66c4d65146d269fc451fd4a68ff53730c3aa0c4
+- https://github.com/glampert/vclpp/commit/6d787b640efaf793f5993ded336951e4136dc3d3
